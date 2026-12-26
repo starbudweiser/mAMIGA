@@ -1,0 +1,9 @@
+.DS_Store
+.build/
+dev/work/
+dev/archives/
+dist/
+docs/anciens/
+__pycache__/
+*.swp
+Icon

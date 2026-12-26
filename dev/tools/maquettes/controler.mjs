@@ -1,0 +1,12 @@
+// Contrôle les maquettes : textes coupés, erreurs, boutons, contraste ; captures dans dev/work/controles
+import {createRequire} from 'module';import {execSync} from 'child_process';
+const g=execSync('npm root -g').toString().trim();const q=createRequire(g+'/');let pw;for(const n of['playwright','playwright/node_modules/playwright-core','@playwright/test']){try{pw=q(g+'/'+n);break}catch{}}
+if(!pw)pw=q('/opt/homebrew/lib/node_modules/playwright');
+const [,,page,out]=process.argv;const b=await pw.chromium.launch();
+const lum=`(c)=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]}`;
+await Promise.all(['socle','mat','round'].flatMap(d=>['sombre','clair'].map(async t=>{const p=await b.newPage({viewport:{width:1330,height:930}});const err=[];p.on('pageerror',e=>err.push(e.message));
+ for(const v of['biblio','cata','mach']){await p.goto(`file://${encodeURI(page)}?d=${d}&t=${t}&v=${v}`);
+  const r=await p.evaluate(`(()=>{const L=${lum};const cut=[],low=[];for(const e of document.querySelectorAll('.win *')){if(!e.offsetParent||!e.childNodes.length)continue;const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());if(!own)continue;if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflow!=='visible')cut.push(e.textContent.trim().slice(0,40));let a=e,bg;while(a){bg=getComputedStyle(a).backgroundColor;if(!/, 0\\)|transparent/.test(bg))break;a=a.parentElement}const x=L(getComputedStyle(e).color),y=L(bg||'rgb(0,0,0)');const k=(Math.max(x,y)+.05)/(Math.min(x,y)+.05);if(k<4.5)low.push(e.textContent.trim().slice(0,24)+' '+k.toFixed(2))}return{cut:[...new Set(cut)],low:[...new Set(low)]}})()`);
+  console.log(d,t,v,JSON.stringify(r),err.length?err:'');await p.screenshot({path:`${out}/${d}_${t}_${v}.png`})}
+ if(t==='sombre'){await p.goto(`file://${encodeURI(page)}?d=${d}&v=cata`);await p.click('.rang .b');await p.waitForTimeout(500);await p.screenshot({path:`${out}/${d}_install.png`});await p.waitForFunction(()=>document.querySelector('[data-go]')?.textContent.includes('Lancer'),null,{timeout:8000});await p.click('[data-go]');const jeu=await p.isVisible('#jeu');await p.click('[data-q]');await p.fill('#q','zzz').catch(()=>{});await p.click('#reg');await p.screenshot({path:`${out}/${d}_reglages.png`});await p.keyboard.press('Escape');console.log(d,'parcours installer → lancer → quitter → réglages :',jeu?'ok':'ÉCHEC',err)}
+})));await b.close();

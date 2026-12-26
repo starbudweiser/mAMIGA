@@ -1,0 +1,245 @@
+import Foundation
+
+/// Tout ce que le moteur doit savoir pour une partie.
+public struct Plan: Sendable, Equatable {
+    public var options: [String]       // clé=valeur, lues par le cœur
+    public var arguments: [String]     // arguments d'Amiberry
+    public var roms: URL               // dossier système vu par le moteur
+    public var sauvegardes: URL
+    public var aros: Bool              // Kickstart libre utilisé
+}
+
+/// Prépare un titre (extraction, copie des disquettes, script de démarrage) puis écrit les arguments du moteur.
+/// Les fichiers du dossier Amiga ne sont jamais modifiés, sauf un disque dur HDF, qui est fait pour ça.
+public struct Preparation: Sendable {
+    public let dossiers: Dossiers, racine: URL, ressources: URL
+    public init(dossiers: Dossiers, racine: URL, ressources: URL) { self.dossiers = dossiers; self.racine = racine; self.ressources = ressources }
+
+    public static func cle(_ id: String) -> String {
+        let d = Data(id.utf8); let a = d.empreinte, b = Data(d.reversed()).empreinte
+        return String(format: "%08x%08x", a, b)
+    }
+    public func atelier(_ t: Titre) -> URL { dossiers.titres.appendingPathComponent(Self.cle(t.id), isDirectory: true) }
+    public func parties(_ t: String) -> URL { dossiers.parties.appendingPathComponent(Self.cle(t), isDirectory: true) }
+
+    // MARK: Fichiers
+
+    /// Amène un membre (éventuellement dans une archive, elle-même dans une archive) à `but`.
+    func sortir(_ chemin: String, vers but: URL) throws {
+        let fm = FileManager.default, parts = chemin.components(separatedBy: "!")
+        var courant = racine.appendingPathComponent(parts[0])
+        guard fm.fileExists(atPath: courant.path) else { throw ErreurAmiga(fm.fileExists(atPath: racine.path) ? "err.fichier.absent" : "err.dossier.absent", parts[0]) }
+        let t = try dossiers.neuf(); defer { try? fm.removeItem(at: t) }
+        for (i, p) in parts.dropFirst().enumerated() {
+            let f = t.appendingPathComponent("\(i)")
+            let tete = try FileHandle(forReadingFrom: courant).read(upToCount: 4) ?? Data()
+            if tete.starts(with: [0x1f, 0x8b]) { try Archives.gunzip(courant, vers: f) } else { try Archives.extraire(p, de: courant, vers: f) }
+            courant = f
+        }
+        if fm.fileExists(atPath: but.path) { try fm.removeItem(at: but) }
+        try fm.copyItem(at: courant, to: but)
+        try? fm.setAttributes([.posixPermissions: 0o644], ofItemAtPath: but.path)
+    }
+    static func extension_(_ chemin: String) -> String {
+        let e = ((chemin.components(separatedBy: "!").last! as NSString).pathExtension).lowercased()
+        return ["adf", "adz", "dms", "ipf", "fdi", "scp", "hdf", "hdz", "iso", "cue", "chd", "nrg", "ccd", "mds", "lha", "lzh"].contains(e) ? e : "adf"
+    }
+    /// Disquettes copiées une fois : les scores s'écrivent dans la copie.
+    func disquettes(_ t: Titre) throws -> [URL] {
+        let d = atelier(t).appendingPathComponent("disquettes", isDirectory: true); try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return try t.disques.enumerated().map { i, c in
+            let u = d.appendingPathComponent(String(format: "disque-%02d.", i + 1) + Self.extension_(c))
+            if !FileManager.default.fileExists(atPath: u.path) { try sortir(c, vers: u) }
+            return u
+        }
+    }
+
+    // MARK: Programmes
+
+    public struct Programme: Sendable, Equatable, Identifiable { public var id: String { chemin }; public let chemin: String, octets: Int64, note: Int }
+    static let annexes = ["more", "smore", "ppmore", "muchmore", "installer", "install", "readme", "multiview", "amigaguide", "lha", "lzx", "iconx", "execute", "setup", "config", "prefs", "uninstall", "sysinfo", "whdload", "diskmag"]
+    /// Programmes Amiga d'un dossier, le plus vraisemblable d'abord : icône d'outil, nom proche du titre, taille.
+    public static func programmes(dans d: URL, titre: String) -> [Programme] {
+        guard let e = FileManager.default.enumerator(at: d, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey], options: [.skipsHiddenFiles]) else { return [] }
+        let base = d.resolvingSymlinksInPath().path + "/"
+        func net(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+        let but = net(titre); var r: [Programme] = []
+        for case let u as URL in e {
+            guard let v = try? u.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]), v.isRegularFile == true, let n = v.fileSize, n > 32,
+                  let h = try? FileHandle(forReadingFrom: u), let t = try? h.read(upToCount: 4), t.elementsEqual([0, 0, 3, 0xf3]) else { continue }
+            try? h.close()
+            let c = u.resolvingSymlinksInPath().path; guard c.hasPrefix(base) else { continue }
+            let rel = String(c.dropFirst(base.count)), nom = net((u.lastPathComponent as NSString).deletingPathExtension), bas = rel.lowercased()
+            if bas.hasSuffix(".library") || bas.hasSuffix(".device") || bas.hasSuffix(".datatype") || bas.hasSuffix(".info") || bas.contains("/libs/") || bas.hasPrefix("libs/") || bas.hasSuffix(".slave") { continue }
+            var note = min(20, n / 20_000)
+            if let i = try? Data(contentsOf: URL(fileURLWithPath: u.path + ".info")), i.count > 0x30, i.starts(with: [0xe3, 0x10]) { note += i[i.startIndex + 0x30] == 3 ? 40 : 10 }   // 3 : icône d'outil
+            if !but.isEmpty, !nom.isEmpty { if nom == but { note += 40 } else if but.contains(nom) && nom.count > 3 || nom.contains(but) { note += 38 } else if zip(nom, but).prefix(while: { $0 == $1 }).count > 3 { note += 12 } }
+            if annexes.contains(where: { nom == $0 || nom.hasPrefix("install") }) { note -= 60 }
+            if bas.hasSuffix(".exe") { note += 5 }
+            note -= 4 * rel.filter { $0 == "/" }.count
+            r.append(Programme(chemin: rel, octets: Int64(n), note: note))
+        }
+        return r.sorted { $0.note != $1.note ? $0.note > $1.note : $0.chemin < $1.chemin }
+    }
+    public func contenu(_ t: Titre) throws -> URL {
+        let fm = FileManager.default, d = atelier(t).appendingPathComponent("contenu", isDirectory: true)
+        if fm.fileExists(atPath: d.path) { return d }
+        let tmp = try dossiers.neuf(), f = tmp.appendingPathComponent("archive")
+        defer { try? fm.removeItem(at: tmp) }
+        try sortir(t.id, vers: f)
+        let x = tmp.appendingPathComponent("x", isDirectory: true)
+        if t.nature == .programme {
+            try fm.createDirectory(at: x, withIntermediateDirectories: true)
+            try fm.moveItem(at: f, to: x.appendingPathComponent((t.id.components(separatedBy: "!").last! as NSString).lastPathComponent.nomSur))
+        } else { try Archives.extraire(f, vers: x) }
+        try fm.createDirectory(at: atelier(t), withIntermediateDirectories: true)
+        try fm.moveItem(at: x, to: d)            // d'un seul coup : jamais de contenu à moitié extrait
+        return d
+    }
+
+    // MARK: Système AROS
+
+    /// Système AROS livré avec l'appli, déplié une fois. Les titres le montent en lecture seule ; seul le bureau y écrit.
+    /// Le bureau modifie le sien (polices, réglages), ce qui empêchait ensuite des jeux de démarrer : chacun sa copie.
+    public func systemeAros(bureau: Bool) throws -> URL {
+        Self.verrouAros.lock(); defer { Self.verrouAros.unlock() }
+        let fm = FileManager.default, d = dossiers.aros.appendingPathComponent(bureau ? "Systeme" : "Titres", isDirectory: true)
+        if fm.fileExists(atPath: d.appendingPathComponent("C/Assign").path) { return d }
+        let t = try dossiers.neuf(); defer { try? fm.removeItem(at: t) }
+        let x = t.appendingPathComponent("x", isDirectory: true)
+        try Archives.extraire(ressources.appendingPathComponent("aros-systeme.zip"), vers: x)
+        try fm.createDirectory(at: dossiers.aros, withIntermediateDirectories: true)
+        if fm.fileExists(atPath: d.path) { try fm.removeItem(at: d) }
+        try fm.moveItem(at: x, to: d); return d
+    }
+    /// Dossier de ROM du moteur : AROS toujours présent, plus la ROM choisie.
+    func roms(_ r: RomTrouvee?) throws -> (URL, URL?) {
+        let fm = FileManager.default, d = dossiers.moteur.appendingPathComponent("ROM", isDirectory: true); try fm.createDirectory(at: d, withIntermediateDirectories: true)
+        for f in ["aros-rom.bin", "aros-ext.bin"] {
+            let b = d.appendingPathComponent(f); if !fm.fileExists(atPath: b.path) { try fm.copyItem(at: ressources.appendingPathComponent(f), to: b) }
+        }
+        guard let r else { return (d, nil) }
+        let b = d.appendingPathComponent(String(format: "kick-%08x.rom", r.crc))
+        if !fm.fileExists(atPath: b.path) { try sortir(r.chemin, vers: b) }
+        // ROM chiffrée d'Amiga Forever : sa clé doit être à côté.
+        if !r.chemin.contains("!") { let k = racine.appendingPathComponent(r.chemin).deletingLastPathComponent().appendingPathComponent("rom.key"), kb = d.appendingPathComponent("rom.key"); if fm.fileExists(atPath: k.path), !fm.fileExists(atPath: kb.path) { try? fm.copyItem(at: k, to: kb) } }
+        return (d, b)
+    }
+
+    // MARK: Choix automatiques
+
+    /// ROM la mieux adaptée à une machine parmi celles du dossier ; nil : AROS.
+    public static func kickstart(_ m: Machine, _ l: [RomTrouvee]) -> RomTrouvee? {
+        if m.kickstart == "aros" { return nil }
+        if let c = UInt32(m.kickstart, radix: 16), let r = l.first(where: { $0.crc == c }) { return r }
+        let ordre: [String: [String]] = ["A500": ["1.3", "1.2", "2.4", "3.1"], "A600": ["2.5", "3.1"], "A1200": ["3.1", "3.2", "3.0"], "A4000": ["3.1", "3.2", "3.0"], "CD32": ["3.1"]]
+        let k = l.filter { $0.type.hasPrefix("KICK") && $0.modeles.contains { $0.hasPrefix(m.modele) } }
+        for v in ordre[m.modele] ?? [] { if let r = k.first(where: { $0.version == v }) { return r } }
+        return k.first
+    }
+    /// Machine conseillée pour un titre, d'après sa rubrique et sa description.
+    public static func machine(_ t: Titre) -> String {
+        let s = (t.resume + " " + t.nom + " " + (t.fiche ?? "") + " " + t.id).lowercased()
+        if t.nature == .cd { return s.contains("aros") ? "a4000" : "cd32" }
+        if s.range(of: #"0[46]0\b|68060|68040|\bwos\b|warp"#, options: .regularExpression) != nil { return "a1200x" }
+        // Les démos AGA livrées en archive visent en général un 68060 et beaucoup de mémoire.
+        if t.genre == .demo, t.nature.archive, s.contains("aga") { return "a1200x" }
+        if s.contains("aga") || t.nature == .disqueDur { return "a1200" }
+        if t.nature == .disquette, s.contains("ocs") || s.contains("ecs") || s.range(of: #"\(19(8\d|9[01])\)"#, options: .regularExpression) != nil { return "a500" }
+        return "a1200"
+    }
+
+    // MARK: Arguments
+
+    static func script(programme: String, sous: String, libs: Bool) -> String {
+        func g(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "*", with: "**").replacingOccurrences(of: "\"", with: "*\"") + "\"" }
+        var l = ["AROS:C/Assign C: AROS:C", "Assign L: AROS:L", "Assign LIBS: AROS:Libs", "Assign LIBS: AROS:Classes ADD", "Assign DEVS: AROS:Devs", "Assign FONTS: AROS:Fonts", "Assign ENVARC: AROS:Prefs/Env-Archive",
+                 "Assign LOCALE: AROS:Locale", "MakeDir RAM:T RAM:ENV RAM:Clipboards", "Assign T: RAM:T", "Assign ENV: RAM:ENV", "Assign CLIPS: RAM:Clipboards"]
+        if libs { l.append("Assign LIBS: TITRE:libs ADD") }
+        return (l + ["Stack 200000", "CD " + g("TITRE:" + sous), g(programme), ""]).joined(separator: "\n")
+    }
+    private static let verrouAros = NSLock()
+    static func s(_ v: String) -> [String] { ["-s", v] }
+    /// Une virgule ou un guillemet dans un chemin casserait la syntaxe d'Amiberry : on passe par un lien au nom simple.
+    func simple(_ u: URL) throws -> String {
+        if u.path.rangeOfCharacter(from: CharacterSet(charactersIn: ",\"")) == nil { return u.path }
+        let d = dossiers.moteur.appendingPathComponent("Liens", isDirectory: true); try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let l = d.appendingPathComponent(Self.cle(u.path) + "." + u.pathExtension); try? FileManager.default.removeItem(at: l)
+        try FileManager.default.createSymbolicLink(at: l, withDestinationURL: u); return l.path
+    }
+    static func materiel(_ m: Machine, aros: Bool, programme: Bool) -> (modele: String, args: [String]) {
+        var a: [String] = []
+        // Sous AROS, des programmes se figent au hasard avec un 68020 (3 démarrages sur 12) et jamais avec un 68030 (17 sur 17).
+        let cpu = aros && programme ? max(68030, m.cpu) : m.cpu
+        a += s("cpu_model=\(cpu)"); if cpu >= 68040 { a += s("fpu_model=\(cpu)") } else if cpu == 68030 { a += s("fpu_model=68882") }
+        a += s("chipset=\(m.puces)")
+        if m.exacte { a += s("cpu_speed=real") } else { a += s("cpu_speed=max"); if cpu >= 68020 { a += s("cachesize=16384") } }
+        var rapide = m.memoire; if aros && programme { rapide = max(rapide, 8) }        // AROS occupe plus de mémoire qu'un Kickstart d'époque
+        if rapide > 8 && cpu >= 68030 { a += s("mbresmem_size=\(min(128, rapide))") + s("fastmem_size=8") } else { a += s("fastmem_size=\([8, 4, 2, 1, 0].first { $0 <= rapide } ?? 0)") }
+        if m.modele == "A500" { a += s("bogomem_size=2") }
+        return (m.modele, a)
+    }
+
+    public struct Reglages: Sendable { public var stereo = 7, filtre = "emulated", lecteur = false, recadrage = true
+        public init(stereo: Int = 7, filtre: String = "emulated", lecteur: Bool = false, recadrage: Bool = true) { self.stereo = stereo; self.filtre = filtre; self.lecteur = lecteur; self.recadrage = recadrage } }
+
+    public func plan(_ t: Titre?, machine m: Machine, roms l: [RomTrouvee], reglages r: Reglages = Reglages()) throws -> Plan {
+        let kick = Self.kickstart(m, l), (dossierRom, fichierRom) = try roms(kick), aros = kick == nil
+        let garde = parties(t?.id ?? "machine:" + m.id); try FileManager.default.createDirectory(at: garde, withIntermediateDirectories: true)
+        // joyport_order=12 : la manette 2 du frontal va au port 2 de l'Amiga ; la valeur « auto » la débranche.
+        var o = ["amiberry_audio_rate=48000", "amiberry_joyport_order=12", "amiberry_stereo_separation=\(r.stereo)", "amiberry_sound_filter=\(r.filtre)", "amiberry_crop_overscan=\(r.recadrage ? "enabled" : "disabled")"], a: [String] = []
+        var programme = false
+        switch t?.nature {
+        case .disquette:
+            let d = try disquettes(t!), liste = atelier(t!).appendingPathComponent("disquettes.m3u")
+            try d.map(\.path).joined(separator: "\n").write(to: liste, atomically: true, encoding: .utf8); o.append("contenu=" + liste.path)
+        case .cd:
+            var c = racine.appendingPathComponent(t!.id)
+            if t!.id.contains("!") { c = atelier(t!).appendingPathComponent("disque." + Self.extension_(t!.id)); if !FileManager.default.fileExists(atPath: c.path) { try FileManager.default.createDirectory(at: atelier(t!), withIntermediateDirectories: true); try sortir(t!.id, vers: c) } }
+            o.append("contenu=" + (try simple(c)))
+        case .disqueDur:
+            var c = racine.appendingPathComponent(t!.id)
+            if t!.id.contains("!") { c = atelier(t!).appendingPathComponent("disque." + Self.extension_(t!.id)); if !FileManager.default.fileExists(atPath: c.path) { try FileManager.default.createDirectory(at: atelier(t!), withIntermediateDirectories: true); try sortir(t!.id, vers: c) } }
+            let h = try FileHandle(forReadingFrom: c), rdb = (0..<16).contains { i in (try? h.seek(toOffset: UInt64(i * 512))) != nil && ((try? h.read(upToCount: 4)) ?? nil) == Data("RDSK".utf8) }; try? h.close()
+            a += Self.s("hardfile2=rw,DH0:" + (try simple(c)) + (rdb ? ",0,0,0,512,0" : ",32,1,2,512,0")); programme = true
+        case .zip, .lha, .sept, .rar, .programme, .gzip:
+            let d = try contenu(t!)
+            guard let p = t!.programme ?? Self.programmes(dans: d, titre: t!.nom).first?.chemin else { throw ErreurAmiga("err.programme", t!.nom) }
+            let am = atelier(t!).appendingPathComponent("amorce/S", isDirectory: true); try FileManager.default.createDirectory(at: am, withIntermediateDirectories: true)
+            let libs = ((try? FileManager.default.contentsOfDirectory(atPath: d.path)) ?? []).contains { $0.lowercased() == "libs" }
+            // Les noms Amiga sont en Latin-1.
+            let texte = Self.script(programme: (p as NSString).lastPathComponent, sous: (p as NSString).deletingLastPathComponent, libs: libs)
+            guard let b = texte.data(using: .isoLatin1, allowLossyConversion: true) else { throw ErreurAmiga("err.programme", p) }
+            try b.write(to: am.appendingPathComponent("Startup-Sequence"), options: .atomic)
+            a += Self.s("filesystem2=rw,DH0:AMORCE:" + (try simple(am.deletingLastPathComponent())) + ",5") + Self.s("filesystem2=ro,DH1:AROS:" + (try simple(try systemeAros(bureau: false))) + ",0") + Self.s("filesystem2=rw,DH2:TITRE:" + (try simple(d)) + ",0")
+            programme = true
+        case .rom, .musique, .image: throw ErreurAmiga("err.lancer", t!.nom)
+        case nil:
+            if aros {
+                a += Self.s("filesystem2=rw,DH0:System:" + (try simple(try systemeAros(bureau: true))) + ",0"); programme = true
+                // Bureau en couleurs et haute définition dès que la machine accepte une carte graphique Zorro III.
+                if m.cpu >= 68030 { a += Self.s("gfxcard_type=ZorroIII") + Self.s("gfxcard_size=16") }
+            }
+        }
+        let h = Self.materiel(m, aros: aros, programme: programme || aros)
+        o.append("amiberry_model=" + (m.modele == "A500" && m.memoire == 0 ? "A500" : m.modele))
+        if let f = fichierRom { o.append("amiberry_kickstart=" + f.path) }
+        a = h.args + a
+        if r.lecteur { a += Self.s("floppy0sound=1") + Self.s("floppy0soundvolume_disk=33") }
+        return Plan(options: o, arguments: a, roms: dossierRom, sauvegardes: garde, aros: aros)
+    }
+
+    /// Oublie la copie de travail d'un titre ; elle sera refaite au prochain lancement.
+    public func remettreANeuf(_ t: Titre) throws {
+        let a = atelier(t); if FileManager.default.fileExists(atPath: a.path) { try FileManager.default.removeItem(at: a) }
+    }
+}
+public extension Preparation {
+    /// Contenu d'un titre à écouter ou à regarder : archive extraite, ou fichier seul copié.
+    func contenuMedia(_ t: Titre) throws -> URL {
+        if t.nature.archive { return try contenu(t) }
+        let d = atelier(t).appendingPathComponent("contenu", isDirectory: true), u = d.appendingPathComponent((t.id.components(separatedBy: "!").last! as NSString).lastPathComponent.nomSur)
+        if !FileManager.default.fileExists(atPath: u.path) { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); try sortir(t.id, vers: u) }
+        return d
+    }
+}

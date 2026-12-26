@@ -1,0 +1,120 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>mAMIGA · Présentation / Overview</title><style>
+@page { size: 297mm 210mm; margin: 0; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: #fff; color: #26231e; font: 11.6pt/1.55 -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif; }
+:root { --paper: #f6f2ea; --ink: #26231e; --ink2: #4f493f; --line: #ddd5c8; --accent: #c0392b; --dark: #131316; --card: #fffdf9; }
+.serif { font-family: "Iowan Old Style", "Palatino", "Hoefler Text", Georgia, serif; }
+.m { color: var(--accent); }
+.nm { text-transform: none; white-space: nowrap; }
+.side { display: flex; gap: 6mm; align-items: flex-start; }
+.side > .shot { flex: none; }
+.ident { display: flex; gap: 5mm; align-items: center; margin: 0 0 10px; }
+.ident img { width: 16mm; height: 16mm; }
+.page { position: relative; width: 297mm; height: 210mm; overflow: hidden; page-break-after: always; break-after: page; background: var(--paper); padding: 16mm 15mm 14mm 15mm; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.rh { position: absolute; left: 15mm; right: 15mm; top: 7mm; display: flex; justify-content: space-between; font-size: 7.8pt; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
+.rf { position: absolute; left: 15mm; right: 15mm; bottom: 6mm; display: flex; justify-content: space-between; font-size: 7.8pt; color: var(--ink2); }
+.rf b { color: var(--ink); }
+.bi { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12mm; position: relative; }
+.bi::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 0; border-left: .5pt solid var(--line); }
+.bi > .col { min-width: 0; }
+.tag { display: inline-block; font-size: 7.4pt; letter-spacing: .16em; text-transform: uppercase; color: var(--ink2); margin-bottom: 3px; }
+.kick { font-size: 8.4pt; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+h1, h2, h3, h4 { font-family: "Iowan Old Style", "Palatino", Georgia, serif; font-weight: 600; line-height: 1.12; margin: 0; letter-spacing: -.005em; }
+h2 { font-size: 25pt; margin-bottom: 8px; }
+h3 { font-size: 15.5pt; margin: 12px 0 5px; }
+h4 { font-size: 12pt; margin: 9px 0 3px; font-family: -apple-system, "SF Pro Text", Helvetica, sans-serif; font-weight: 700; }
+p { margin: 0 0 8px; }
+.lead { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 14.5pt; line-height: 1.45; color: #2e2a23; }
+.drop::first-letter { float: left; font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 40pt; line-height: .82; padding: 3px 6px 0 0; color: var(--accent); font-weight: 600; }
+ul, ol { margin: 0 0 6px; padding-left: 15px; }
+li { margin: 1.5px 0; }
+code, .mono { font-family: "SF Mono", Menlo, monospace; font-size: 9.6pt; }
+code { background: #ece6da; border-radius: 3px; padding: 0 3px; }
+kbd { font-family: "SF Mono", Menlo, monospace; font-size: 9pt; background: #fff; border: .6pt solid #cfc6b6; border-bottom-width: 1.2pt; border-radius: 3px; padding: 0 4px; }
+pre { background: #1b1b1e; color: #e8e6e3; border-radius: 7px; padding: 8px 10px; font: 9pt/1.45 "SF Mono", Menlo, monospace; white-space: pre-wrap; margin: 4px 0 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 10.4pt; margin: 4px 0 8px; }
+th { text-align: left; font-weight: 700; font-size: 8pt; letter-spacing: .1em; text-transform: uppercase; color: var(--ink2); border-bottom: 1pt solid var(--ink); padding: 3px 6px 3px 0; }
+td { padding: 4.4px 7px 4.4px 0; border-bottom: .5pt solid var(--line); vertical-align: top; }
+td:first-child { font-weight: 600; padding-right: 14px; }
+.note { background: var(--card); border-left: 2.4pt solid var(--accent); border-radius: 0 8px 8px 0; padding: 8px 12px; margin: 8px 0 10px; font-size: 10.8pt; }
+.note.dark { background: var(--dark); color: #eceae6; border-left-color: #0a84ff; }
+.pull { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 19pt; line-height: 1.22; font-style: italic; color: var(--ink); border-top: 2pt solid var(--accent); padding-top: 8px; margin: 6px 0 10px; }
+.stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0 8mm; margin: 8px 0 10px; }
+.stat { border-top: 1.4pt solid var(--ink); padding-top: 5px; }
+.stat .v { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 27pt; line-height: 1; font-weight: 600; white-space: nowrap; }
+.stat .v small { font-size: 12pt; color: var(--ink2); font-weight: 400; }
+.stat .l { font-size: 9.6pt; color: var(--ink2); margin-top: 3px; }
+figure { margin: 6px 0 8px; }
+figure img, figure svg { display: block; max-width: 100%; }
+figcaption { font-size: 9pt; color: var(--ink2); font-style: italic; margin-top: 5px; }
+.shot { border-radius: 9px; overflow: hidden; box-shadow: 0 1.2mm 4mm rgba(38,35,30,.22), 0 0 0 .4pt rgba(38,35,30,.25); background: #000; }
+.shot img { width: 100%; }
+.full { grid-column: 1 / -1; }
+.band { position: absolute; left: 0; right: 0; background: var(--dark); color: #fff; }
+.card { background: var(--card); border: .5pt solid var(--line); border-radius: 9px; padding: 8px 10px; }
+.card h4 { margin-top: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 8px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 8px; }
+.sw { border-radius: 8px; padding: 8px 8px 6px; font-size: 8.6pt; border: .5pt solid rgba(0,0,0,.12); }
+.sw b { display: block; font-size: 10pt; }
+.pillx { display: inline-block; border-radius: 99px; background: #ece6da; padding: 1px 9px; font-size: 8pt; font-weight: 600; }
+.mk { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 9.6pt; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 1.4pt #fff; }
+.legend { counter-reset: lg; list-style: none; padding: 0; margin: 0; font-size: 10.4pt; }
+.legend li { position: relative; padding-left: 22px; margin: 4px 0; }
+.legend li::before { counter-increment: lg; content: counter(lg); position: absolute; left: 0; top: 1px; width: 15px; height: 15px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 8.6pt; font-weight: 700; line-height: 15px; text-align: center; }
+
+/* couverture */
+.cover { padding: 0; background: var(--paper); }
+.cover .art { position: absolute; left: 127mm; top: 0; width: 170mm; height: 210mm; object-fit: cover; }
+.cover .plate { position: absolute; left: 15mm; top: 15mm; bottom: 15mm; width: 100mm; padding: 10mm 0 0; display: flex; flex-direction: column; }
+.cover h1 { font-size: 60pt; letter-spacing: -.02em; line-height: 1; margin: 6px 0 8px; }
+.cover .kind { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 22pt; font-style: italic; line-height: 1.18; margin-bottom: 10px; }
+.cover .sub p { font-size: 11.6pt; color: #3a352d; margin-bottom: 5px; }
+.cover .meta { margin-top: auto; font-size: 8.8pt; color: var(--ink2); border-top: .6pt solid var(--line); padding-top: 6px; }
+.cover .meta b { color: var(--ink); }
+
+/* ouverture de chapitre */
+.opener { padding: 0; }
+.opener .art { position: absolute; left: 0; top: 0; width: 112mm; height: 210mm; object-fit: cover; }
+.opener .txt { position: absolute; left: 126mm; right: 15mm; top: 34mm; bottom: 14mm; }
+.opener .num { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 96pt; line-height: .85; color: var(--accent); font-weight: 600; margin-bottom: 8px; }
+.opener.right .art { left: auto; right: 0; }
+.opener .one { min-width: 0; }
+.opener.right .txt { left: 15mm; right: 126mm; }
+
+/* sommaire */
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12mm; }
+.toc .it { display: grid; grid-template-columns: 17mm 1fr auto; align-items: baseline; padding: 4.4px 0; border-bottom: .5pt solid var(--line); }
+.toc .it .n { font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 17pt; color: var(--accent); }
+.toc .it .t { font-size: 11.4pt; font-weight: 600; }
+.toc .it .p { font-size: 9.6pt; color: var(--ink2); }
+.dark-page { background: var(--dark); color: #eceae6; }
+.dark-page .rh, .dark-page .rf { color: #8d8a85; }
+.dark-page .rf b { color: #fff; }
+.dark-page h2, .dark-page h3 { color: #fff; }
+.dark-page td { border-color: #2e2e33; }
+.dark-page th { color: #9a978f; border-color: #55534e; }
+</style></head><body>
+<section class="page cover"><img class="art" src="../img/cover-presentation.jpg" alt="">
+<div class="plate"><div class="kick">DESKTOP MAC TOOLKIT</div><h1><span class="nm"><span class="m">m</span>AMIGA</span></h1>
+<div class="kind">Présentation<br><span style="color:#5f594d">Overview</span></div>
+<div class="sub"><p>Lancer des jeux, des démos et des programmes Amiga sur Mac, et les trouver sans quitter l'appli.</p><p style="color:#4f493f">Run Amiga games, demos and programs on a Mac, and find them without leaving the app.</p></div>
+<div class="meta"><b>Version 1.0.0</b> · 26 décembre 2026 · December 26, 2026<br>Starbudweiser &amp; Claude (Anthropic) · GPL v3</div></div></section>
+<section class="page "><div class="kick">Sommaire · Contents</div><h2>Sommaire <span style="color:#5f594d;font-style:italic">/ Contents</span></h2><div class="toc" style="margin-top:10px"><div class="it"><span class="n">1</span><span class="t">Pourquoi <span class="nm"><span class="m">m</span>AMIGA</span><br><span style="font-weight:400;color:#5f594d">Why <span class="nm"><span class="m">m</span>AMIGA</span></span></span><span class="p">3</span></div><div class="it"><span class="n">2</span><span class="t">Comment ça marche<br><span style="font-weight:400;color:#5f594d">How it works</span></span><span class="p">6</span></div><div class="it"><span class="n">3</span><span class="t">Licence et soutien<br><span style="font-weight:400;color:#5f594d">License and support</span></span><span class="p">9</span></div></div><div style="margin-top:10mm;height:78mm;border-radius:10px;background:#ebd7be url(../img/cover-presentation.jpg) center/cover no-repeat"></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.0.0</span><b>2</b></div></section>
+<section class="page opener"><img class="art" src="../img/why.jpg" alt="">
+<div class="txt"><div class="num">1</div><div class="one"><div class="col">
+<div class="kick">Présentation · Overview</div><h2 style="font-size:30pt">Pourquoi <span class="nm"><span class="m">m</span>AMIGA</span></h2><h2 style="font-size:20pt;color:#5f594d;font-style:italic;margin-bottom:12px">Why <span class="nm"><span class="m">m</span>AMIGA</span></h2>
+<p class="lead">Jouer à un titre Amiga demande d'habitude un émulateur, des ROM, des archives à déplier et une configuration par titre. <span class="nm"><span class="m">m</span>AMIGA</span> s'occupe de ces étapes.</p><p class="lead" style="color:#5f594d">Playing an Amiga title usually takes an emulator, ROMs, archives to unpack and settings for each title. <span class="nm"><span class="m">m</span>AMIGA</span> takes care of those steps.</p></div></div></div></section>
+<section class="page "><div class="rh"><span><span class="nm"><span class="m">m</span>AMIGA</span> · Présentation · Overview</span><span>Présentation · Overview</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Présentation · Overview</div><h2>Ce que fait <span class="nm"><span class="m">m</span>AMIGA</span></h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">What <span class="nm"><span class="m">m</span>AMIGA</span> does</h2></div></div><div class="bi "><div class="col" lang="fr"><div class="grid2"><div class="card"><h4 style="margin-top:0">Un catalogue</h4><p style="margin:0">Environ 144 000 fiches venues d'Aminet, WHDLoad, Demozoo et itch.io. La recherche répond en moins de 50 ms.</p></div><div class="card"><h4 style="margin-top:0">Un seul dossier</h4><p style="margin:0">Tu choisis où ranger tes fichiers. <span class="nm"><span class="m">m</span>AMIGA</span> reconnaît ce qu'il contient, même dans des archives imbriquées, et n'y modifie rien.</p></div><div class="card"><h4 style="margin-top:0">Un système fourni</h4><p style="margin:0">AROS, libre et gratuit, démarre dès l'installation. Ta propre ROM Kickstart est utilisée si tu en ajoutes une.</p></div><div class="card"><h4 style="margin-top:0">Une partie protégée</h4><p style="margin:0">Chaque partie tourne dans un processus séparé. Si l'Amiga plante, l'appli reste ouverte et tes sauvegardes aussi.</p></div></div></div><div class="col" lang="en"><div class="grid2"><div class="card"><h4 style="margin-top:0">A catalogue</h4><p style="margin:0">About 144,000 entries from Aminet, WHDLoad, Demozoo and itch.io. Search answers in under 50 ms.</p></div><div class="card"><h4 style="margin-top:0">One folder</h4><p style="margin:0">You choose where your files live. <span class="nm"><span class="m">m</span>AMIGA</span> recognises what is inside, even in nested archives, and changes none of it.</p></div><div class="card"><h4 style="margin-top:0">A bundled system</h4><p style="margin:0">AROS is free and starts as soon as the app is installed. Your own Kickstart ROM is used if you add one.</p></div><div class="card"><h4 style="margin-top:0">A protected session</h4><p style="margin:0">Each session runs in its own process. If the Amiga crashes, the app stays open and your saved games are safe.</p></div></div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.0.0</span><b>4</b></div></section>
+<section class="page "><div class="rh"><span><span class="nm"><span class="m">m</span>AMIGA</span> · Présentation · Overview</span><span>Catalogue · Catalogue</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Catalogue · Catalogue</div><h2>Chercher et installer</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">Search and install</h2></div></div><div class="bi "><div class="col" lang="fr"><figure><div class="shot"><img src="../img/catalogue-fr.png" alt="" style=""></div><figcaption>Découvrir propose le pack de départ, des collections et les démos les mieux votées par la scène.</figcaption></figure></div><div class="col" lang="en"><figure><div class="shot"><img src="../img/catalogue-en.png" alt="" style=""></div><figcaption>Discover offers the starter pack, collections and the demos the scene voted highest.</figcaption></figure></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.0.0</span><b>5</b></div></section>
+<section class="page opener right"><img class="art" src="../img/how.jpg" alt="">
+<div class="txt"><div class="num">2</div><div class="one"><div class="col">
+<div class="kick">Fonctionnement · How it works</div><h2 style="font-size:30pt">Comment ça marche</h2><h2 style="font-size:20pt;color:#5f594d;font-style:italic;margin-bottom:12px">How it works</h2>
+<p class="lead">Du premier lancement à la première partie.</p><p class="lead" style="color:#5f594d">From first launch to first game.</p></div></div></div></section>
+<section class="page "><div class="rh"><span><span class="nm"><span class="m">m</span>AMIGA</span> · Présentation · Overview</span><span>Fonctionnement · How it works</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Fonctionnement · How it works</div><h2>En trois étapes</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">In three steps</h2></div></div><div class="bi "><div class="col" lang="fr"><div style="display:flex;gap:9px;margin:5px 0"><span class="serif m" style="font-size:25pt;line-height:.9;min-width:20px">1</span><div><b>Choisis ton dossier.</b> Un disque externe convient. S'il est débranché, l'appli attend son retour.</div></div><div style="display:flex;gap:9px;margin:5px 0"><span class="serif m" style="font-size:25pt;line-height:.9;min-width:20px">2</span><div><b>Installe le pack de départ.</b> Six jeux et deux démos gratuits, essayés avec AROS.</div></div><div style="display:flex;gap:9px;margin:5px 0"><span class="serif m" style="font-size:25pt;line-height:.9;min-width:20px">3</span><div><b>Lance un titre.</b> La machine est choisie d'après sa fiche. Tu peux la changer à tout moment.</div></div></div><div class="col" lang="en"><div style="display:flex;gap:9px;margin:5px 0"><span class="serif m" style="font-size:25pt;line-height:.9;min-width:20px">1</span><div><b>Choose your folder.</b> An external disk works. If it is unplugged, the app waits for it.</div></div><div style="display:flex;gap:9px;margin:5px 0"><span class="serif m" style="font-size:25pt;line-height:.9;min-width:20px">2</span><div><b>Install the starter pack.</b> Six free games and two free demos, tried with AROS.</div></div><div style="display:flex;gap:9px;margin:5px 0"><span class="serif m" style="font-size:25pt;line-height:.9;min-width:20px">3</span><div><b>Start a title.</b> The machine is chosen from its details. You can change it at any time.</div></div></div></div><div class="bi "><div class="col" lang="fr"><div class="note">Les jeux commerciaux ne sont pas fournis. WHDLoad les installe depuis tes propres disquettes.</div></div><div class="col" lang="en"><div class="note">Commercial games are not included. WHDLoad installs them from your own floppies.</div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.0.0</span><b>7</b></div></section>
+<section class="page "><div class="rh"><span><span class="nm"><span class="m">m</span>AMIGA</span> · Présentation · Overview</span><span>Technique · Under the hood</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Technique · Under the hood</div><h2>Moteur et mesures</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">Engine and measurements</h2></div></div><div class="bi "><div class="col" lang="fr"><table><tr><th>Élément</th><th>Choix</th></tr><tr><td>Émulation</td><td>Amiberry 8.6, révision figée</td></tr><tr><td>Image</td><td>Metal : net, lissé ou écran 1084</td></tr><tr><td>Son</td><td>Core Audio, 48 kHz, avec correction de dérive</td></tr><tr><td>Consommation</td><td>Environ 30 % d'un cœur en partie, 0 % au repos</td></tr></table></div><div class="col" lang="en"><table><tr><th>Part</th><th>Choice</th></tr><tr><td>Emulation</td><td>Amiberry 8.6, pinned revision</td></tr><tr><td>Picture</td><td>Metal: sharp, smooth or 1084 monitor</td></tr><tr><td>Sound</td><td>Core Audio, 48 kHz, with drift correction</td></tr><tr><td>Load</td><td>About 30% of one core while playing, 0% when idle</td></tr></table></div></div><div class="bi "><div class="col" lang="fr"><div class="note">AROS ne remplace pas tout : une partie des jeux exige un Kickstart d'origine.</div></div><div class="col" lang="en"><div class="note">AROS does not replace everything: some games need an original Kickstart.</div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.0.0</span><b>8</b></div></section>
+<section class="page "><div class="rh"><span><span class="nm"><span class="m">m</span>AMIGA</span> · Présentation · Overview</span><span>Licence · License</span></div><div class="bi" style="margin-bottom:6px"><div class=col><div class="kick">Licence · License</div><h2>Libre et gratuit</h2></div><div class="col"><div class="kick" style="color:#5f594d">&nbsp;</div><h2 style="color:#5a5448">Free and open source</h2></div></div><div class="bi "><div class="col" lang="fr"><div class="ident"><img src="../../assets/icone-1024.png" alt=""><div class="lead" style="font-size:13pt"><span class="nm"><span class="m">m</span>AMIGA</span> fait partie du DESKTOP MAC TOOLKIT.</div></div></div><div class="col" lang="en"><div class="ident"><img src="../../assets/icone-1024.png" alt=""><div class="lead" style="font-size:13pt"><span class="nm"><span class="m">m</span>AMIGA</span> is part of the DESKTOP MAC TOOLKIT.</div></div></div></div><div class="bi "><div class="col" lang="fr"><span class="tag">Français</span><p class=""><span class="nm"><span class="m">m</span>AMIGA</span> est sous <b>licence GPL v3</b>, comme Amiberry et WinUAE dont il reprend l'émulation. AROS est fourni sous AROS Public License. L'appli est livrée en l'état, sans garantie.</p></div><div class="col" lang="en"><span class="tag">English</span><p class=""><span class="nm"><span class="m">m</span>AMIGA</span> is under the <b>GPL v3 license</b>, like Amiberry and WinUAE, whose emulation it uses. AROS is bundled under the AROS Public License. The app comes as is, without warranty.</p></div></div><div class="bi "><div class="col" lang="fr"><div class="note"><b>♥ Soutenir le projet</b> : facultatif, aucune fonction bloquée. Lien dans la fenêtre « À propos ».</div></div><div class="col" lang="en"><div class="note"><b>♥ Support the project</b>: optional, no feature locked. Link in the About window.</div></div></div><div class="rf"><span>DESKTOP MAC TOOLKIT · v1.0.0</span><b>9</b></div></section>
+</body></html>

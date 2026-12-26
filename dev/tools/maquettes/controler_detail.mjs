@@ -1,0 +1,22 @@
+// Contrôle les maquettes détaillées, écran par écran, dans les deux thèmes. Usage : <page> <dossier de captures>
+import {createRequire} from 'module';import {execSync} from 'child_process';
+const g=execSync('npm root -g').toString().trim();let pw;const q=createRequire(g+'/');for(const n of['playwright','@playwright/test'])try{pw=q(g+'/'+n);break}catch{}
+if(!pw)pw=q('/opt/homebrew/lib/node_modules/playwright');
+const [,,page,out]=process.argv;const u=`file://${encodeURI(page)}`;const b=await pw.chromium.launch();
+await Promise.all(['sombre','clair'].map(async t=>{const p=await b.newPage({viewport:{width:1330,height:900}});p.on('pageerror',e=>console.log('ERREUR',t,e.message));await p.goto(u);
+ const N=await p.$$eval('#oe button',x=>x.map(y=>y.textContent));
+ for(const n of N){await p.goto(`${u}?t=${t}&e=${encodeURIComponent(n)}`);
+ await p.waitForTimeout(900);const r=await p.evaluate(()=>{const L=c=>{const v=c.match(/[\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};const cut=[],low=[];const W=document.querySelector('.win').getBoundingClientRect();
+ for(const e of document.querySelectorAll('.win *')){if(!e.offsetParent)continue;const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());if(!own||e.tagName==='OPTION'||e.closest('.defile'))continue;const R=e.getBoundingClientRect();if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline'||R.right>W.right||R.bottom>W.bottom)cut.push(e.textContent.trim().slice(0,40));let a=e,bg='';while(a){bg=getComputedStyle(a).backgroundColor;if(!/, 0\)|transparent/.test(bg))break;a=a.parentElement}const x=L(getComputedStyle(e).color),y=L(bg||'rgb(0,0,0)'),k=(Math.max(x,y)+.05)/(Math.min(x,y)+.05);if(k<4.5)low.push(e.textContent.trim().slice(0,24)+' '+k.toFixed(2))}return{cut:[...new Set(cut)],low:[...new Set(low)]}});
+ if(r.cut.length||r.low.length)console.log(t,n,JSON.stringify(r));await p.screenshot({path:`${out}/detail_${t}_${N.indexOf(n)}.png`})}
+ if(t==='sombre'){await p.goto(`${u}?e=${encodeURIComponent('Réglages')}`);for(const o of await p.$$eval('[data-ong]',x=>x.map(y=>y.dataset.ong))){await p.click(`[data-ong="${o}"]`);const h=await p.$eval('#feuille',e=>e.getBoundingClientRect().bottom<document.querySelector('.win').getBoundingClientRect().bottom);if(!h)console.log('réglages trop hauts',o)}
+ await p.goto(`${u}?e=${encodeURIComponent('Original requis')}`);await p.click('[data-ok]');await p.waitForFunction(()=>document.querySelector('.cta')?.textContent.includes('Lancer'),null,{timeout:8000});
+ await p.goto(`${u}?e=Accueil`);await p.click('[data-x=aros]');await p.click('[data-q]');await p.goto(`${u}?e=Erreur`);await p.click('.cta:not(.sec)');await p.waitForSelector('.att');console.log('parcours ok')}
+ console.log(t,N.length,'écrans')}));await b.close();
+{const b=await pw.chromium.launch(),p=await b.newPage({viewport:{width:1330,height:900}});p.on('pageerror',e=>console.log('ERREUR',e.message));
+await p.goto(`${u}?e=Catalogue`);await p.click('[data-nav]');await p.waitForTimeout(400);await p.click('[data-dl]');await p.waitForTimeout(500);await p.screenshot({path:`${out}/nav_encours.png`});await p.waitForSelector('[data-lan]');await p.screenshot({path:`${out}/nav_fini.png`});
+for(const s of await p.$$eval('[data-site]',x=>x.map(y=>y.dataset.site)))await p.click(`[data-site="${s}"]`);await p.click('[data-site=Aminet]');await p.click('[data-dl]');await p.waitForSelector('[data-lan]');await p.click('[data-lan]');console.log('navigateur → téléchargement → partie :',await p.isVisible('#jeu'));
+await p.goto(`${u}?e=${encodeURIComponent('Disque absent')}`);await p.click('[data-rb]');console.log('disque rebranché :',!(await p.$('.bilan')));await b.close()}
+{const b=await pw.chromium.launch(),p=await b.newPage({viewport:{width:1330,height:940}});p.on('pageerror',e=>console.log('ERREUR',e.message));
+await p.goto(u);await p.click('#vues [data-v=cata]');await p.click('[data-pk]');await p.waitForTimeout(600);await p.screenshot({path:`${out}/dec.png`});await p.waitForSelector('[data-vb]');await p.click('[data-vb]');await p.click('#vues [data-v=cata]');await p.click('[data-c=kic]');await p.screenshot({path:`${out}/kic.png`});await p.click('[data-k="1"]');await p.waitForTimeout(400);await p.screenshot({path:`${out}/kic_achat.png`});
+await p.goto(`${u}?t=clair&e=${encodeURIComponent('Découvrir')}`);await p.screenshot({path:`${out}/dec_clair.png`});console.log('pack → bibliothèque → Kickstart → achat : ok');await b.close()}

@@ -1,0 +1,660 @@
+[
+{
+"crc": 2915779785,
+"nom": "Kickstart 23.93 (Velvet)",
+"version": "23.93",
+"modeles": [
+"VELVET"
+],
+"octets": 131072,
+"type": "KICK"
+},
+{
+"crc": 697798911,
+"nom": "Kickstart 1.0 (A1000)(NTSC)",
+"version": "1.0",
+"modeles": [
+"A1000"
+],
+"octets": 262144,
+"type": "KICK"
+},
+{
+"crc": 3495974698,
+"nom": "Kickstart 1.1 (A1000)(NTSC)",
+"version": "1.1",
+"modeles": [
+"A1000"
+],
+"octets": 262144,
+"type": "KICK"
+},
+{
+"crc": 3968260834,
+"nom": "Kickstart 1.1 (A1000)(PAL)",
+"version": "1.1",
+"modeles": [
+"A1000"
+],
+"octets": 262144,
+"type": "KICK"
+},
+{
+"crc": 2664924112,
+"nom": "Kickstart 1.2 (A1000)",
+"version": "1.2",
+"modeles": [
+"A1000"
+],
+"octets": 262144,
+"type": "KICK"
+},
+{
+"crc": 2798523958,
+"nom": "Kickstart 1.2 (A500,A1000,A2000)",
+"version": "1.2",
+"modeles": [
+"A500",
+"A1000",
+"A2000"
+],
+"octets": 262144,
+"type": "KICK"
+},
+{
+"crc": 3304125791,
+"nom": "Kickstart 1.3 (A500,A1000,A2000)",
+"version": "1.3",
+"modeles": [
+"A500",
+"A1000",
+"A2000"
+],
+"octets": 262144,
+"type": "KICK"
+},
+{
+"crc": 3774050904,
+"nom": "Kickstart 1.3 (A3000)(SK)",
+"version": "1.3",
+"modeles": [
+"A3000"
+],
+"octets": 262144,
+"type": "KICK"
+},
+{
+"crc": 3155083583,
+"nom": "Kickstart 1.4 (A3000)",
+"version": "1.4",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3283989056,
+"nom": "Kickstart 2.04 (A500+)",
+"version": "2.4",
+"modeles": [
+"A500+"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 2197983157,
+"nom": "Kickstart 2.05 (A600)",
+"version": "2.5",
+"modeles": [
+"A600"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1682336810,
+"nom": "Kickstart 2.05 (A600HD)",
+"version": "2.5",
+"modeles": [
+"A600HD",
+"A600"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1135665019,
+"nom": "Kickstart 2.05 (A600HD)",
+"version": "2.5",
+"modeles": [
+"A600HD",
+"A600"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 592081459,
+"nom": "Kickstart 2.04 (A3000)",
+"version": "2.4",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1822099410,
+"nom": "Kickstart 3.0 (A1200)",
+"version": "3.0",
+"modeles": [
+"A1200"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 2657796434,
+"nom": "Kickstart 3.0 (A4000)",
+"version": "3.0",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 725968625,
+"nom": "Kickstart 3.1 (A4000)",
+"version": "3.1",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 4230262285,
+"nom": "Kickstart 3.1 (A500,A600,A2000)",
+"version": "3.1",
+"modeles": [
+"A500",
+"A600",
+"A2000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 344170641,
+"nom": "Kickstart 3.1 (A1200)",
+"version": "3.1",
+"modeles": [
+"A1200"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 4021434828,
+"nom": "Kickstart 3.1 (A3000)",
+"version": "3.1",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1136057634,
+"nom": "Kickstart 3.1 (A4000)(Cloanto)",
+"version": "3.1",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3602572084,
+"nom": "Kickstart 3.1 (A4000)",
+"version": "3.1",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1972579386,
+"nom": "Kickstart 3.1 (A4000T)",
+"version": "3.1",
+"modeles": [
+"A4000T"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 986291932,
+"nom": "Kickstart 3.X (A4000)(Cloanto)",
+"version": "3.10",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 4051675519,
+"nom": "Kickstart 3.1.4-1 (A1200)",
+"version": "3.1",
+"modeles": [
+"A1200"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1354977948,
+"nom": "Kickstart 3.1.4-1 (A3000)",
+"version": "3.1",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3565033725,
+"nom": "Kickstart 3.1.4-1 (A4000)",
+"version": "3.1",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1973596837,
+"nom": "Kickstart 3.1.4-1 (A4000T)",
+"version": "3.1",
+"modeles": [
+"A4000T"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3576386301,
+"nom": "Kickstart 3.1.4-1 (A500)",
+"version": "3.1",
+"modeles": [
+"A500"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3094677159,
+"nom": "Kickstart 3.1.4-2 (A1200)",
+"version": "3.1",
+"modeles": [
+"A1200"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3124099307,
+"nom": "Kickstart 3.1.4-2 (A3000)",
+"version": "3.1",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 461687603,
+"nom": "Kickstart 3.1.4-2 (A4000)",
+"version": "3.1",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3604016958,
+"nom": "Kickstart 3.1.4-2 (A4000T)",
+"version": "3.1",
+"modeles": [
+"A4000T"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1452246918,
+"nom": "Kickstart 3.1.4-2 (A500)",
+"version": "3.1",
+"modeles": [
+"A500"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3172988766,
+"nom": "Kickstart 3.2 (A1200)",
+"version": "3.2",
+"modeles": [
+"A1200"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 4088350412,
+"nom": "Kickstart 3.2 (A3000)",
+"version": "3.2",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 2612591763,
+"nom": "Kickstart 3.2 (A4000)",
+"version": "3.2",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 2441651465,
+"nom": "Kickstart 3.2 (A4000T)",
+"version": "3.2",
+"modeles": [
+"A4000T"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 2171852726,
+"nom": "Kickstart 3.2 (A500/A600/A2000/A1000/CDTV)",
+"version": "3.2",
+"modeles": [
+"A500"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 728052593,
+"nom": "Kickstart 3.2.1 (A1200)",
+"version": "3.2",
+"modeles": [
+"A1200"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 7927303,
+"nom": "Kickstart 3.2.1 (A3000)",
+"version": "3.2",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 4090418104,
+"nom": "Kickstart 3.2.1 (A4000)",
+"version": "3.2",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 2939441900,
+"nom": "Kickstart 3.2.1 (A4000T)",
+"version": "3.2",
+"modeles": [
+"A4000T"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1325892694,
+"nom": "Kickstart 3.2.1 (A500/A600/A2000/A1000/CDTV)",
+"version": "3.2",
+"modeles": [
+"A500"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1547711114,
+"nom": "Kickstart 3.2.2 (A1200)",
+"version": "3.2",
+"modeles": [
+"A1200"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1177770839,
+"nom": "Kickstart 3.2.2 (A3000)",
+"version": "3.2",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1273665432,
+"nom": "Kickstart 3.2.2 (A4000)",
+"version": "3.2",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 918277514,
+"nom": "Kickstart 3.2.2 (A4000T)",
+"version": "3.2",
+"modeles": [
+"A4000T"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3829761122,
+"nom": "Kickstart 3.2.2 (A500/A600/A2000/A1000/CDTV)",
+"version": "3.2",
+"modeles": [
+"A500"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 2978823015,
+"nom": "Kickstart 3.2.3 (A1200)",
+"version": "3.2",
+"modeles": [
+"A1200"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1958785599,
+"nom": "Kickstart 3.2.3 (A3000)",
+"version": "3.2",
+"modeles": [
+"A3000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3064228238,
+"nom": "Kickstart 3.2.3 (A4000)",
+"version": "3.2",
+"modeles": [
+"A4000"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 1485463149,
+"nom": "Kickstart 3.2.3 (A4000T)",
+"version": "3.2",
+"modeles": [
+"A4000T"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 3790932747,
+"nom": "Kickstart 3.2.3 (A500/A600/A2000/A1000/CDTV)",
+"version": "3.2",
+"modeles": [
+"A500"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 638794232,
+"nom": "Kickstart 3.2 (Walker)",
+"version": "3.2",
+"modeles": [
+"WALKER"
+],
+"octets": 524288,
+"type": "KICK"
+},
+{
+"crc": 509793445,
+"nom": "CD32 Kickstart 3.1",
+"version": "3.1",
+"modeles": [
+"CD32"
+],
+"octets": 524288,
+"type": "KICKCD32"
+},
+{
+"crc": 2272553954,
+"nom": "CD32 extended ROM",
+"version": "3.1",
+"modeles": [
+"CD32"
+],
+"octets": 524288,
+"type": "EXTCD32"
+},
+{
+"crc": 1119527204,
+"nom": "CDTV extended ROM 1.0",
+"version": "1.0",
+"modeles": [
+"CDTV"
+],
+"octets": 262144,
+"type": "EXTCDTV"
+},
+{
+"crc": 3467536594,
+"nom": "CDTV extended ROM 2.7",
+"version": "2.7",
+"modeles": [
+"CDTV"
+],
+"octets": 262144,
+"type": "EXTCDTV"
+},
+{
+"crc": 817185330,
+"nom": "CDTV/A570 extended ROM 2.30",
+"version": "2.30",
+"modeles": [
+"CDTV"
+],
+"octets": 262144,
+"type": "EXTCDTV"
+},
+{
+"crc": 2875356391,
+"nom": "CDTV extended ROM 47.1",
+"version": "3.2",
+"modeles": [
+"CDTV"
+],
+"octets": 262144,
+"type": "EXTCDTV"
+},
+{
+"crc": 1478133199,
+"nom": "CDTV-CR extended ROM 3.32",
+"version": "3.32",
+"modeles": [
+"CDTVCR"
+],
+"octets": 262144,
+"type": "EXTCDTV"
+},
+{
+"crc": 192665167,
+"nom": "CDTV-CR extended ROM 3.44",
+"version": "3.44",
+"modeles": [
+"CDTVCR"
+],
+"octets": 262144,
+"type": "EXTCDTV"
+},
+{
+"crc": 186307280,
+"nom": "A1000 bootstrap ROM",
+"version": "0.0",
+"modeles": [
+"A1000"
+],
+"octets": 65536,
+"type": "KICK"
+},
+{
+"crc": 2223305766,
+"nom": "The Diagnostic 2.0 (Logica)",
+"version": "2.0",
+"modeles": [
+"LOGICA"
+],
+"octets": 524288,
+"type": "KICK"
+}
+]

@@ -1,0 +1,212 @@
+import Foundation
+
+public struct RomConnue: Codable, Sendable, Hashable {
+    public let crc: UInt32, nom: String, version: String, modeles: [String], octets: Int, type: String
+}
+/// Une ROM trouvée dans le dossier (chemin relatif, éventuellement dans une archive).
+public struct RomTrouvee: Codable, Sendable, Hashable, Identifiable {
+    public var id: String { chemin }
+    public let chemin: String, crc: UInt32, nom: String, version: String, modeles: [String], type: String
+}
+public struct Ecarte: Codable, Sendable, Hashable { public let chemin: String, motif: String }
+
+public enum Reconnaissance {
+    static let tete = 32_780
+    /// Le contenu décide ; l'extension ne tranche que ce que le contenu ne dit pas.
+    public static func nature(_ d: Data, octets n: Int64, nom: String) -> Nature? {
+        let e = (nom as NSString).pathExtension.lowercased()
+        func a(_ s: String, _ o: Int = 0) -> Bool { d.count >= o + s.utf8.count && d[d.startIndex + o..<d.startIndex + o + s.utf8.count].elementsEqual(s.utf8) }
+        func o(_ x: [UInt8]) -> Bool { d.starts(with: x) }
+        if o([0x50, 0x4b, 3, 4]) { return .zip }
+        if o([0x1f, 0x8b]) { return .gzip }
+        if d.count > 7, a("-", 2), a("-", 6), a("lh", 3) || a("lz", 3) { return .lha }
+        if o([0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]) { return .sept }
+        if a("Rar!") { return .rar }
+        if a("DMS!") || a("CAPS") || a("UAE--ADF") || a("UAE-1ADF") || a("SCP") && e == "scp" { return .disquette }
+        if a("MComprHD") || a("CD001", 32_769) || ["cue", "nrg", "ccd", "mds"].contains(e) { return .cd }
+        if a("RDSK") { return .disqueDur }
+        if (n == 901_120 || n == 1_802_240 || (n > 901_120 && n < 1_100_000 && n % 11_264 == 0)), a("DOS") || e == "adf" { return .disquette }
+        if a("DOS"), n > 1_802_240 { return .disqueDur }
+        if e == "hdf" && n > 512 { return .disqueDur }
+        if a("AMIROMTYPE1") { return .rom }
+        if [262_144, 524_288, 1_048_576].contains(n), o([0x11, 0x11]) || o([0x11, 0x14]) || o([0x11, 0x16]) || ["rom", "a500", "a600", "a1200", "a3000", "a4000", "cd32", "bin"].contains(e) { return .rom }
+        if o([0, 0, 3, 0xf3]) { return .programme }
+        if d.count >= 1084, ["M.K.", "M!K!", "FLT4", "4CHN", "6CHN", "8CHN"].contains(where: { a($0, 1080) }) || a("MMD") || a("Extended Module:") { return .musique }
+        if a("FORM"), a("ILBM", 8) { return .image }
+        if e == "iso" { return .cd }
+        return nil
+    }
+    /// « Jeu (1990)(Disk 1 of 2).adf » : nom du titre et numéro de disquette.
+    public static func disque(_ nom: String) -> (titre: String, numero: Int) {
+        let base = (nom as NSString).deletingPathExtension
+        var numero = 1
+        for motif in [#"(?i)[\s_\-\(\[]*(?:disk|disc|disquette|disque|side|part|dsk)[\s_\-]*([0-9]{1,2}|[a-h])(?:\s*(?:of|sur|/|-)\s*[0-9]{1,2})?[\)\]]?"#, #"(?i)[_\-\s]d([0-9]{1,2})$"#] {
+            guard let r = base.range(of: motif, options: .regularExpression) else { continue }
+            let t = String(base[r]).lowercased()
+            if let c = t.range(of: "[0-9]{1,2}", options: .regularExpression) ?? t.range(of: "(?<![a-z])[a-h](?![a-z])", options: .regularExpression) {
+                let v = String(t[c]); numero = Int(v) ?? Int(v.unicodeScalars.first!.value) - 96
+            }
+            var titre = base; titre.removeSubrange(r)
+            return (propre(titre), max(1, numero))
+        }
+        return (propre(base), 1)
+    }
+    /// Retire étiquettes entre parenthèses et soulignés.
+    public static func propre(_ s: String) -> String {
+        var t = s.replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression).replacingOccurrences(of: "_", with: " ")
+        t = t.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: CharacterSet(charactersIn: " -.,"))
+        return t.isEmpty ? s : t
+    }
+}
+
+/// Parcourt le dossier Amiga, sous-dossiers et archives comprises. Lecture seule : rien n'est déplacé, renommé ni supprimé.
+public final class Analyseur: @unchecked Sendable {
+    public struct Trouvaille: Codable, Sendable, Hashable { var chemin: String, nature: Nature, octets: Int64, crc: UInt32 }
+    struct Vu: Codable, Sendable { var octets: Int64, date: Double, trouvailles: [Trouvaille], roms: [RomTrouvee], ecartes: [Ecarte] }
+    public struct Bilan: Sendable { public var titres: [Titre] = [], roms: [RomTrouvee] = [], ecartes: [Ecarte] = [], lus = 0, relus = 0 }
+    let racine: URL, dossiers: Dossiers, roms: [UInt32: RomConnue], archives: Bool
+    private var cache: [String: Vu] = [:]
+    private let verrou = NSLock()
+    private var arret = false
+
+    public init(racine: URL, dossiers: Dossiers, roms: [RomConnue], archives: Bool = true) {
+        self.racine = racine; self.dossiers = dossiers; self.archives = archives
+        self.roms = Dictionary(roms.map { ($0.crc, $0) }, uniquingKeysWith: { a, _ in a })
+        if let d = try? Data(contentsOf: dossiers.index), let c = try? JSONDecoder().decode([String: [String: Vu]].self, from: d) { cache = c[self.racine.path] ?? [:] }
+    }
+    public func annuler() { verrou.withLock { arret = true } }
+    private var annule: Bool { verrou.withLock { arret } }
+
+    public func analyser(progres: @escaping @Sendable (Int, Int) -> Void = { _, _ in }) throws -> Bilan {
+        let cles: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey, .isPackageKey]
+        guard (try? racine.checkResourceIsReachable()) == true, let e = FileManager.default.enumerator(atPath: racine.path) else { throw ErreurAmiga("err.dossier.absent") }
+        var fichiers: [(String, URL, Int64, Double)] = []
+        // Chemins relatifs, donc insensibles à la façon dont macOS écrit la racine (/var ou /private/var). Les liens ne sont pas suivis.
+        while let rel = e.nextObject() as? String {
+            if annule { throw CancellationError() }
+            let nom = (rel as NSString).lastPathComponent, u = racine.appendingPathComponent(rel)
+            if nom.hasPrefix(".") { e.skipDescendants(); continue }
+            guard let v = try? u.resourceValues(forKeys: cles) else { continue }
+            if v.isPackage == true { e.skipDescendants(); continue }
+            guard v.isRegularFile == true, v.isSymbolicLink != true, !nom.hasSuffix(".part"), !rel.contains("!") else { continue }
+            fichiers.append((rel, u, Int64(v.fileSize ?? 0), v.contentModificationDate?.timeIntervalSince1970 ?? 0))
+        }
+        var b = Bilan(); b.lus = fichiers.count
+        let ancien = cache; var neuf: [String: Vu] = [:]; var fait = 0
+        let total = fichiers.count
+        DispatchQueue.concurrentPerform(iterations: min(4, max(1, total))) { fil in
+            var i = fil
+            while i < total {
+                if annule { return }
+                let (rel, u, n, date) = fichiers[i]
+                var vu: Vu
+                if let a = ancien[rel], a.octets == n, a.date == date { vu = a }
+                else {
+                    vu = Vu(octets: n, date: date, trouvailles: [], roms: [], ecartes: [])
+                    autoreleasepool { lire(u, rel, n, 0, &vu) }
+                    verrou.withLock { b.relus += 1 }
+                }
+                let k = verrou.withLock { neuf[rel] = vu; fait += 1; return fait }
+                if k % 25 == 0 || k == total { progres(k, total) }
+                i += 4
+            }
+        }
+        if annule { throw CancellationError() }
+        cache = neuf
+        if b.relus > 0 || neuf.count != ancien.count { ranger() }
+        let ordre = neuf.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        for k in ordre { b.roms += neuf[k]!.roms; b.ecartes += neuf[k]!.ecartes }
+        // Un fichier posé tel quel l'emporte sur sa copie dans une archive.
+        let tout = ordre.flatMap { neuf[$0]!.trouvailles }
+        b.titres = Self.grouper(tout.filter { !$0.chemin.contains("!") } + tout.filter { $0.chemin.contains("!") }, dates: neuf.mapValues { $0.date })
+        return b
+    }
+    private func ranger() {
+        guard let d = try? JSONEncoder().encode([racine.path: cache]) else { return }
+        try? d.write(to: dossiers.index, options: .atomic)
+    }
+
+    private func lire(_ u: URL, _ rel: String, _ n: Int64, _ prof: Int, _ v: inout Vu) {
+        guard n > 0, let h = try? FileHandle(forReadingFrom: u) else { if n > 0 { v.ecartes.append(Ecarte(chemin: rel, motif: "illisible")) }; return }
+        defer { try? h.close() }
+        let tete = (try? h.read(upToCount: Reconnaissance.tete)) ?? Data()
+        let nom = (rel.components(separatedBy: "!").last! as NSString).lastPathComponent
+        guard let nature = Reconnaissance.nature(tete, octets: n, nom: nom) else { return }
+        func crc() -> UInt32 { n < 64 << 20 ? ((try? Data(contentsOf: u, options: .mappedIfSafe))?.empreinte ?? 0) : tete.empreinte ^ UInt32(truncatingIfNeeded: n) }
+        if nature == .rom { return ajouterRom(rel, nom, crc(), n, &v) }
+        guard nature.archive else {
+            if n == 262_144 || n == 524_288, let r = roms[crc()] { v.roms.append(rom(rel, r)); return }
+            // Un programme isolé ne devient un titre que s'il est rangé comme tel ; la musique et les images, toujours.
+            v.trouvailles.append(Trouvaille(chemin: rel, nature: nature, octets: n, crc: crc())); return
+        }
+        guard archives else { return }
+        if prof >= Archives.profondeur { v.ecartes.append(Ecarte(chemin: rel, motif: "imbrique")); return }
+        do {
+            if nature == .gzip {
+                let t = try dossiers.neuf(); defer { try? FileManager.default.removeItem(at: t) }
+                let f = t.appendingPathComponent("contenu"); try Archives.gunzip(u, vers: f)
+                let interieur = nom.lowercased().hasSuffix(".adz") ? "disque.adf" : nom.lowercased().hasSuffix(".hdz") ? "disque.hdf" : (nom as NSString).deletingPathExtension
+                var w = Vu(octets: 0, date: 0, trouvailles: [], roms: [], ecartes: [])
+                lire(f, rel + "!" + interieur, Int64((try f.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0), prof + 1, &w)
+                v.trouvailles += w.trouvailles; v.roms += w.roms; v.ecartes += w.ecartes; return
+            }
+            let m = try Archives.membres(u).filter { !$0.nom.hasPrefix("__MACOSX") && !($0.nom as NSString).lastPathComponent.hasPrefix("._") }
+            if m.isEmpty { return }
+            // Archive de titre : programme installé ou WHDLoad. On la garde entière.
+            let ext = m.map { ($0.nom as NSString).pathExtension.lowercased() }
+            if ext.contains("slave") { v.trouvailles.append(Trouvaille(chemin: rel, nature: .lha, octets: n, crc: crc())); return }
+            let interessants = m.enumerated().filter { ["adf", "adz", "dms", "ipf", "hdf", "hdz", "rom", "iso", "cue", "chd", "zip", "lha", "lzh", "7z", "rar", "gz", "bin", "a500", "a600", "a1200", "a4000"].contains(ext[$0.offset]) || [262_144, 524_288].contains($0.element.octets) }
+            let disquettes = interessants.filter { ["adf", "adz", "dms", "ipf", "hdf", "hdz", "rom", "iso", "cue", "chd", "a500", "a600", "a1200", "a4000"].contains(ext[$0.offset]) || [262_144, 524_288].contains($0.element.octets) && ["", "bin"].contains(ext[$0.offset]) }
+            let imbriquees = interessants.filter { ["zip", "lha", "lzh", "7z", "rar", "gz"].contains(ext[$0.offset]) }
+            // Un paquet Aminet peut contenir des archives annexes : on n'y entre que s'il n'y a rien d'autre à lancer.
+            let ouvrir = disquettes.isEmpty ? (imbriquees.count == m.count || m.count <= imbriquees.count + 3 ? imbriquees : []) : disquettes
+            guard !ouvrir.isEmpty, ouvrir.count <= 400 else { v.trouvailles.append(Trouvaille(chemin: rel, nature: nature, octets: n, crc: crc())); return }
+            let t = try dossiers.neuf(); defer { try? FileManager.default.removeItem(at: t) }
+            try Archives.extraire(u, vers: t)
+            for (_, x) in ouvrir {
+                let f = t.appendingPathComponent(x.nom)
+                guard f.standardizedFileURL.path.hasPrefix(t.standardizedFileURL.path + "/"), FileManager.default.fileExists(atPath: f.path) else { continue }
+                lire(f, rel + "!" + x.nom, x.octets, prof + 1, &v)
+            }
+        } catch let e as ErreurAmiga { v.ecartes.append(Ecarte(chemin: rel, motif: e.cle == "err.archive.grosse" ? "grosse" : e.detail.localizedCaseInsensitiveContains("passphrase") || e.detail.localizedCaseInsensitiveContains("encrypt") ? "protegee" : "illisible"))
+        } catch { v.ecartes.append(Ecarte(chemin: rel, motif: "illisible")) }
+    }
+    private func rom(_ c: String, _ r: RomConnue) -> RomTrouvee { RomTrouvee(chemin: c, crc: r.crc, nom: r.nom, version: r.version, modeles: r.modeles, type: r.type) }
+    private func ajouterRom(_ c: String, _ nom: String, _ crc: UInt32, _ n: Int64, _ v: inout Vu) {
+        if let r = roms[crc] { v.roms.append(rom(c, r)) }
+        else if nom.lowercased().hasPrefix("aros-") { v.roms.append(RomTrouvee(chemin: c, crc: crc, nom: "AROS", version: "", modeles: [], type: nom.lowercased().contains("ext") ? "AROSEXT" : "AROS")) }
+        else if !nom.lowercased().hasSuffix(".bin") { v.roms.append(RomTrouvee(chemin: c, crc: crc, nom: nom, version: "", modeles: [], type: "INCONNUE")) }
+    }
+
+    /// Réunit les disquettes d'un même jeu et écarte les doublons exacts.
+    static func grouper(_ l: [Trouvaille], dates: [String: Double]) -> [Titre] {
+        var vus = Set<UInt64>(), groupes: [String: [(Int, Trouvaille)]] = [:], ordre: [String] = []
+        for t in l {
+            let cle = UInt64(t.crc) << 32 | UInt64(truncatingIfNeeded: t.octets & 0xffff_ffff)
+            if t.crc != 0, !vus.insert(cle).inserted { continue }
+            let fichier = t.chemin.components(separatedBy: "!").last!, nom = (fichier as NSString).lastPathComponent
+            var k = t.chemin, num = 1
+            if t.nature == .disquette {
+                let d = Reconnaissance.disque(nom); num = d.numero
+                let dossier = (t.chemin as NSString).deletingLastPathComponent.components(separatedBy: "!").first!
+                k = "d|" + dossier + "|" + d.titre.lowercased()
+                if groupes[k]?.contains(where: { $0.0 == num }) == true { k += "|" + t.chemin }
+            } else if t.nature == .cd, (nom as NSString).pathExtension.lowercased() == "iso" || nom.lowercased().hasSuffix(".cue") {
+                k = "c|" + (t.chemin as NSString).deletingPathExtension
+            }
+            if groupes[k] == nil { ordre.append(k) }
+            groupes[k, default: []].append((num, t))
+        }
+        return ordre.map { k in
+            let g = groupes[k]!.sorted { $0.0 != $1.0 ? $0.0 < $1.0 : $0.1.chemin.localizedStandardCompare($1.1.chemin) == .orderedAscending }.map(\.1)
+            let p = g[0], externe = p.chemin.components(separatedBy: "!").first!, fichier = (p.chemin.components(separatedBy: "!").last! as NSString).lastPathComponent
+            let generique = fichier.hasPrefix("disque.") || fichier.count < 5
+            let nomFichier = generique ? (externe as NSString).lastPathComponent : fichier
+            var nom = p.nature == .disquette ? Reconnaissance.disque(nomFichier).titre : Reconnaissance.propre((nomFichier as NSString).deletingPathExtension)
+            if p.nature == .musique, nomFichier.lowercased().hasPrefix("mod.") { nom = Reconnaissance.propre(String(nomFichier.dropFirst(4))) }
+            let genre = externe.components(separatedBy: "/").dropLast().lazy.compactMap { Genre.depuis(dossier: $0) }.first { $0 != .rom }
+                ?? { switch p.nature { case .disqueDur: return .disque; case .musique: return .musique; case .image: return .image; case .cd, .disquette: return .jeu; default: return .programme } }()
+            return Titre(id: p.chemin, nom: nom, genre: genre, nature: p.nature, disques: g.map(\.chemin), octets: g.reduce(0) { $0 + $1.octets }, ajoute: Date(timeIntervalSince1970: dates[externe] ?? 0))
+        }
+    }
+}

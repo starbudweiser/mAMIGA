@@ -1,0 +1,91 @@
+# mAMIGA : architecture
+
+Version 1.0.0, 26/12/2026.
+
+## Principe
+
+L'appli est en Swift (SwiftPM, macOS 14, Apple silicon). L'émulation vient d'Amiberry 8.6, révision `8f525d5`, sans modification de son code. L'affichage, le son, les entrées, le catalogue et la bibliothèque sont propres à mAMIGA.
+
+Le moteur est un programme à part, `Contents/Helpers/mamiga-moteur`, lancé pour chaque partie. S'il plante, l'appli reste ouverte. Lui seul reçoit le droit `allow-jit`.
+
+Licence : Amiberry est en GPL v3, donc mAMIGA aussi. Diffuser l'appli oblige à publier son code.
+
+## Modules
+
+| Dossier | Rôle |
+|---|---|
+| `moteur/` | `moteur.c` pilote le cœur libretro ; `volumes.cpp` dit si une sauvegarde est possible ; `compiler.sh` |
+| `Sources/Partage` | Mémoire partagée entre l'appli et le moteur ; lecteur de modules ProTracker |
+| `Sources/Coeur` | Archives, analyse du dossier, bibliothèque, catalogue SQLite FTS5, réseau, préparation d'une partie |
+| `Sources/mAMIGA` | Interface SwiftUI, Metal, Core Audio, manettes, navigateur WebKit |
+| `dev/tools/langues` | `textes.txt` produit les quatre fichiers de langue |
+| `dev/tools/essai.sh` | Pilote l'édition de développement sans fenêtre au premier plan |
+
+## Sources du catalogue
+
+| Source | Accès | Fiches |
+|---|---|---|
+| Aminet | `INDEX.gz`, chaque jour ; miroir `ftp.fau.de` en secours | 86 212 |
+| WHDLoad | Listes des jeux et des démos | 3 744 |
+| Demozoo | Export public réduit à l'Amiga, livré avec l'appli (`dev/tools/ressources/demozoo.py`) | 54 605 |
+| itch.io | Flux des jeux gratuits étiquetés Amiga | 144 |
+
+## Droits
+
+- Kickstart et Workbench restent sous copyright. mAMIGA fournit AROS, reconnaît les ROM de l'utilisateur et renvoie vers les vendeurs.
+- Les installeurs WHDLoad sont proposés, pas les jeux commerciaux qu'ils installent : il faut ses propres disquettes ou images.
+- La collection Amiga d'Internet Archive (13 241 entrées) mêle domaine public et copies piratées. Elle n'est pas intégrée.
+- Des adaptations de jeux commerciaux figurent dans le flux d'itch.io : tri manuel avant publication.
+- Les disques durs préinstallés tout faits contiennent en général des fichiers AmigaOS. mAMIGA fabrique le sien à partir d'AROS et de programmes redistribuables.
+
+## Dossier unique
+
+- Proposé : `~/Amiga`. Aucun chemin n'est écrit dans le code ; un signet suit le dossier s'il est déplacé.
+- Un téléchargement arrive sous un nom provisoire, est contrôlé, puis renommé dans le sous-dossier de son genre.
+- Le contenu décide du type, pas l'extension. ZIP, LHA, 7z, RAR et GZ sont ouverts jusqu'à 4 niveaux. LZX n'est pas pris en charge.
+- `bsdtar` refuse des LHA dont l'octet d'attribut n'est pas 0x20 : `Archives.redresse` corrige l'en-tête dans une copie (57 archives lues sur 57, contre 52).
+- Limites : 4 Go et 60 000 fichiers par archive, liens symboliques retirés, chemins sortants refusés.
+- Une disquette est copiée avant usage, l'original reste intact.
+
+## Lancer un titre
+
+- Une archive démarre depuis trois volumes : `AMORCE` (script), `AROS` (lecture seule) et `TITRE` (copie du contenu).
+- Le programme est choisi d'après son icône, son nom et sa taille. L'utilisateur peut en désigner un autre.
+- Le bureau AROS a besoin d'une pile de 400 000 octets, réglée dans `S/User-Startup`.
+
+## Pièges connus
+
+- Un état pris avant le montage des volumes fait planter le cœur à la reprise. `volumes_montes()` l'interdit.
+- Avec une carte graphique (bureau), le cœur ne sait pas reprendre l'affichage : ni sauvegarde ni rembobinage.
+- `URLSession` se crée dans `init`. Une création paresseuse en donnait deux et mélangeait les fichiers.
+- Le CD d'AROS 68k reste sur un écran gris ; l'appli ouvre à la place le système livré.
+- Le pack de départ ne contient que des titres vus en marche sous AROS. Écartés : Scorched Tanks (plante), Cognition (écran gris), Magia (son sans image).
+- Sous AROS, une archive tourne au moins sur un 68030 : avec un 68020, des programmes se figeaient au hasard (3 démarrages sur 12, contre 17 sur 17).
+- Le bureau AROS a sa propre copie du système (`AROS/Systeme`), les titres une copie intacte (`AROS/Titres`).
+
+## Kickstart
+
+| Version | Moyen |
+|---|---|
+| AROS | Libre, fourni avec l'appli |
+| 1.1 à 1.3 | Amiga Forever Value, 19,95 $ |
+| 1.0 à 3.1 | Amiga Forever Plus, 39,95 $ |
+| 3.2 | AmigaOS 3.2, chez Hyperion |
+| La sienne | GrabKick (Aminet) copie la ROM d'un Amiga |
+
+Pas de téléchargement direct des Kickstart de Commodore : ils sont vendus sous licence, et une appli publique qui les distribuerait serait en infraction.
+
+L'extraction des ROM depuis l'installeur Windows d'Amiga Forever (`Archives.cabinets`) n'a pas été essayée avec une copie achetée.
+
+## Critères d'acceptation
+
+1. Premier lancement jusqu'à un titre du catalogue qui tourne : 3 clics, sans réglage.
+2. Recherche dans tout le catalogue : résultats en moins de 50 ms.
+3. 50 images/s tenues dix minutes sur un titre A500 et un titre A1200, sans image perdue ni craquement.
+4. Latence du son sous 40 ms.
+5. Image au bon format (4:3), sans déformation à toute taille de fenêtre.
+6. Un téléchargement interrompu ou abîmé ne laisse aucun titre cassé dans la bibliothèque.
+7. Aucun texte coupé dans les 4 langues, texte à 150 %, thèmes sombre et sable.
+8. Fenêtre réelle identique à la maquette validée.
+9. Toute ressource du catalogue s'obtient et s'installe sans quitter l'appli.
+10. Aucune entrée du catalogue sans source ni mention des droits.

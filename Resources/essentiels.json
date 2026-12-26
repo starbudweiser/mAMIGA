@@ -1,0 +1,6 @@
+[
+ {"id": "mamiga:disque", "titre": "disk.aros", "genre": "disque", "resume": "disk.aros.desc", "source": "mAMIGA", "droit": "libre", "octets": 0},
+ {"id": "shop:os32", "titre": "AmigaOS 3.2", "genre": "systeme", "resume": "os32.desc", "source": "Hyperion", "droit": "page", "octets": 0, "page": "https://www.hyperion-entertainment.com/index.php/where-to-buy/direct-downloads"},
+ {"id": "shop:af", "titre": "Amiga Forever", "genre": "systeme", "resume": "af.desc", "source": "Cloanto", "droit": "page", "octets": 0, "page": "https://www.amigaforever.com/"},
+ {"id": "shop:amikit", "titre": "AmiKit", "genre": "disque", "resume": "amikit.desc", "source": "AmiKit", "droit": "page", "octets": 0, "page": "https://www.amikit.amiga.sk/"}
+]

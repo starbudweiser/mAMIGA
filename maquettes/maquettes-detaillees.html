@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>mAMIGA : maquettes détaillées</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+[hidden]{display:none!important}
+body{font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;background:#0b0b0d;color:#e4dccb;-webkit-font-smoothing:antialiased}
+/* barre hors maquette */
+.outil{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:#101013;border-bottom:1px solid #26262a}
+.outil b{font-size:15px;color:#f3ead8}.outil b em{font-style:normal;color:#ffa29c}
+.oseg{display:inline-flex;gap:2px;padding:3px;border-radius:9px;background:#1c1c1f}
+.oseg button{padding:5px 14px;border-radius:7px;color:#a29c90}
+.oseg button:hover{color:#f3ead8}.oseg button.on{background:#35353a;color:#f3ead8;font-weight:600}
+.outil label{display:flex;align-items:center;gap:8px;color:#a29c90}.outil input{width:110px;accent-color:#84c2ff}
+.outil p{margin-left:auto;color:#a29c90;font-size:12px}
+.scene{padding:20px;display:flex;justify-content:center;overflow-x:auto}
+
+/* couleurs communes : Socle */
+.win[data-th=sombre]{--bg:#131316;--sunken:#0c0c0e;--surf:#1c1c1f;--raised:#232327;--float:#2c2c31;--hover:#2c2c31;--sel:#35353a;--ctl:#2c2c31;--ctlh:#38383e;--bord:#303035;
+ --t1:#f3ead8;--t:#e4dccb;--t2:#a29c90;--acc:#0369a1;--onacc:#f3ead8;--acct:#6cb4ff;--ok:#30d158;--m:#ffa29c;--scrim:rgba(0,0,0,.55);--att:#4a3a14}
+.win[data-th=clair]{--bg:#ece3d0;--sunken:#e6dcc4;--surf:#f7f1e3;--raised:#f7f1e3;--float:#f7f1e3;--hover:#e6dbc0;--sel:#dbcdae;--ctl:#e1d6bd;--ctlh:#d8cbae;--bord:#d6c9ab;
+ --t1:#1c180e;--t:#2b2619;--t2:#5c533d;--acc:#0369a1;--onacc:#fff;--acct:#035a87;--ok:#276038;--m:#9e2c1b;--scrim:rgba(43,38,25,.45);--att:#f6e3ac}
+/* couleurs d'état : libre, exemplaire requis, page de l'auteur */
+.win[data-th=sombre]{--lb:#20402a;--lt:#98e8ac;--rb:#49361b;--rt:#ffcf84;--pb:#18314c;--pt:#84c2ff}
+.win[data-th=clair]{--lb:#bbe7b9;--lt:#165e28;--rb:#f9d8a2;--rt:#734804;--pb:#b0d0eb;--pt:#043b73}
+
+/* formes : un jeu par design */
+.win[data-d=socle]{--rp:0px;--rc:4px;--rf:0px;--rk:4px;--pas:0px;--gap:0px;--cta:#fbbf24;--oncta:#1a1a1a}
+.win[data-d=mat]{--rp:13px;--rc:8px;--rf:8px;--rk:10px;--pas:12px;--gap:8px;--cta:var(--acc);--oncta:var(--onacc)}
+.win[data-d=round]{--rp:calc(var(--r)*1px);--rc:calc(var(--r)*.62px);--rf:999px;--rk:calc(var(--r)*.85px);--pas:8px;--gap:8px}
+.win[data-d=round][data-th=sombre]{--acc:#84c2ff;--onacc:#043b73;--cta:#84c2ff;--oncta:#043b73}
+.win[data-d=round][data-th=clair]{--cta:#0369a1;--oncta:#fff}
+
+.win{--r:8;width:1280px;height:800px;flex:none;position:relative;display:flex;flex-direction:column;overflow:hidden;border-radius:12px;background:var(--bg);color:var(--t);box-shadow:0 0 0 1px var(--bord),0 24px 60px rgba(0,0,0,.45)}
+.win button:focus-visible,.win input:focus-visible,.win select:focus-visible{outline:2px solid var(--acct);outline-offset:1px}
+
+/* bandeau */
+.bandeau{height:52px;flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 12px 0 20px;background:var(--raised);border-bottom:1px solid var(--bord)}
+.g{display:flex;align-items:center;gap:15px}.feux{display:flex;gap:11px}.feux i{width:12px;height:12px;border-radius:50%}
+.feux i:nth-child(1){background:#ff5f57}.feux i:nth-child(2){background:#febc2e}.feux i:nth-child(3){background:#28c840}
+.nom{font-size:17px;font-weight:700;color:var(--t1)}.nom em{font-style:normal;color:var(--m)}
+.seg{display:inline-flex;gap:2px;padding:3px;border-radius:var(--rf);background:var(--sunken)}
+.seg button{min-width:110px;height:26px;padding:0 12px;border-radius:var(--rf);color:var(--t2);white-space:nowrap}
+.seg button:hover{color:var(--t1)}.seg button.on{background:var(--sel);color:var(--t1);font-weight:600}
+.win[data-d=socle] .seg,.win[data-d=socle] .seg button{border-radius:4px}
+.dr{display:flex;justify-content:flex-end;gap:8px}
+.b{height:30px;min-width:104px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--rc);background:var(--ctl);color:var(--t);white-space:nowrap;transition:background .15s}
+.b:hover{background:var(--ctlh)}.b.pri{background:var(--acc);color:var(--onacc)}.b.pri:hover{filter:brightness(1.08)}
+.win[data-d=round] .b{border-radius:max(9px,var(--rc))}
+
+/* corps */
+.corps{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr) 300px;gap:var(--gap);padding:var(--pas)}
+.pan{background:var(--surf);border-radius:var(--rp);min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.win:not([data-d=socle]) .pan{box-shadow:inset 0 0 0 1px var(--bord)}
+.win[data-d=socle] .lat{border-right:1px solid var(--bord)}.win[data-d=socle] .det{border-left:1px solid var(--bord)}.win[data-d=socle] .cen{background:var(--bg)}
+.lat{padding:12px 10px}.lat .filig{position:absolute;right:-60px;bottom:-60px;width:270px;color:var(--t1);opacity:.05;pointer-events:none}
+.win:not([data-d=socle]) .filig{display:none}
+.h{font-size:11px;font-weight:600;color:var(--t2);padding:12px 10px 5px}.h:first-child{padding-top:2px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 10px;border-radius:var(--rk);text-align:left}
+.nav:hover{background:var(--hover)}.nav.on{background:var(--sel);color:var(--t1);font-weight:600}
+.nav svg{width:16px;height:16px;flex:none}.nav .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav .c{font-size:11px;font-weight:500;color:var(--t2);font-variant-numeric:tabular-nums}
+.win[data-d=round] .nav .pic{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--p);color:var(--e);flex:none;margin-left:-2px}
+.win[data-d=round] .nav .pic svg{width:13px;height:13px}.pic{display:contents}
+.src{display:flex;align-items:center;gap:9px;height:26px;padding:0 10px;color:var(--t2);font-size:12px}
+.src i{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}.src span{margin-left:auto;font-size:11px}
+
+.titre{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;flex:none}
+.titre h1{font-size:18px;color:var(--t1);white-space:nowrap}.titre small{font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{margin-left:auto;display:flex;gap:8px}
+.filtres{display:flex;gap:8px;padding:0 16px 12px;flex:none}
+.champ{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:32px;padding:0 12px;background:var(--sunken);border-radius:var(--rf);color:var(--t2)}
+.champ svg{width:14px;height:14px;flex:none}.champ input{flex:1;min-width:0;height:100%;border:0;background:none;color:var(--t1);outline:0}.champ input::placeholder{color:var(--t2)}
+.champ:focus-within{outline:2px solid var(--acct)}
+.filtres .seg button{min-width:112px}
+.defile{flex:1;min-height:0;overflow-y:auto;padding:0 16px 16px;scrollbar-width:thin;scrollbar-color:var(--ctlh) transparent}
+
+/* bibliothèque */
+.grille{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.carte{text-align:left;border-radius:var(--rk);padding:7px 7px 9px;transition:background .15s}
+.carte:hover{background:var(--hover)}.carte.on{background:var(--sel)}
+.vue{display:block;width:100%;aspect-ratio:4/3;border-radius:max(0px,calc(var(--rk) - 3px));background:#0c0c0e;image-rendering:pixelated}
+.carte b{display:block;margin:7px 3px 0;color:var(--t1);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.carte span{display:block;margin:0 3px;font-size:11.5px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* catalogue */
+.rang{display:grid;grid-template-columns:34px minmax(0,1fr) 74px 146px 96px;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 8px;border-radius:var(--rk);cursor:pointer}
+.rang:hover{background:var(--hover)}.rang.on{background:var(--sel)}
+.win[data-d=socle] .rang{border-bottom:1px solid var(--bord)}
+.tuile{width:32px;height:32px;border-radius:27%;display:grid;place-items:center;background:var(--p);color:var(--e)}.tuile svg{width:17px;height:17px}
+.win[data-th=clair] .tuile{box-shadow:inset 0 0 0 1px rgba(43,38,25,.25)}
+.rang .n{min-width:0}.rang b{display:block;color:var(--t1);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rang .n span{display:block;font-size:12px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rang .o{font-size:12px;line-height:1.35;color:var(--t2);white-space:nowrap}.rang .o i{display:block;font-style:normal;font-variant-numeric:tabular-nums}
+.pil{justify-self:start;display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:max(4px,var(--rf));font-size:11.5px;font-weight:600;white-space:nowrap}
+.win[data-d=socle] .pil{border-radius:4px}
+.libre{background:var(--lb);color:var(--lt)}.requis{background:var(--rb);color:var(--rt)}.page{background:var(--pb);color:var(--pt)}
+.rang .b{min-width:0;width:96px;height:28px;padding:0 6px;background:var(--ctl)}.rang:hover .b{background:var(--ctlh)}.rang.on .b{background:var(--surf)}
+.vide{padding:80px 20px;text-align:center;color:var(--t2)}.vide b{display:block;color:var(--t1);font-size:15px;margin-bottom:4px}
+
+.win[data-th=sombre] .on{--t2:#b0aa9e}
+/* détail */
+.det .dd{flex:1;min-height:0;overflow-y:auto;padding:14px;scrollbar-width:thin;scrollbar-color:var(--ctlh) transparent}
+.det h2{font-size:17px;line-height:1.25;color:var(--t1);margin:12px 0 2px}.det .sous{color:var(--t2);font-size:12px}
+.det p{margin:10px 0}
+.det dl{display:grid;grid-template-columns:88px 1fr;gap:6px 10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--bord)}
+.det dt{color:var(--t2);font-size:12px}.det dd{font-size:12.5px}
+.pied{padding:12px 14px 14px;border-top:1px solid var(--bord);display:grid;gap:8px}
+.cta{height:42px;width:100%;border-radius:var(--rc);background:var(--cta);color:var(--oncta);font-size:14px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px}
+.cta:hover{filter:brightness(1.07)}.cta svg{width:15px;height:15px}
+.win[data-d=round] .cta{border-radius:max(9px,var(--rc))}
+.att{padding:10px 12px;border-radius:var(--rk);background:var(--att);color:var(--t1)}
+.att span{display:block;font-size:12px;color:var(--t)}.barre{height:6px;margin-top:8px;border-radius:99px;background:var(--sunken);overflow:hidden}.barre i{display:block;height:100%;width:0;background:var(--cta)}
+
+/* partie en cours */
+.jeu{position:absolute;inset:52px 0 0;background:#0c0c0e;display:flex;align-items:center;justify-content:center;z-index:5}
+.jeu canvas{height:612px;aspect-ratio:4/3;image-rendering:pixelated;margin-bottom:64px}
+.jeu .crt{position:absolute;width:816px;height:612px;margin-bottom:64px;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);pointer-events:none}
+.cmd{position:absolute;bottom:14px;display:flex;align-items:center;gap:4px;padding:6px;border-radius:max(6px,var(--rk));background:var(--float);box-shadow:0 0 0 1px var(--bord),0 12px 32px rgba(0,0,0,.35)}
+.cmd .b{background:none;min-width:96px}.cmd .b:hover{background:var(--ctlh)}.cmd .b.on{background:var(--sel);color:var(--t1);font-weight:600}
+.etat{position:absolute;top:12px;right:16px;font-size:12px;color:#a29c90}
+
+/* réglages */
+.voile{position:absolute;inset:52px 0 0;background:var(--scrim);display:flex;justify-content:center;align-items:flex-start;z-index:9}
+.feuille{width:640px;margin-top:24px;padding:20px;background:var(--float);border-radius:max(8px,calc(var(--rp)*1.3));box-shadow:0 0 0 1px var(--bord),0 12px 32px rgba(0,0,0,.22)}
+.feuille h2{font-size:19px;color:var(--t1);margin-bottom:6px}.feuille .h{padding:12px 0 6px}
+.grp{background:var(--surf);border-radius:var(--rk);box-shadow:inset 0 0 0 1px var(--bord)}
+.lig{display:flex;align-items:center;gap:12px;min-height:44px;padding:7px 14px;border-bottom:1px solid var(--bord)}.lig:last-child{border:0}
+.lig>span{flex:1}.lig small{display:block;color:var(--t2);font-size:12px}
+.lig select{height:28px;width:210px;padding:0 10px;border:0;border-radius:var(--rc);background:var(--ctl)}
+.lig .b{width:210px}
+.int{width:38px;height:22px;border-radius:99px;background:var(--ctlh);position:relative;flex:none}.int::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#f3ead8;transition:left .15s}
+.int.on{background:#2f9e4b}.int.on::after{left:18px}
+.fin{display:flex;justify-content:flex-end;margin-top:16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.accueil{position:absolute;inset:52px 0 0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:4}
+.accueil h1{font-size:24px;color:var(--t1);letter-spacing:-.02em}.accueil h1 em{font-style:normal;color:var(--m)}.accueil>p{width:460px;text-align:center;color:var(--t2);margin-bottom:14px}
+.choix{display:grid;grid-template-columns:repeat(3,230px);gap:12px}.choix button{padding:14px;border-radius:var(--rp);background:var(--surf);box-shadow:inset 0 0 0 1px var(--bord);text-align:left}
+.choix button:hover{background:var(--hover)}.choix b{display:block;color:var(--t1);margin:10px 0 2px}.choix span.x{font-size:12px;color:var(--t2)}
+.zone{display:grid;place-items:center;text-align:center;height:150px;margin:12px 0;border-radius:var(--rk);background:var(--sunken);color:var(--t2);outline:1.5px dashed var(--ctlh);outline-offset:-8px}.zone b{color:var(--t1);display:block}
+.feuille>p{color:var(--t2);margin-bottom:4px}.fin{gap:8px}
+.ong{display:flex;gap:2px;margin:10px 0 4px;padding:3px;border-radius:var(--rf);background:var(--sunken)}.ong button{flex:1;height:28px;border-radius:var(--rf);color:var(--t2)}.ong button:hover{color:var(--t1)}.ong button.on{background:var(--sel);color:var(--t1);font-weight:600}
+.feuille .b:not(.pri),.opt select,.opt .b{background:var(--ctlh)}.lig>.ok{flex:none;color:var(--ok);font-size:12px;font-weight:600}
+.web{position:absolute;top:52px;right:0;bottom:0;left:0;background:var(--raised);display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--bord),-12px 0 32px rgba(0,0,0,.22);z-index:8}
+.web .bar{display:flex;gap:8px;align-items:center;padding:10px 12px}.web .bar .champ{height:30px}.web .bar .b{min-width:84px}
+.web .pg{flex:1;margin:0 12px 12px;border-radius:var(--rk);background:var(--sunken);display:grid;place-items:center;color:var(--t2);text-align:center}.web .pg b{display:block;color:var(--t1);font-size:15px}
+.web .bar .rond{width:30px;min-width:30px;padding:0}.web .bar .rond svg{width:14px;height:14px}.web .rond:disabled{opacity:.4;cursor:default}
+.web{animation:glisse .32s cubic-bezier(.2,.8,.2,1)}@keyframes glisse{from{transform:translateX(100%)}}@media(prefers-reduced-motion:reduce){.web{animation:none}}
+.sites{display:flex;gap:4px;padding:0 12px 10px}.sites button{height:26px;padding:0 12px;border-radius:var(--rf);color:var(--t2)}.sites button:hover{background:var(--hover)}.sites button.on{background:var(--sel);color:var(--t1);font-weight:600}
+.web .site{flex:1;margin:0 12px 12px;border-radius:var(--rk);background:#f4f1ea;color:#26231c;padding:26px 34px;overflow:auto}.site h3{font-size:20px;margin-bottom:12px}.site table{border-collapse:collapse}.site td{padding:4px 18px 4px 0;font-size:13px}.site td:first-child{color:#625c4d}.site .dl{margin-top:16px;color:#0b5a94;text-decoration:underline;font-size:14px}.site p{margin-top:16px;max-width:560px}
+.arr{margin:0 12px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px 14px;border-radius:var(--rk);background:var(--att);color:var(--t1)}.arr .barre{grid-column:1/-1;margin-top:4px}.arr.fini{background:var(--lb);color:var(--lt)}.arr span{font-size:12px;display:block}
+.bilan{margin:0 16px 12px;padding:11px 14px;border-radius:var(--rk);background:var(--att);color:var(--t1);display:flex;align-items:center;gap:14px;flex:none}.bilan>div{flex:1}.bilan span{display:block;font-size:12px}.bilan.abs{background:var(--rb);color:var(--rt)}
+.pale .vue{opacity:.4}.dos{display:flex;align-items:center;gap:12px;width:714px;margin-top:6px;padding:10px 14px;border-radius:var(--rp);background:var(--surf);box-shadow:inset 0 0 0 1px var(--bord)}.dos span{flex:1}.dos small{display:block;color:var(--t2);font-size:12px}
+.err{padding:10px 12px;border-radius:var(--rk);background:var(--eb);color:var(--et)}.err span{display:block;font-size:12px}
+.win[data-th=sombre]{--eb:#492424;--et:#ffc4bf}.win[data-th=clair]{--eb:#f2d5c8;--et:#6e1e12}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.duo .cta{height:36px;font-size:13px}.duo .cta.sec{background:var(--ctl);color:var(--t)}
+.parties{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.parties button{text-align:left;font-size:11.5px;color:var(--t2);border-radius:var(--rk);padding:4px}.parties button:hover{background:var(--hover)}
+.opt{position:absolute;right:16px;top:44px;width:300px;padding:6px 14px 14px;border-radius:12px;background:var(--float);box-shadow:0 0 0 1px var(--bord),0 12px 32px rgba(0,0,0,.35);z-index:2}.opt .lig{padding:7px 0}.opt select,.opt .lig .b{width:140px}
+.pack{display:grid;grid-template-columns:210px 1fr;gap:16px;padding:12px;border-radius:var(--rk);background:var(--raised);box-shadow:inset 0 0 0 1px var(--bord)}.pack h2{font-size:17px;color:var(--t1);margin:4px 0}.pack p{color:var(--t2);margin-bottom:12px}
+.st{font-size:12px;font-weight:600;color:var(--t2);margin:16px 2px 8px}.coll{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.coll button{display:flex;gap:10px;align-items:center;text-align:left;padding:9px 10px;border-radius:var(--rk);background:var(--raised);box-shadow:inset 0 0 0 1px var(--bord)}.coll button:hover{background:var(--hover)}.coll b{display:block;color:var(--t1)}.coll small{display:block;color:var(--t2);font-size:11.5px}
+.kic{display:grid;grid-template-columns:34px minmax(0,1fr) 124px 104px;gap:12px;align-items:center;min-height:62px;padding:6px 10px;border-radius:var(--rk)}.kic:hover{background:var(--hover)}.kic b{color:var(--t1);display:block}.kic small{color:var(--t2);font-size:12px;display:block}.kic .b{min-width:0;width:104px}
+#vues{position:relative}#vues button{position:relative;z-index:1}.win #vues button.on{background:none}.pst{position:absolute;left:0;top:3px;height:26px;border-radius:var(--rf);background:var(--sel);transition:transform .34s cubic-bezier(.3,1.2,.4,1)}
+.casc>*{animation:casc .46s cubic-bezier(.2,.9,.25,1) backwards;animation-delay:calc(min(var(--i),4)*40ms)}@keyframes casc{from{opacity:0;transform:translateY(10px)}}
+.zone{transition:transform .25s cubic-bezier(.2,.8,.2,1),background-color .25s}.zone.pres{transform:scale(1.04);background:color-mix(in srgb,var(--acc) 12%,var(--surf))}
+.coche{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.coche *{stroke-dasharray:1;animation:coche .42s cubic-bezier(.45,.05,.25,1) backwards}.coche path{animation-delay:.23s}@keyframes coche{from{stroke-dashoffset:1;opacity:0}12%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.casc>*,.coche *{animation:none}.zone.pres{transform:none}}
+</style>
+</head>
+<body>
+<div class="outil"><b><em>m</em>AMIGA</b><div class="oseg" id="oe"></div><div class="oseg" id="ot"><button data-v="sombre">Sombre</button><button data-v="clair">Sable</button></div></div>
+<div class="scene"><div class="win" id="win" data-d="round" data-th="sombre">
+  <div class="bandeau">
+    <div class="g"><span class="feux"><i></i><i></i><i></i></span><span class="nom" aria-label="mAMIGA"><em>m</em>AMIGA</span></div>
+    <div class="seg" id="vues"><span class="pst" id="pst"></span><button data-v="biblio">Bibliothèque</button><button data-v="cata">Catalogue</button><button data-v="mach">Machines</button></div>
+    <div class="dr"><button class="b" id="reg">Réglages</button></div>
+  </div>
+  <div class="corps">
+    <nav class="pan lat" id="lat"></nav>
+    <main class="pan cen" id="cen"></main>
+    <aside class="pan det" id="det"></aside>
+  </div>
+  <div class="jeu" id="jeu" hidden></div>
+  <div class="voile" id="voile" hidden><div class="feuille" role="dialog" id="feuille"></div></div>
+  <div class="accueil" id="accueil" hidden></div><div class="web" id="web" hidden></div>
+</div></div>
+<script>
+const I=(d)=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ic={
+ tout:I('<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>'),
+ fav:I('<path d="M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.300l-3.700 2 .8-4.100L2 6.300l4.200-.5z"/>'),
+ sys:I('<rect x="2" y="3" width="12" height="8" rx="1"/><path d="M5.500 14h5"/>'),
+ hdf:I('<rect x="2" y="4" width="12" height="8" rx="1.500"/><path d="M11 9.500h.01M4.500 9.500h3"/>'),
+ jeu:I('<path d="M8 9V3.500M4 13h8v-2.500a1.500 1.500 0 00-1.500-1.500h-5A1.500 1.500 0 004 10.500z"/><circle cx="8" cy="3" r="1.200"/>'),
+ prog:I('<path d="M5 5L2 8l3 3M11 5l3 3-3 3M9 3.500l-2 9"/>'),
+ demo:I('<path d="M1.500 9c2-6 4-6 6.500 0s4.500 4 6.500-2"/>'),
+ mus:I('<path d="M6 12V3.500l7-1.500v8.500"/><circle cx="4.200" cy="12" r="1.800"/><circle cx="11.200" cy="10.500" r="1.800"/>'),
+ img:I('<rect x="2" y="3" width="12" height="10" rx="1"/><path d="M2.500 11l3.500-3.500 3 3 2-2 3 3"/>'),
+ loupe:I('<circle cx="7" cy="7" r="4.500"/><path d="M10.500 10.500L14 14"/>'),
+ play:'<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.500v11l9.500-5.500z"/></svg>'};
+const pal={sys:['#84c2ff','#043b73'],hdf:['#aeaef2','#2a2967'],jeu:['#98e8ac','#165e28'],prog:['#ffcf84','#734804'],demo:['#dfacf8','#56286d'],mus:['#98d8e3','#164f5a'],img:['#ffa29c','#731f1a'],tout:['#d8d2c4','#3a3428'],fav:['#ffcf84','#734804']};
+const nomCat={tout:'Tout',fav:'Favoris',sys:'Systèmes',hdf:'Disques durs prêts',jeu:'Jeux',prog:'Programmes',demo:'Demoscene',mus:'Musique',img:'Images'};
+Object.assign(nomCat,{dec:'Découvrir',kic:'Kickstart'});Object.assign(pal,{dec:['#ffcf84','#734804'],kic:['#ffa29c','#731f1a']});Object.assign(ic,{dec:I('<circle cx="8" cy="8" r="6"/><path d="M10.500 5.500L9 9l-3.500 1.500L7 7z"/>'),kic:I('<rect x="4" y="4" width="8" height="8" rx="1"/><path d="M6 2v2M10 2v2M6 12v2M10 12v2M2 6h2M2 10h2M12 6h2M12 10h2"/>')});
+const un={sys:'Système',hdf:'Disque dur prêt',jeu:'Jeu',prog:'Programme',demo:'Démo',mus:'Musique',img:'Image'};
+const droit={libre:'Téléchargeable',requis:'Votre original requis',page:"Page de l'éditeur"};
+// t titre, c catégorie, d description, o origine, z taille, l droits, m machine, v dessin, b dans la bibliothèque, f favori
+const D=[
+ {t:'Deluxe Galaga',s:'Clone de Galaga plein d\u2019options',c:'jeu',d:'Un clone de Galaga avec beaucoup d\u2019options en plus.',o:'Aminet',z:'857 Ko',l:'libre',m:'Amiga 1200',v:'tir',b:1,f:1,j:'Hier'},
+ {t:'Magia',s:'Démo de The Black Lotus',c:'demo',d:'Démo de The Black Lotus, gagnante à la Breakpoint.',o:'Aminet',z:'4,9 Mo',l:'libre',m:'Amiga 1200, 68060',v:'plasma',b:1,f:1,j:'Mardi'},
+ {t:'Scorched Tanks 1.85',s:'Duel de chars au tour par tour',c:'jeu',d:'Duel de chars au tour par tour, à plusieurs sur le même Mac.',o:'Aminet',z:'439 Ko',l:'libre',m:'Amiga 500',v:'chars',b:1,j:'Lundi'},
+ {t:'AROS 68k',s:'Libre, compatible AmigaOS 3.1',c:'sys',d:'Système libre compatible avec AmigaOS 3.1. Version du 25 décembre 2026.',o:'AROS',z:'149 Mo',l:'libre',m:'Amiga 1200',v:'bureau',b:1,j:'20 déc.'},
+ {t:'Roots 2.0',c:'demo',d:'Démo de Sanity, version finale.',o:'Aminet',z:'840 Ko',l:'libre',m:'Amiga 1200',v:'cuivre',b:1,j:'18 déc.'},
+ {t:'Cognition',s:'Casse-tête du domaine public',c:'jeu',d:'Petit casse-tête du domaine public, par Team Hoi.',o:'Aminet',z:'265 Ko',l:'libre',m:'Amiga 500',v:'blocs',b:1,j:'12 déc.'},
+ {t:'Requiem',c:'demo',d:'Démo de The Black Lotus.',o:'Aminet',z:'8,1 Mo',l:'libre',m:'Amiga 1200, 68060',v:'cube',b:1,f:1,j:'10 déc.'},
+ {t:'BlurScope',c:'prog',d:'Oscilloscope externe pour HippoPlayer.',o:'Aminet',z:'40 Ko',l:'libre',m:'Amiga 1200',v:'onde',b:1,j:'2 déc.'},
+ {t:'Disque AROS prêt à l\u2019emploi',s:'Installé et réglé par mAMIGA, 100 % libre',c:'hdf',d:'Disque dur de 2 Go installé et réglé par mAMIGA sur votre Mac, à partir d\u2019AROS et de programmes libres d\u2019Aminet.',o:'mAMIGA',z:'2 Go',l:'libre',m:'Amiga 1200',v:'bureau'},
+ {t:'AmigaOS 3.2',s:'Version commerciale vendue par Hyperion',c:'sys',d:'Version commerciale actuelle, vendue par Hyperion. mAMIGA l\u2019installe à partir de votre CD ou de votre image.',o:'Hyperion',z:'',l:'page',m:'Amiga 1200',v:'bureau'},
+ {t:'Amiga Forever',s:'ROM et Workbench sous licence',c:'sys',d:'Kickstart et Workbench sous licence, vendus par Cloanto. mAMIGA reconnaît les ROM de votre copie.',o:'Cloanto',z:'',l:'page',m:'Tous les modèles',v:'bureau'},
+ {t:'AmiKit',s:'Demande vos fichiers AmigaOS',c:'hdf',d:'Environnement complet préinstallé. Demande vos propres fichiers AmigaOS.',o:'AmiKit',z:'',l:'page',m:'Amiga 1200',v:'bureau'},
+ {t:'ADoom 1.3',s:'Portage de Doom, avec votre WAD',c:'jeu',d:'Portage de Doom. Ajoutez votre fichier WAD.',o:'Aminet',z:'426 Ko',l:'libre',m:'Amiga 1200, 68060',v:'couloir',b:1,j:'30 nov.'},
+ {t:'4D Sports Driving',s:'Installé à partir de vos disquettes',c:'jeu',d:'Installation sur disque dur par WHDLoad, à partir de vos disquettes.',o:'WHDLoad',z:'44 Ko',l:'requis',m:'Amiga 1200',v:'route'},
+ {t:'688 Attack Sub',s:'Installé à partir de vos disquettes',c:'jeu',d:'Installation sur disque dur par WHDLoad, à partir de vos disquettes.',o:'WHDLoad',z:'25 Ko',l:'requis',m:'Amiga 1200',v:'mer'},
+ {t:'Perfect Circle',s:'Démo de The Black Lotus',c:'demo',d:'Démo de The Black Lotus, version corrigée.',o:'Aminet',z:'5,2 Mo',l:'libre',m:'Amiga 1200, 68060',v:'cercles',b:1,j:'28 nov.'},
+ {t:'Jesus Was A Demomaker',c:'demo',d:'Démo gagnante à l\u2019Euskal 6.',o:'Aminet',z:'2,1 Mo',l:'libre',m:'Amiga 1200',v:'plasma'},
+ {t:'Glow',s:'Démo de The Black Lotus',c:'demo',d:'Démo de The Black Lotus, sortie à l\u2019Icing 96.',o:'Aminet',z:'809 Ko',l:'libre',m:'Amiga 1200',v:'cercles',b:1,j:'21 nov.'},
+ {t:'Mob City',s:'Aventure dans le milieu',c:'jeu',d:'Jeu d\u2019aventure dans le milieu, dans l\u2019esprit de Gangsters.',o:'Aminet',z:'586 Ko',l:'libre',m:'Amiga 500',v:'ville',b:1,j:'25 nov.'},
+ {t:'MUIBank 1.62',s:'Comptes bancaires, en français',c:'prog',d:'Gestion de comptes bancaires, en français et en anglais.',o:'Aminet',z:'172 Ko',l:'libre',m:'Amiga 1200',v:'bureau'},
+ {t:'YAM Mailing List Server',s:'Listes de diffusion pour YAM',c:'prog',d:'Serveur de liste de diffusion pour le logiciel de courrier YAM.',o:'Aminet',z:'117 Ko',l:'libre',m:'Amiga 1200',v:'bureau'},
+ {t:'Rotterdamn',s:'Module ProTracker de Mr. R',c:'mus',d:'Module ProTracker de Mr. R. S\u2019écoute sans démarrer de machine.',o:'Aminet',z:'416 Ko',l:'libre',m:'Amiga 500',v:'onde'},
+ {t:'one step',s:'Module techno d\u2019Ache et NRG',c:'mus',d:'Module techno d\u2019Ache et NRG, de Pointless.',o:'Aminet',z:'354 Ko',l:'libre',m:'Amiga 500',v:'onde'},
+ {t:'Kotak Scout Fighter',c:'img',d:'Objet 3D d\u2019un vaisseau klingon.',o:'Aminet',z:'716 Ko',l:'libre',m:'Amiga 1200',v:'cube'}];
+const M=[['Amiga 500','68000, 1 Mo, OCS','Jeux et démos de 1987 à 1992','cuivre'],['Amiga 1200','68020, 10 Mo, AGA','Le réglage par défaut','bureau'],['Amiga 1200, 68060','68060, 128 Mo, AGA','Démos récentes et jeux 3D','cube'],['Amiga 4000','68040, 64 Mo, carte graphique','Workbench en haute définition','ville'],['CD32','68020, 2 Mo, AGA','Jeux sur CD','tir'],['Amiga 600','68000, 2 Mo, ECS','Jeux ECS et disque dur','chars']].map(m=>({t:m[0],s:m[1],d:m[2],v:m[3],mach:1}));
+const $=(s)=>document.querySelector(s),win=$('#win');
+let E={vue:'biblio',cat:'tout',droit:'tous',q:'',sel:null,inst:null};
+const etat=(x)=>x.b?'Lancer':x.l==='page'?'Voir la page':'Installer';
+
+/* dessins originaux, immobiles, 160 × 120 */
+function dessin(cv,v,g){const W=cv.width=160,H=cv.height=120,c=cv.getContext('2d');let s=g*97+13;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+ const R=(x,y,w,h,k)=>{c.fillStyle=k;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+ const etoiles=(n)=>{for(let i=0;i<n;i++)R(r()*W,r()*H,1,1,['#667','#99a','#dde'][i%3])};
+ const ciel=(a)=>a.forEach((k,i)=>R(0,i*H/a.length,W,H/a.length+1,k));R(0,0,W,H,'#05060f');
+ if(v==='tir'){etoiles(70);for(let y=0;y<3;y++)for(let x=0;x<7;x++){const X=24+x*17,Y=20+y*14,k=['#e8685a','#e8b04a','#5ac8a8'][y];R(X+2,Y,6,8,k);R(X,Y+2,10,3,k);R(X+3,Y+3,1,2,'#fff');R(X+6,Y+3,1,2,'#fff')}R(76,102,8,8,'#cfd8ea');R(72,106,16,4,'#8a9cc8');R(79,97,2,6,'#fff');[[79,84],[79,68],[52,74]].forEach(p=>R(p[0],p[1],2,6,'#ffe08a'))}
+ else if(v==='plasma'){for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const n=Math.sin(x/17+g)+Math.sin(y/11)+Math.sin((x+y)/23)+Math.sin(Math.hypot(x-80,y-60)/9);R(x,y,2,2,`hsl(${(255+n*26+g*11)%360} 42% ${Math.round(42+n*7)}%)`)}}
+ else if(v==='chars'){ciel(['#1d2550','#33366b','#5a4a80','#8a5f86','#c07c7c','#e0a377']);for(let x=0;x<W;x++){const h=30+12*Math.sin(x/21)+8*Math.sin(x/9+1);R(x,H-h,1,h,'#3f6b3a');R(x,H-h,1,2,'#7fae5a')}R(24,76,14,6,'#d8564a');R(28,72,6,4,'#d8564a');R(33,70,7,2,'#f0a090');R(122,79,14,6,'#4a86d8');R(126,75,6,4,'#4a86d8');R(119,73,8,2,'#a0c4f0');for(let i=0;i<14;i++)R(42+i*6,68-Math.sin(i/13*3.14)*44,2,2,'#fff2b0')}
+ else if(v==='bureau'){R(0,0,W,H,'#8f98a8');R(0,0,W,8,'#e8e8ec');R(4,2,38,4,'#30343c');const f=(x,y,w,h)=>{R(x,y,w,h,'#1c1f26');R(x+1,y+1,w-2,h-2,'#b8bec8');R(x+1,y+1,w-2,7,'#5f84b8');R(x+3,y+3,4,3,'#fff')};f(18,20,82,56);f(64,48,84,60);[[24,34],[46,34],[24,54],[70,64],[94,64],[118,64],[70,86],[94,86]].forEach((p,i)=>{R(p[0],p[1],12,9,['#e8b86a','#7fb0e0','#d88a80','#8ac898'][i%4]);R(p[0],p[1]+11,12,2,'#30343c')})}
+ else if(v==='cuivre'){for(let b=0;b<5;b++)for(let i=0;i<14;i++){const l=Math.round(68-Math.abs(i-7)*8);R(0,8+b*22+i,W,1,`hsl(${[8,38,140,210,285][b]} 50% ${l}%)`)}for(let x=0;x<W;x+=4)R(x,58+Math.sin(x/14)*22,4,4,'#fff')}
+ else if(v==='blocs'){R(0,0,W,H,'#1a1c30');const k=['#d8726a','#e0b05a','#6ab888','#6a96d8','#a87ac8'];for(let y=0;y<6;y++)for(let x=0;x<8;x++){if(r()<.18)continue;const q=k[Math.floor(r()*5)];R(16+x*16,12+y*16,15,15,q);R(16+x*16,12+y*16,15,2,'rgba(255,255,255,.45)');R(16+x*16,25+y*16,15,2,'rgba(0,0,0,.35)')}}
+ else if(v==='cube'){etoiles(50);const P=[];for(const x of[-1,1])for(const y of[-1,1])for(const z of[-1,1]){const a=.6+g,b=.5,X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a),Y=y*Math.cos(b)-Z*Math.sin(b),q=y*Math.sin(b)+Z*Math.cos(b);P.push([80+X*98/(4+q),60+Y*98/(4+q)])}[[0,1,3,2],[4,5,7,6],[0,1,5,4],[2,3,7,6],[0,2,6,4],[1,3,7,5]].forEach((f,i)=>{c.beginPath();f.forEach((n,j)=>c[j?'lineTo':'moveTo'](...P[n]));c.closePath();c.fillStyle=['#4a6cc855','#c85a8a55','#5ab8a855'][i%3];c.fill();c.strokeStyle='#cfe0ff';c.stroke()})}
+ else if(v==='onde'){R(0,0,W,H,'#0e1a1c');for(let i=0;i<8;i++)R(0,i*15,W,1,'#1c3236');for(let x=0;x<W;x++){const y=60+Math.sin(x/8+g)*24*Math.sin(x/50)+Math.sin(x/3)*6;R(x,y,1,3,'#7fe0c0');R(x,y+3,1,2,'#2f7060')}}
+ else if(v==='couloir'){for(let i=0;i<11;i++){const k=20+i*5;c.fillStyle=`rgb(${k+34},${k+12},${k})`;const d=i*6;c.fillRect(80-(80-d),60-(60-d*.75),2*(80-d),2*(60-d*.75))}R(68,50,24,22,'#120c0a');R(75,54,10,16,'#9a4a30');R(77,57,2,2,'#ffd060');R(81,57,2,2,'#ffd060');R(74,104,12,16,'#7a808c');R(77,98,6,8,'#a8b0bc')}
+ else if(v==='route'){ciel(['#4a7ac0','#6a96d0','#8ab0dc','#b4cce6']);R(0,62,W,58,'#4e8a48');for(let y=62;y<H;y++){const w=(y-58)*1.5;R(80-w,y,w*2,1,'#5a5c64');if(Math.floor(400/(y-54))%2)R(79-(y-60)/30,y,2+(y-60)/15,1,'#eee')}R(66,94,28,12,'#c84a40');R(70,88,20,7,'#a0c4e0');R(67,104,6,5,'#16161a');R(87,104,6,5,'#16161a')}
+ else if(v==='mer'){ciel(['#24406a','#1e3860','#183054','#122848','#0c203c','#081830']);for(let i=0;i<W;i+=3)R(i,12+Math.sin(i/7)*2,3,1,'#a0c8e8');R(48,58,64,12,'#6a7684');R(44,61,72,6,'#6a7684');R(72,49,13,10,'#7c8896');R(77,42,2,8,'#7c8896');R(40,59,3,10,'#525c68');for(let i=0;i<8;i++)R(24-i*2,56+r()*14,2,2,'#a0c8e8')}
+ else if(v==='cercles'){for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=(Math.floor(Math.hypot(x-58,y-50)/7)+Math.floor(Math.hypot(x-104,y-72)/7))%2;R(x,y,1,1,a?`hsl(${205+g*9} 42% 58%)`:'#121a30')}}
+ else if(v==='ville'){ciel(['#141230','#241c44','#40284e','#6c3a50']);for(let i=0;i<13;i++){const h=30+r()*58;R(i*13-2,H-h,12,h,'#0e0d1c');for(let y=H-h+4;y<H-6;y+=6)for(let x=0;x<3;x++)if(r()>.5)R(i*13+x*3,y,2,3,'#f0c868')}}
+}
+const peindre=()=>document.querySelectorAll('canvas[data-v]').forEach(c=>dessin(c,c.dataset.v,+c.dataset.g||1));
+const vue=(x)=>`<canvas class="vue" data-v="${x.v}" data-g="${x.t.length%7}"></canvas>`;
+
+const comptes={biblio:(k)=>D.filter(x=>x.b&&(k==='tout'||(k==='fav'?x.f:x.c===k))).length,cata:{jeu:'7 823',prog:'33 035',demo:'6 775',mus:'22 778',img:'12 916'}};
+function lateral(){
+ if(E.vue==='mach'){$('#lat').innerHTML='<div class="h">Machines</div>'+M.map((m,i)=>`<button class="nav ${E.sel===m?'on':''}" data-m="${i}"><span class="n">${m.t}</span></button>`).join('');}
+ else{const L=E.vue==='biblio'?['tout','fav','jeu','demo','prog','sys']:['dec','tout','kic','sys','hdf','jeu','prog','demo','mus','img'];
+ $('#lat').innerHTML=`<div class="h">${E.vue==='biblio'?'Sur ce Mac':'Télécharger'}</div>`+L.map(k=>`<button class="nav ${E.cat===k?'on':''}" data-c="${k}" style="--p:${pal[k][0]};--e:${pal[k][1]}"><span class="pic">${ic[k]}</span><span class="n">${nomCat[k]}</span><span class="c">${E.vue==='biblio'?comptes.biblio(k):comptes.cata[k]||''}</span></button>`).join('')
+ +(E.vue==='cata'?'<div class="h">Sources, mises à jour cette nuit</div>'+[['Aminet','86 191'],['WHDLoad','3 705'],['Demozoo',''],['AROS',''],['scene.org',''],['itch.io','']].map(s=>`<div class="src"><i></i>${s[0]}<span>${s[1]}</span></div>`).join(''):'');}
+ $('#lat').insertAdjacentHTML('beforeend','<svg class="filig" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true"><circle cx="50" cy="50" r="42"/><path d="M50 8v84M8 50h84M20 22c18 14 42 14 60 0M20 78c18-14 42-14 60 0M50 8c-26 24-26 60 0 84M50 8c26 24 26 60 0 84"/></svg>');}
+const cherche=(ph)=>`<label class="champ">${ic.loupe}<input id="q" placeholder="${ph}" value="${E.q.replace(/"/g,'&quot;')}" aria-label="${ph}"></label>`;
+const filtre=()=>D.filter(x=>(E.vue==='cata'||x.b)&&(E.cat==='tout'||(E.cat==='fav'?x.f:x.c===E.cat))&&(E.vue!=='cata'||E.droit==='tous'||x.l===E.droit)&&(x.t+' '+x.d+' '+x.o).toLowerCase().includes(E.q.toLowerCase())).sort((a,b)=>E.vue==='cata'?(a.b?1:0)-(b.b?1:0):0);
+function liste(){const F=filtre();const el=$('#liste');if(!el)return;
+ el.innerHTML=!F.length?'<div class="vide"><b>Aucun résultat</b>Essayez un autre mot ou une autre catégorie.</div>':E.vue==='biblio'
+ ?'<div class="grille">'+F.map(x=>`<button class="carte ${E.sel===x?'on':''}" data-i="${D.indexOf(x)}">${vue(x)}<b>${x.t}</b><span>${un[x.c]} · ${x.j||'Nouveau'}</span></button>`).join('')+'</div>'
+ :F.map(x=>`<div class="rang ${E.sel===x?'on':''}" data-i="${D.indexOf(x)}" style="--p:${pal[x.c][0]};--e:${pal[x.c][1]}"><span class="tuile">${ic[x.c]}</span><span class="n"><b>${x.t}</b><span>${x.s||x.d.split('.')[0]}</span></span><span class="o">${x.o}<i>${x.z}</i></span><span class="pil ${x.l}">${droit[x.l]}</span><button class="b" data-a="${D.indexOf(x)}">${etat(x)}</button></div>`).join('');
+ peindre();}
+const COL=[['jeu','Jouer à deux','305 titres','2play'],['jeu','Jeux de tir','799 titres',''],['jeu','Casse-tête','920 titres',''],['jeu','Jeux de rôle','515 titres',''],['demo','Démos AGA','1 153 titres',''],['demo','Magazines','702 numéros',''],['mus','Composer','1 877 outils',''],['prog','Programmer','5 016 outils',''],['prog','Internet','6 127 outils','']];
+const KIC=[['AROS','Libre, déjà prêt. Certains jeux ne démarrent pas avec','Installé','libre','Mettre à jour'],['Kickstart 1.1, 1.2, 1.3','Amiga 500. Amiga Forever Value, chez Cloanto','19,95 $','page','Acheter'],['Kickstart 1.0 à 3.1','Tous les Amiga et le CD32. Amiga Forever Plus, chez Cloanto','39,95 $','page','Acheter'],['Kickstart 3.2','Le plus récent, livré avec AmigaOS 3.2, chez Hyperion','Prix sur le site','page','Acheter'],['Depuis votre Amiga','GrabKick, gratuit sur Aminet, copie la ROM de votre machine','Gratuit','libre','Mode d\u2019emploi']];
+let pk=0,pt;
+function pack(){const z=$('#pk');if(!z)return;z.innerHTML=pk===0?'<button class="b pri" data-pk>Tout installer</button>':pk<100?`<div class="att"><b>Installation du pack</b><span>${['AROS 68k','Deluxe Galaga','Scorched Tanks','Cognition','Roots 2.0','Magia'][Math.min(5,Math.floor(pk/17))]}</span><div class="barre"><i style="width:${pk}%"></i></div></div>`:`<div style="display:flex;align-items:center;gap:12px;color:var(--ok)">${COCHE}<button class="b pri" data-vb>Voir ma bibliothèque</button></div>`}
+function centre(){const c=$('#cen');
+ if(E.vue==='cata'&&E.cat==='dec'){c.innerHTML=`<div class="titre"><h1>Découvrir</h1><small>L\u2019univers Amiga, prêt à installer</small><div class="acts"><button class="b" data-nav>Naviguer</button></div></div><div class="defile"><div class="pack">${vue({v:'cuivre',t:'a'})}<div><h2>Pack de départ</h2><p>Un système libre, trois jeux et deux démos. 6 titres, 156 Mo, rangés dans votre dossier Amiga.</p><div id="pk"></div></div></div><div class="st">Collections</div><div class="coll">${COL.map(k=>`<button data-cl="${k[0]}" style="--p:${pal[k[0]][0]};--e:${pal[k[0]][1]}"><span class="tuile">${ic[k[0]]}</span><span><b>${k[1]}</b><small>${k[2]}</small></span></button>`).join('')}</div><div class="st">À voir</div><div class="grille">${[1,6,4,0].map(i=>`<button class="carte" data-i="${i}">${vue(D[i])}<b>${D[i].t}</b><span>${un[D[i].c]}</span></button>`).join('')}</div></div>`;pack();peindre();return}
+ if(E.vue==='cata'&&E.cat==='kic'){c.innerHTML=`<div class="titre"><h1>Kickstart</h1><small>La ROM qui démarre l\u2019Amiga</small><div class="acts"><button class="b" data-aj>Ajouter une ROM…</button></div></div><div class="defile">${KIC.map((k,i)=>`<div class="kic" style="--p:${pal.kic[0]};--e:${pal.kic[1]}"><span class="tuile">${ic.kic}</span><span><b>${k[0]}</b><small>${k[1]}</small></span><span class="pil ${k[3]}">${k[2]}</span><button class="b" data-k="${i}">${k[4]}</button></div>`).join('')}</div>`;return}
+ if(E.vue==='mach'){c.innerHTML='<div class="titre"><h1>Machines</h1><small>Choisies toutes seules au lancement, modifiables ici</small><div class="acts"><button class="b pri" data-nm>Nouvelle machine</button></div></div><div class="defile"><div class="grille" style="grid-template-columns:repeat(3,minmax(0,1fr))">'+M.map((m,i)=>`<button class="carte ${E.sel===m?'on':''}" data-m="${i}">${vue(m)}<b>${m.t}</b><span>${m.s}</span></button>`).join('')+'</div></div>';peindre();return}
+ const b=E.vue==='biblio';
+ c.innerHTML=`<div class="titre"><h1>${b?'Bibliothèque':'Catalogue'}</h1><small>${b?comptes.biblio('tout')+' titres'+(E.abs?'':', prêts à lancer'):'Tout ce qui se télécharge légalement pour Amiga'}</small><div class="acts">${b?'<button class="b" data-aj>Ajouter…</button>':'<button class="b" data-maj>Actualiser</button><button class="b" data-nav>Naviguer</button>'}</div></div>
+ <div class="filtres">${cherche(b?'Rechercher sur ce Mac':'Rechercher un titre')}${b?'':'<div class="seg" id="dr">'+[['tous','Tout'],['libre','Téléchargeable'],['requis','Original requis']].map(k=>`<button data-v="${k[0]}" class="${E.droit===k[0]?'on':''}">${k[1]}</button>`).join('')+'</div>'}</div>${b&&E.ana?'<div class="bilan"><div><b>Analyse du dossier Amiga</b><span>642 fichiers lus sur 1 280. Vous pouvez déjà jouer.</span><div class="barre"><i style="width:50%"></i></div></div></div>':''}${b&&E.abs?'<div class="bilan abs"><div><b>Le disque « SAMSUNG T7 » n\u2019est pas branché</b><span>Vos titres et vos parties reviennent dès qu\u2019il l\u2019est.</span></div><button class="b" data-rb>Réessayer</button></div>':''}<div class="defile ${E.abs&&b?'pale':''}" id="liste"></div>`;liste();}
+function detail(){const x=E.sel,d=$('#det');if(!x){d.innerHTML='<div class="vide"><b>Rien de choisi</b>Choisissez un titre.</div>';return}
+ if(x.mach){d.innerHTML=`<div class="dd">${vue(x)}<h2>${x.t}</h2><div class="sous">${x.s}</div><p>${x.d}.</p></div><div class="pied"><button class="cta" data-go>${ic.play}Démarrer</button><button class="b" data-mod>Modifier…</button></div>`;peindre();return}
+ d.innerHTML=`<div class="dd">${vue(x)}<h2>${x.t}</h2><div class="sous">${un[x.c]}</div><p>${x.d}</p><span class="pil ${x.l}" style="display:inline-flex">${droit[x.l]}</span>
+ <dl><dt>Machine</dt><dd>${x.m}</dd><dt>Source</dt><dd>${x.o}</dd>${x.z?`<dt>Taille</dt><dd>${x.z}</dd>`:''}${x.b&&x.j?`<dt>Dernière fois</dt><dd>${x.j}</dd>`:''}</dl>${x.b&&x.c==='jeu'?`<div class="h" style="padding:14px 0 0">Parties sauvegardées</div><div class="parties"><button data-go>${vue(x)}Hier, 21 h 14</button><button data-go>${vue(x)}Lundi, 18 h 02</button></div>`:''}</div>
+ <div class="pied">${E.err===x?'<div class="err"><b>Téléchargement interrompu</b><span>Aminet ne répond plus. Rien n\u2019a été installé.</span></div><div class="duo"><button class="cta sec" data-miroir>Autre miroir</button><button class="cta" data-go>Réessayer</button></div>':E.inst===x?'<div class="att"><b>Installation…</b><span id="etape">Téléchargement</span><div class="barre"><i id="av"></i></div></div>':`<button class="cta" ${E.abs?'disabled style="opacity:.45;cursor:default"':''} data-go>${x.b?ic.play:''}${etat(x)}</button>`}</div>`;peindre();}
+const COCHE='<svg class="coche" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" pathLength="1"/><path d="M8 13.500l3.500 3.500 6.500-7.500" pathLength="1"/></svg>';let page='';
+function effets(){const o=$('#vues .on'),q=$('#pst');q.style.width=o.offsetWidth+'px';q.style.transform=`translateX(${o.offsetLeft}px)`;const k=E.vue+E.cat;if(k!==page){page=k;const g=$('#cen .grille')||$('#cen .coll')||$('#liste')||$('#cen .defile');if(g){[...g.children].forEach((x,i)=>x.style.setProperty('--i',i));g.classList.add('casc')}}}
+for(const t of['dragenter','dragover'])addEventListener(t,(e)=>{const z=document.querySelector('.zone');if(!z)return;e.preventDefault();const b=z.getBoundingClientRect();z.classList.toggle('pres',e.clientX>b.left-120&&e.clientX<b.right+120&&e.clientY>b.top-120&&e.clientY<b.bottom+120)});addEventListener('drop',(e)=>{e.preventDefault();document.querySelector('.zone')?.classList.remove('pres')});
+function tout(){document.querySelectorAll('#vues button').forEach(b=>b.classList.toggle('on',b.dataset.v===E.vue));lateral();centre();detail();effets();}
+function agir(x){E.sel=x;if(x.mach||x.b)return jouer(x);
+ E.err=null;if(x.l==='page'){liste();detail();return web(x)}if(x.l==='requis'&&!x.ok){liste();detail();return original(x)}
+ if(E.inst)return;E.inst=x;liste();detail();let p=0;const e=x.l==='requis'?['Téléchargement','Lecture de vos disquettes','Copie sur le disque']:['Téléchargement','Vérification','Choix de la machine'];
+ const t=setInterval(()=>{p+=2.500;const a=$('#av');if(a){a.style.width=p+'%';$('#etape').textContent=e[Math.min(2,Math.floor(p/34))]}if(p>=100){clearInterval(t);E.inst=null;x.b=1;x.j='Nouveau';tout()}},50);}
+function jouer(x){const j=$('#jeu');let crt=1;j.hidden=false;j.innerHTML=`<canvas data-v="${x.v}" data-g="${x.t.length%7}"></canvas><div class="crt"></div><div class="etat">${x.t} · ${x.mach?x.s:x.m} · 50 images/s</div><div class="cmd"><button class="b" data-p>Pause</button><button class="b" data-s>Sauvegarder</button><button class="b" data-r>Rembobiner</button><button class="b" data-o>Réglages</button><button class="b" data-q>Quitter</button></div>`;peindre();
+ j.onclick=(e)=>{const b=e.target.closest('button');if(!b)return;if('q'in b.dataset){j.hidden=true;tout()}if('o'in b.dataset){const p=j.querySelector('.opt');if(p)p.remove();else j.insertAdjacentHTML('beforeend',enJeu);b.classList.toggle('on',!p)}if('p'in b.dataset){b.classList.toggle('on');b.textContent=b.classList.contains('on')?'Reprendre':'Pause'}if('s'in b.dataset){b.textContent='Sauvegardé';setTimeout(()=>b.textContent='Sauvegarder',1200)}if('r'in b.dataset){b.textContent='− 10 s';setTimeout(()=>b.textContent='Rembobiner',1200)}}}
+$('#vues').onclick=(e)=>{const v=e.target.dataset.v;if(!v)return;E={...E,vue:v,cat:v==='cata'?'dec':'tout',q:'',sel:v==='mach'?M[1]:v==='biblio'?D.find(x=>x.b):D[8]};tout()};
+$('#lat').onclick=(e)=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c){E.cat=b.dataset.c;E.sel=filtre()[0]||(E.vue==='cata'?D[E.cat==='kic'?3:8]:null)}if(b.dataset.m)E.sel=M[b.dataset.m];tout()};
+$('#cen').onclick=(e)=>{const cl=e.target.closest('[data-cl]'),kk=e.target.closest('[data-k]');if(cl){E.cat=cl.dataset.cl;E.sel=filtre()[0];return tout()}if(kk){const i=+kk.dataset.k;if(i===0){kk.textContent='À jour';return}return web(null,i<3?'Cloanto':i===3?'Hyperion':'Aminet')}if(e.target.closest('[data-vb]')){E.cat='tout';return va('biblio',D[0])}if(e.target.closest('[data-pk]')){pk=1;pack();clearInterval(pt);pt=setInterval(()=>{pk=Math.min(100,pk+2);pack();if(pk>=100)clearInterval(pt)},50);return}if(e.target.closest('[data-nav]'))return web(null,'Aminet');if(e.target.closest('[data-rb]')){E.abs=0;tout();return}if(e.target.closest('[data-aj]'))return ajouter();if(e.target.closest('[data-nm]'))return machine(null);const a=e.target.closest('[data-a]'),i=e.target.closest('[data-i]'),m=e.target.closest('[data-m]'),v=e.target.closest('#dr button');
+ if(a)return agir(D[a.dataset.a]);if(i){E.sel=D[i.dataset.i];liste();detail()}if(m){E.sel=M[m.dataset.m];tout()}if(v){E.droit=v.dataset.v;tout()}
+ for(const[k,t]of[['maj','À jour']]){const b=e.target.closest(`[data-${k}]`);if(b){const o=b.textContent;b.textContent=t;setTimeout(()=>b.textContent=o,1200)}}};
+$('#cen').ondblclick=(e)=>{const i=e.target.closest('[data-i]');if(i&&!e.target.closest('[data-a]'))agir(D[i.dataset.i])};
+$('#cen').oninput=(e)=>{if(e.target.id==='q'){E.q=e.target.value;liste()}};
+$('#det').onclick=(e)=>{if(e.target.closest('[data-go]'))agir(E.sel);if(e.target.closest('[data-miroir]')){agir(E.sel)}if(e.target.closest('[data-mod]'))machine(E.sel)};
+$('#reg').onclick=()=>reglages('Général');$('#voile').onclick=(e)=>{const c=e.target.closest('[data-fin]'),o=e.target.closest('[data-ong]'),k=e.target.closest('[data-ok]');if(e.target.id==='voile'||c)$('#voile').hidden=true;if(o)reglages(o.dataset.ong);if(k){$('#voile').hidden=true;E.sel.ok=1;agir(E.sel)}if(e.target.classList.contains('int'))e.target.classList.toggle('on')};
+addEventListener('keydown',(e)=>{if(e.key==='Escape'){for(const i of['voile','web','jeu'])$('#'+i).hidden=true}});
+
+const L=(t,c,p)=>`<div class="lig"><span>${t}${p?`<small>${p}</small>`:''}</span>${c}</div>`,S=(...o)=>`<select>${o.map(x=>`<option>${x}</option>`).join('')}</select>`,T=(n,v)=>`<button class="int ${v?'on':''}" aria-label="${n}"></button>`,B=(t)=>`<button class="b">${t}</button>`,G=(...l)=>`<div class="grp">${l.join('')}</div>`,H=(t)=>`<div class="h">${t}</div>`,fin=(a,b)=>`<div class="fin">${b?`<button class="b" data-fin>${b}</button>`:''}${a}</div>`;
+const feuille=(h,n)=>{$('#feuille').innerHTML=h;$('#feuille').setAttribute('aria-label',n);$('#voile').hidden=false};
+const enJeu=`<div class="opt">${L('Image',S('Écran 1084','Pixels nets','Lissé'))}${L('Plein écran',T('Plein écran'))}${L('Volume',S('100 %','75 %','50 %','Muet'))}${L('Manette 1',S('Manette Xbox','Flèches du clavier','Souris'))}${L('Disquette',S('Disque 1','Disque 2'))}${L('Vitesse',S('Normale','Double','Maximale'))}</div>`;
+const O={
+ 'Général':()=>G(L('Thème',S('Sombre','Sable','Auto')),L('Langue',S('Français','English','Español','Italiano')),L('Taille de l\u2019interface',S('100 %','90 %','110 %','125 %','150 %'),'⌥+ et ⌥− à tout moment'),L('Police très lisible',T('Police très lisible')),L('Taille du texte',S('100 %','115 %','130 %','150 %')),L('Installer les mises à jour',T('Mises à jour',1),'Jamais pendant une partie')),
+ 'Image':()=>G(L('Rendu',S('Écran 1084','Pixels nets','Lissé'),'Se change aussi en pleine partie'),L('Proportions',S('4:3 d\u2019origine','Pixels carrés')),L('Recadrage automatique',T('Recadrage',1),'Retire les bords vides'),L('Fluidité 50 Hz',T('Fluidité',1),'Cale l\u2019écran du Mac sur la cadence de l\u2019Amiga'),L('Lancer en plein écran',T('Plein écran'))),
+ 'Son':()=>G(L('Sortie',S('Sortie du Mac','Casque')),L('Séparation stéréo',S('Douce, pour le casque','D\u2019origine','Mono')),L('Filtre',S('Comme l\u2019Amiga','Toujours','Jamais')),L('Bruit du lecteur',T('Bruit du lecteur'),'Le cliquetis des disquettes')),
+ 'Manettes':()=>G(L('Port 1',S('Souris','Manette Xbox','Flèches du clavier')),L('Port 2',S('Manette Xbox','Flèches du clavier','Souris')),L('Bouton de rembobinage',S('LB','RB','Aucun')),L('Tir automatique',T('Tir automatique'))),
+ 'Dossier':()=>G(L('Dossier Amiga',B('Choisir…'),DOS),L('Surveiller les changements',T('Surveiller',1),'Un fichier ajouté depuis le Finder apparaît tout seul'),L('Inclure les sous-dossiers et les archives',T('Archives',1),'ZIP, LHA, LZX, 7z, RAR, GZ, même imbriquées'),L('Ranger les téléchargements par type',T('Ranger',1),'Jeux, Programmes, Démos, Systèmes. Vos fichiers ne sont jamais déplacés'),L('Kickstart','<span class="ok">AROS fourni</span>','Une ROM placée dans le dossier est reconnue et utilisée'),L('Analyse',B('Relancer')))
+  ,
+ 'Catalogue':()=>G(...[['Aminet','86 191 fichiers'],['WHDLoad','3 705 installeurs'],['Demozoo','Demoscene'],['AROS','Version de chaque nuit'],['scene.org','Demoscene'],['itch.io','Jeux récents gratuits']].map(x=>L(x[0],T(x[0],1),x[1])))};
+function reglages(o){feuille(`<h2>Réglages</h2><div class="ong">${Object.keys(O).map(k=>`<button data-ong="${k}" class="${k===o?'on':''}">${k}</button>`).join('')}</div><div style="min-height:330px;padding-top:8px">${O[o]()}</div>`+fin('<button class="b pri" data-fin>Terminé</button>'),'Réglages')}
+function original(x){feuille(`<h2>${x.t} demande votre original</h2><p>WHDLoad copie le jeu depuis vos disquettes. mAMIGA ne fournit pas le jeu.</p><div class="zone"><div><b>Déposez vos images de disquettes</b>ADF, IPF, DMS ou une archive</div></div>`+G(L('Disque 1','<span class="ok">Reconnu</span>','4dsports-1.adf'),L('Disque 2','<span class="ok">Reconnu</span>','4dsports-2.adf'))+fin('<button class="b pri" data-ok>Installer</button>','Annuler'),'Original requis')}
+function ajouter(){feuille(`<h2>Ajouter à la bibliothèque</h2><p>mAMIGA reconnaît le contenu et choisit la machine.</p><div class="zone"><div><b>Déposez un fichier ou un dossier</b>ADF, HDF, LHA, ISO, CUE, CHD ou une ROM Kickstart</div></div>`+G(L('scorched.lha',S('Amiga 500','Amiga 1200'),'Jeu reconnu : Scorched Earth'))+fin('<button class="b pri" data-fin>Ajouter</button>','Annuler'),'Ajouter')}
+function machine(m){feuille(`<h2>${m?m.t:'Nouvelle machine'}</h2><p>${m?m.d+'.':'Partez d\u2019un modèle, changez ce que vous voulez.'}</p>`+G(L('Modèle',S('Amiga 1200','Amiga 500','Amiga 600','Amiga 4000','CD32')),L('Processeur',S('68020','68000','68030','68040','68060')),L('Mémoire',S('10 Mo','2 Mo','64 Mo','128 Mo')),L('Puces graphiques',S('AGA','ECS','OCS')),L('Kickstart',S('AROS','Kickstart 3.1')),L('Disque dur',S('Disque AROS','Aucun')),L('Vitesse d\u2019origine',T('Vitesse',1),'Sinon, aussi vite que possible'))+fin('<button class="b pri" data-fin>Enregistrer</button>','Annuler'),'Machine')}
+const fl=(d)=>I(d),DOS='/Volumes/SAMSUNG T7/JEUX/AMIGA';let tele;
+const SITES={'Aminet':['aminet.net/package/game/race/Downhill','Downhill.lha',[['Description','3D mountain bike downhill race (demo)'],['Dossier','game/race'],['Taille','1,6 Mo']],'Downhill.lha','Jeux/Downhill.lha'],'WHDLoad':['whdload.de/games','3D Pool',[['Installeur de','Codetapper'],['Date','21 décembre 2002'],['Taille','58 Ko']],'3DPool.lha','Jeux/3DPool.lha'],'Demozoo':['demozoo.org','Demoscene Amiga',[['Contenu','Démos, intros et musiques'],['Fichiers','Hébergés par scene.org et Aminet']],'',''],'AROS':['aros.sourceforge.io','AROS 68k',[['Version','25 décembre 2026'],['Pour','Amiga 68k'],['Taille','149 Mo']],'AROS-20261225-amiga-m68k-boot-iso.zip','Systèmes/AROS-20261225-amiga-m68k-boot-iso.zip'],'Cloanto':['amigaforever.com','Amiga Forever',[['Value','19,95 $, Kickstart 1.1 à 1.3'],['Plus','39,95 $, Kickstart 1.0 à 3.1'],['Livraison','Téléchargement immédiat']],'AmigaForever.msi','ROM/Amiga Forever'],'Hyperion':['hyperion-entertainment.com','AmigaOS 3.2',[['Éditeur','Hyperion Entertainment'],['Vente','Sur le site de l\u2019éditeur']],'','']};
+function web(x,n){const w=$('#web'),k=n||({Hyperion:'Hyperion'}[x&&x.o]||'Aminet'),q=SITES[k];clearInterval(tele);w.hidden=false;
+ w.innerHTML=`<div class="bar"><button class="b rond" aria-label="Page précédente" disabled>${fl('<path d="M10 3L5 8l5 5"/>')}</button><button class="b rond" aria-label="Page suivante" disabled>${fl('<path d="M6 3l5 5-5 5"/>')}</button><button class="b rond" aria-label="Recharger" data-re>${fl('<path d="M13 8a5 5 0 11-1.500-3.500M13 2.500V5h-2.500"/>')}</button><label class="champ">${ic.loupe}<input value="${q[0]}" aria-label="Adresse"></label><button class="b pri" data-f>Fermer</button></div><div class="sites">${Object.keys(SITES).map(z=>`<button data-site="${z}" class="${z===k?'on':''}">${z}</button>`).join('')}</div><div class="site"><h3>${q[1]}</h3><table>${q[2].map(z=>`<tr><td>${z[0]}</td><td>${z[1]}</td></tr>`).join('')}</table>${q[3]?`<button class="dl" data-dl>Télécharger ${q[3]}</button>`:''}<p>Contenu du site simulé pour la maquette.</p></div><div id="arr"></div>`;
+ w.onclick=(e)=>{const b=e.target.closest('button');if(!b)return;if('f'in b.dataset){clearInterval(tele);w.hidden=true}if(b.dataset.site)web(null,b.dataset.site);if('re'in b.dataset)web(null,k);if('dl'in b.dataset)capter(q);if('lan'in b.dataset){w.hidden=true;jouer({t:q[1].replace('.lha',''),v:'route',m:'Amiga 1200'})}if('voir'in b.dataset)w.hidden=true}}
+function capter(q){let p=0;const a=$('#arr');a.innerHTML=`<div class="arr"><div><b>${q[3]}</b><span id="ph">Téléchargement</span></div><button class="b" data-re>Annuler</button><div class="barre"><i id="pb"></i></div></div>`;clearInterval(tele);
+ tele=setInterval(()=>{p+=3;$('#pb').style.width=p+'%';$('#ph').textContent=p>=60&&q[3].endsWith('.msi')?'Extraction des ROM':p<60?'Téléchargement':p<80?'Vérification et reconnaissance':'Rangement dans votre dossier Amiga';if(p>=100){clearInterval(tele);a.innerHTML=`<div class="arr fini" style="grid-template-columns:auto 1fr auto">${COCHE}<div><b>${q[1].replace('.lha','')} est prêt</b><span>Rangé dans ${q[4]}</span></div>${q[3].endsWith('.msi')?'<button class="b pri" data-voir>Terminé</button>':'<button class="b pri" data-lan>Lancer</button>'}</div>`}},45)}
+function accueil(){const a=$('#accueil');a.hidden=false;a.innerHTML=`<h1>Bienvenue dans <em>m</em>AMIGA</h1><p>Un Amiga complet et un système libre sont déjà là. Rien à régler.</p><div class="choix"><button data-x="cata">${vue({v:'tir',t:'a'})}<b>Trouver un jeu</b><span class="x">Ouvrir le catalogue</span></button><button data-x="aros">${vue({v:'bureau',t:'a'})}<b>Démarrer AROS</b><span class="x">Le bureau, tout de suite</span></button><button data-x="aj">${vue({v:'cuivre',t:'a'})}<b>Ajouter mes fichiers</b><span class="x">Disquettes, disques, ROM</span></button></div><div class="dos"><span>Dossier Amiga<small id="chem">Amiga, dans votre dossier de départ. Tout y est rangé et reconnu.</small></span><button class="b" data-x="dos">Choisir…</button></div>`;peindre();a.onclick=(e)=>{const b=e.target.closest('[data-x]');if(!b)return;if(b.dataset.x==='dos'){$('#chem').textContent=DOS;return}a.hidden=true;if(b.dataset.x==='cata')$('#vues [data-v=cata]').click();if(b.dataset.x==='aros')jouer(D[3]);if(b.dataset.x==='aj')ajouter()}}
+const X={'Accueil':accueil,'Bibliothèque':()=>{},'Catalogue':()=>va('cata',D[8]),'Découvrir':()=>{va('cata',D[8]);E.cat='dec';tout()},'Kickstart':()=>{va('cata',D[3]);E.cat='kic';tout()},'Original requis':()=>{va('cata',D.find(x=>x.l==='requis'));original(E.sel)},'Navigateur':()=>{va('cata',D[9]);web(null,'Aminet')},'Erreur':()=>{const x=D.find(x=>x.t.startsWith('Jesus'));E.err=x;va('cata',x)},'Ajout':ajouter,'Machines':()=>va('mach',M[1]),'Machine':()=>{va('mach',M[1]);machine(M[1])},'Partie':()=>{jouer(D[0]);$('#jeu [data-o]').click()},'Réglages':()=>reglages('Général'),'Dossier':()=>reglages('Dossier'),'Analyse':()=>{E.ana=1;centre()},'Disque absent':()=>{E.abs=1;centre();detail()}};
+function va(v,x){E={...E,vue:v,cat:'tout',q:'',droit:'tous',sel:x};tout()}
+function ecran(n){for(const i of['voile','jeu','web','accueil'])$('#'+i).hidden=true;E.err=null;E.ana=E.abs=0;pk=0;clearInterval(pt);va('biblio',D[0]);X[n]();document.querySelectorAll('#oe button').forEach(b=>b.classList.toggle('on',b.textContent===n))}
+$('#oe').innerHTML=Object.keys(X).map(k=>`<button>${k}</button>`).join('');$('#oe').onclick=(e)=>{if(e.target.tagName==='BUTTON')ecran(e.target.textContent)};
+const th=(t)=>{win.dataset.th=t;document.querySelectorAll('#ot button').forEach(b=>b.classList.toggle('on',b.dataset.v===t))};$('#ot').onclick=(e)=>{if(e.target.dataset.v)th(e.target.dataset.v)};
+const P=new URLSearchParams(location.search);th(P.get('t')||'sombre');ecran(P.get('e')||'Bibliothèque');
+</script>
+</body>
+</html>

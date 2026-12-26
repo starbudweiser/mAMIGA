@@ -1,0 +1,345 @@
+vue.biblio|Bibliothèque|Library|Biblioteca|Libreria
+vue.cata|Catalogue|Catalogue|Catálogo|Catalogo
+vue.mach|Machines|Machines|Máquinas|Macchine
+genre.systeme|Systèmes|Systems|Sistemas|Sistemi
+genre.disque|Disques durs|Hard disks|Discos duros|Dischi rigidi
+genre.jeu|Jeux|Games|Juegos|Giochi
+genre.programme|Programmes|Programs|Programas|Programmi
+genre.demo|Démos|Demos|Demos|Demo
+genre.musique|Musiques|Music|Música|Musica
+genre.image|Images|Pictures|Imágenes|Immagini
+genre.rom|ROM|ROMs|ROM|ROM
+un.systeme|Système|System|Sistema|Sistema
+un.disque|Disque dur|Hard disk|Disco duro|Disco rigido
+un.jeu|Jeu|Game|Juego|Gioco
+un.programme|Programme|Program|Programa|Programma
+un.demo|Démo|Demo|Demo|Demo
+un.musique|Musique|Music|Música|Musica
+un.image|Image|Picture|Imagen|Immagine
+un.rom|ROM|ROM|ROM|ROM
+tout|Tout|All|Todo|Tutto
+favoris|Favoris|Favourites|Favoritos|Preferiti
+decouvrir|Découvrir|Discover|Descubrir|Scopri
+decouvrir.d|De quoi commencer, trié pour toi|A good place to start|Por dónde empezar|Da dove cominciare
+collections|Collections|Collections|Colecciones|Raccolte
+a.voir|Les démos les mieux votées|Top-voted demos|Las demos más votadas|Le demo più votate
+col.recents|Nouveaux jeux d'itch.io|New games on itch.io|Juegos nuevos de itch.io|Nuovi giochi su itch.io
+col.aga|Démos pour Amiga 1200|Amiga 1200 demos|Demos para Amiga 1200|Demo per Amiga 1200
+col.deux|Jeux à deux|Two-player games|Juegos para dos|Giochi per due
+col.tir|Jeux de tir|Shooters|Juegos de disparos|Sparatutto
+col.role|Aventure et jeu de rôle|Adventure and role-playing|Aventura y rol|Avventura e ruolo
+col.tete|Réflexion|Puzzle games|Puzles|Rompicapo
+col.composer|Faire de la musique|Make music|Hacer música|Fare musica
+col.coder|Programmer|Write code|Programar|Programmare
+col.internet|Internet|Internet|Internet|Internet
+pack|Pack de départ|Starter pack|Pack inicial|Pacchetto iniziale
+pack.d|Un système libre, des jeux et des démos. Tout est gratuit et se lance sans Kickstart d'origine.|A free system, games and demos. Everything is free and runs without an original Kickstart.|Un sistema libre, juegos y demos. Todo es gratis y funciona sin un Kickstart original.|Un sistema libero, giochi e demo. È tutto gratuito e funziona senza un Kickstart originale.
+pack.cours|Installation du pack|Installing the pack|Instalando el pack|Installazione del pacchetto
+pack.rate|%1 titre(s) du pack n'ont pas pu être installés. Relance l'installation pour réessayer.|%1 title(s) in the pack could not be installed. Run the installation again to retry.|No se han podido instalar %1 título(s) del pack. Vuelve a iniciar la instalación.|Impossibile installare %1 titolo/i del pacchetto. Riavvia l'installazione per riprovare.
+tout.installer|Tout installer|Install all|Instalar todo|Installa tutto
+voir.biblio|Voir la bibliothèque|Open the library|Ver la biblioteca|Apri la libreria
+n.titres|%1 titres|%1 titles|%1 títulos|%1 titoli
+n.prets|%1 titres prêts|%1 titles ready|%1 títulos listos|%1 titoli pronti
+n.roms|%1 reconnues|%1 recognised|%1 reconocidas|%1 riconosciute
+n.ecartes|%1 titres, %2 fichiers écartés|%1 titles, %2 files skipped|%1 títulos, %2 archivos descartados|%1 titoli, %2 file scartati
+ajouter|Ajouter…|Add…|Añadir…|Aggiungi…
+ajouter.titre|Ajouter des fichiers|Add files|Añadir archivos|Aggiungi file
+ajouter.d|Ils sont copiés dans ton dossier Amiga. Les originaux ne bougent pas.|They are copied into your Amiga folder. The originals stay where they are.|Se copian en tu carpeta Amiga. Los originales no se mueven.|Vengono copiati nella tua cartella Amiga. Gli originali restano al loro posto.
+ajouter.ok|Ajouter|Add|Añadir|Aggiungi
+ajoutes|%1 fichier(s) ajouté(s)|%1 file(s) added|%1 archivo(s) añadido(s)|%1 file aggiunti
+deposer|Dépose tes fichiers ici|Drop your files here|Suelta aquí tus archivos|Trascina qui i tuoi file
+deposer.d|Archives, disquettes, disques durs, CD et ROM. Clique pour les choisir.|Archives, floppies, hard disks, CDs and ROMs. Click to choose them.|Archivos comprimidos, disquetes, discos duros, CD y ROM. Haz clic para elegirlos.|Archivi, floppy, dischi rigidi, CD e ROM. Fai clic per sceglierli.
+chercher.mac|Chercher dans la bibliothèque|Search the library|Buscar en la biblioteca|Cerca nella libreria
+chercher.titre|Chercher un titre ou un auteur|Search for a title or author|Buscar un título o un autor|Cerca un titolo o un autore
+effacer|Effacer|Clear|Borrar|Cancella
+biblio.vide|Ta bibliothèque est vide|Your library is empty|Tu biblioteca está vacía|La tua libreria è vuota
+biblio.vide.d|Installe un titre du catalogue ou ajoute tes propres fichiers.|Install a title from the catalogue or add your own files.|Instala un título del catálogo o añade tus propios archivos.|Installa un titolo dal catalogo o aggiungi i tuoi file.
+rien|Aucun résultat|No results|Sin resultados|Nessun risultato
+rien.d|Essaie un autre mot ou retire un filtre.|Try another word or remove a filter.|Prueba con otra palabra o quita un filtro.|Prova un'altra parola o togli un filtro.
+choix.vide|Rien de sélectionné|Nothing selected|Nada seleccionado|Nessuna selezione
+choix.vide.d|Choisis un titre pour voir sa fiche.|Pick a title to see its details.|Elige un título para ver su ficha.|Scegli un titolo per vedere la scheda.
+nouveau|Nouveau|New|Nuevo|Nuovo
+aujourdhui|Aujourd'hui|Today|Hoy|Oggi
+hier|Hier|Yesterday|Ayer|Ieri
+lancer|Lancer|Play|Iniciar|Avvia
+ecouter|Écouter|Listen|Escuchar|Ascolta
+voir|Voir|View|Ver|Guarda
+demarrer|Démarrer|Start|Arrancar|Avvia
+installer|Installer|Install|Instalar|Installa
+installe|Installé|Installed|Instalado|Installato
+installation|Installation|Installing|Instalando|Installazione
+importer|Importer…|Import…|Importar…|Importa…
+voir.page|Voir la page|Open the page|Ver la página|Apri la pagina
+favori.oui|Ajouter aux favoris|Add to favourites|Añadir a favoritos|Aggiungi ai preferiti
+favori.non|Retirer des favoris|Remove from favourites|Quitar de favoritos|Togli dai preferiti
+finder|Montrer dans le Finder|Show in Finder|Mostrar en el Finder|Mostra nel Finder
+retirer|Mettre à la corbeille|Move to Trash|Mover a la papelera|Sposta nel Cestino
+corbeille|« %1 » est dans la corbeille|“%1” is in the Trash|«%1» está en la papelera|“%1” è nel Cestino
+source|Source|Source|Fuente|Fonte
+taille|Taille|Size|Tamaño|Dimensione
+annee|Année|Year|Año|Anno
+rubrique|Rubrique|Section|Sección|Sezione
+auteur|Auteur|Author|Autor|Autore
+fichier|Fichier|File|Archivo|File
+disquettes|Disquettes|Floppies|Disquetes|Floppy
+derniere|Dernière partie|Last played|Última partida|Ultima partita
+temps|Temps de jeu|Time played|Tiempo de juego|Tempo di gioco
+machine|Machine|Machine|Máquina|Macchina
+auto|Automatique|Automatic|Automático|Automatico
+parties|Parties sauvegardées|Saved games|Partidas guardadas|Partite salvate
+reprendre|Reprendre|Resume|Reanudar|Riprendi
+programme.choisir|Choisir le programme…|Choose the program…|Elegir el programa…|Scegli il programma…
+programme.titre|Quel programme lancer ?|Which program should run?|¿Qué programa iniciar?|Quale programma avviare?
+programme.d|« %1 » en contient plusieurs. Ton choix sera retenu.|“%1” contains several. Your choice will be remembered.|«%1» contiene varios. Se recordará tu elección.|“%1” ne contiene diversi. La scelta verrà ricordata.
+programme.aucun|Aucun programme trouvé|No program found|No se ha encontrado ningún programa|Nessun programma trovato
+programme.aucun.d|Cette archive ne contient rien à lancer directement.|This archive has nothing that can be started directly.|Este archivo no contiene nada que se pueda iniciar directamente.|Questo archivio non contiene nulla da avviare direttamente.
+cata.d|Aminet, WHDLoad, Demozoo et itch.io|Aminet, WHDLoad, Demozoo and itch.io|Aminet, WHDLoad, Demozoo e itch.io|Aminet, WHDLoad, Demozoo e itch.io
+cata.charge|Chargement du catalogue|Loading the catalogue|Cargando el catálogo|Caricamento del catalogo
+cata.charge.d|Quelques secondes la première fois|A few seconds the first time|Unos segundos la primera vez|Qualche secondo la prima volta
+actualiser|Actualiser|Refresh|Actualizar|Aggiorna
+actualise|Actualisation…|Refreshing…|Actualizando…|Aggiornamento…
+naviguer|Naviguer|Browse|Navegar|Naviga
+droit.libre|Gratuit|Free|Gratis|Gratuito
+droit.original|Disquettes requises|Floppies needed|Requiere disquetes|Servono i floppy
+droit.requis|Disquettes requises|Floppies needed|Requiere disquetes|Servono i floppy
+droit.page|Site de l'éditeur|Publisher's site|Sitio del editor|Sito dell'editore
+echec|Échec de l'installation|Installation failed|Error de instalación|Installazione non riuscita
+miroir|Autre serveur|Other server|Otro servidor|Altro server
+reessayer|Réessayer|Try again|Reintentar|Riprova
+annuler|Annuler|Cancel|Cancelar|Annulla
+fermer|Fermer|Close|Cerrar|Chiudi
+termine|Terminé|Done|Listo|Fine
+enlever|Enlever|Remove|Quitar|Togli
+supprimer|Supprimer|Delete|Eliminar|Elimina
+modifier|Modifier…|Edit…|Modificar…|Modifica…
+enregistrer|Enregistrer|Save|Guardar|Salva
+retablir|Rétablir|Reset|Restablecer|Ripristina
+choisir|Choisir…|Choose…|Elegir…|Scegli…
+precedent|Précédent|Previous|Anterior|Precedente
+suivant|Suivant|Next|Siguiente|Successivo
+etape.telecharger|Téléchargement|Downloading|Descargando|Download in corso
+etape.ranger|Rangement dans ton dossier|Filing in your folder|Guardando en tu carpeta|Archiviazione nella tua cartella
+original.titre|Importer %1|Import %1|Importar %1|Importa %1
+original.d|WHDLoad fournit l'installeur. Le jeu vient de tes disquettes, sous forme d'images.|WHDLoad provides the installer. The game comes from your own floppies, as disk images.|WHDLoad proporciona el instalador. El juego procede de tus disquetes, en forma de imágenes.|WHDLoad fornisce il programma di installazione. Il gioco arriva dai tuoi floppy, come immagini disco.
+original.deposer|Dépose les images de tes disquettes|Drop your floppy images|Suelta las imágenes de tus disquetes|Trascina le immagini dei tuoi floppy
+original.formats|ADF, ADZ, DMS, IPF ou une archive|ADF, ADZ, DMS, IPF or an archive|ADF, ADZ, DMS, IPF o un archivo comprimido|ADF, ADZ, DMS, IPF o un archivio
+disque.n|Disquette %1|Floppy %1|Disquete %1|Floppy %1
+disque.insere|Disquette %1 insérée|Floppy %1 inserted|Disquete %1 insertado|Floppy %1 inserito
+disque.absent|Le disque « %1 » n'est pas branché|The disk “%1” is not connected|El disco «%1» no está conectado|Il disco “%1” non è collegato
+disque.absent.d|Branche-le pour lancer ou installer des titres.|Connect it to play or install titles.|Conéctalo para iniciar o instalar títulos.|Collegalo per avviare o installare titoli.
+disque.toujours|Le disque n'est toujours pas là|The disk is still missing|El disco sigue sin aparecer|Il disco non c'è ancora
+dossier|Dossier Amiga|Amiga folder|Carpeta Amiga|Cartella Amiga
+dossier.propose|Un dossier « Amiga » dans ton dossier personnel|An “Amiga” folder in your home folder|Una carpeta «Amiga» en tu carpeta personal|Una cartella “Amiga” nella tua cartella Inizio
+dossier.message|Choisis le dossier où ranger toutes tes ressources Amiga.|Choose the folder that will hold all your Amiga files.|Elige la carpeta donde guardar todos tus recursos de Amiga.|Scegli la cartella che conterrà tutte le tue risorse Amiga.
+analyse|Analyse du dossier|Scanning the folder|Analizando la carpeta|Analisi della cartella
+analyse.d|%1 fichiers sur %2|%1 of %2 files|%1 de %2 archivos|%1 file su %2
+analyse.titre|Contenu du dossier|Folder contents|Contenido de la carpeta|Contenuto della cartella
+analyse.cours|Analyse…|Scanning…|Analizando…|Analisi…
+relancer|Analyser|Scan|Analizar|Analizza
+motif.illisible|Fichier illisible ou abîmé|Unreadable or damaged file|Archivo ilegible o dañado|File illeggibile o danneggiato
+motif.imbrique|Trop d'archives les unes dans les autres|Too many archives inside one another|Demasiados archivos anidados|Troppi archivi uno dentro l'altro
+motif.grosse|Archive trop volumineuse une fois ouverte|Archive too large once unpacked|Archivo demasiado grande al abrirlo|Archivio troppo grande una volta aperto
+motif.protegee|Archive protégée par un mot de passe|Password-protected archive|Archivo protegido con contraseña|Archivio protetto da password
+reglages|Réglages|Settings|Ajustes|Impostazioni
+ong.general|Général|General|General|Generali
+ong.image|Image|Picture|Imagen|Immagine
+ong.son|Son|Sound|Sonido|Suono
+ong.manettes|Manettes|Controllers|Mandos|Controller
+ong.dossier|Dossier|Folder|Carpeta|Cartella
+ong.catalogue|Catalogue|Catalogue|Catálogo|Catalogo
+theme|Thème|Theme|Tema|Tema
+theme.sombre|Sombre|Dark|Oscuro|Scuro
+theme.clair|Sable|Sand|Arena|Sabbia
+theme.auto|Automatique|Automatic|Automático|Automatico
+langue|Langue|Language|Idioma|Lingua
+langue.auto|Celle du Mac|Same as the Mac|La del Mac|Quella del Mac
+taille.interface|Taille de l'interface|Interface size|Tamaño de la interfaz|Dimensione dell'interfaccia
+taille.interface.d|Raccourcis : ⌥+, ⌥− et ⌥0|Shortcuts: ⌥+, ⌥− and ⌥0|Atajos: ⌥+, ⌥− y ⌥0|Scorciatoie: ⌥+, ⌥− e ⌥0
+lisible|Police très lisible|Highly legible font|Letra muy legible|Carattere molto leggibile
+taille.texte|Taille du texte|Text size|Tamaño del texto|Dimensione del testo
+maj.auto|Mises à jour automatiques|Automatic updates|Actualizaciones automáticas|Aggiornamenti automatici
+maj.auto.d|Installées quand aucune partie n'est en cours|Installed when no game is running|Se instalan cuando no hay ninguna partida en curso|Installati quando non c'è nessuna partita in corso
+maj.titre|Version installée|Installed version|Versión instalada|Versione installata
+maj.chercher|Rechercher|Check now|Buscar|Cerca
+version|Version %1|Version %1|Versión %1|Versione %1
+rendu|Rendu|Display|Presentación|Resa
+rendu.d|« Écran 1084 » imite le moniteur d'époque.|“1084 monitor” mimics the original screen.|«Monitor 1084» imita la pantalla original.|“Monitor 1084” imita lo schermo originale.
+rendu.net|Net|Sharp|Nítido|Nitido
+rendu.lisse|Lissé|Smooth|Suavizado|Morbido
+rendu.tube|Écran 1084|1084 monitor|Monitor 1084|Monitor 1084
+proportions|Proportions|Aspect ratio|Proporciones|Proporzioni
+prop.43|4:3, comme d'origine|4:3, as original|4:3, como el original|4:3, come in origine
+prop.carres|Pixels carrés|Square pixels|Píxeles cuadrados|Pixel quadrati
+recadrage|Recadrage automatique|Automatic cropping|Recorte automático|Ritaglio automatico
+recadrage.d|Retire les bords vides de l'image|Removes the empty borders|Quita los bordes vacíos|Toglie i bordi vuoti
+plein.lancer|Plein écran au lancement|Full screen on start|Pantalla completa al iniciar|Schermo intero all'avvio
+plein.ecran|Plein écran|Full screen|Pantalla completa|Schermo intero
+stereo|Séparation stéréo|Stereo separation|Separación estéreo|Separazione stereo
+stereo.6|Douce|Soft|Suave|Leggera
+stereo.10|D'origine|Original|Original|Originale
+stereo.0|Mono|Mono|Mono|Mono
+filtre|Filtre audio|Audio filter|Filtro de audio|Filtro audio
+filtre.emulated|D'origine|Original|Original|Originale
+filtre.on|Toujours|Always on|Siempre|Sempre
+filtre.off|Jamais|Off|Nunca|Mai
+volume|Volume|Volume|Volumen|Volume
+lecteur|Bruit du lecteur|Drive noise|Ruido de la disquetera|Rumore del lettore
+lecteur.d|Les cliquetis du lecteur de disquettes|The clicks of the floppy drive|Los chasquidos de la disquetera|Gli scatti del lettore floppy
+port1|Port 1|Port 1|Puerto 1|Porta 1
+port1.d|La souris de l'Amiga|The Amiga mouse|El ratón del Amiga|Il mouse dell'Amiga
+port2|Port 2|Port 2|Puerto 2|Porta 2
+port2.d|La manette du premier joueur|The first player's joystick|El mando del primer jugador|Il joystick del primo giocatore
+port.auto|Automatique|Automatic|Automático|Automatico
+port.manette|Manette|Controller|Mando|Controller
+port.fleches|Flèches et Ctrl|Arrows and Ctrl|Flechas y Ctrl|Frecce e Ctrl
+port.souris|Souris|Mouse|Ratón|Mouse
+rafale|Tir automatique|Autofire|Disparo automático|Fuoco automatico
+touches|Touches Amiga|Amiga keys|Teclas Amiga|Tasti Amiga
+touches.d|Les deux touches ⌘ servent de touches Amiga. Ctrl + Option libère la souris.|Both ⌘ keys act as Amiga keys. Ctrl + Option releases the mouse.|Las dos teclas ⌘ hacen de teclas Amiga. Ctrl + Opción libera el ratón.|I due tasti ⌘ fanno da tasti Amiga. Ctrl + Opzione libera il mouse.
+surveiller|Surveiller le dossier|Watch the folder|Vigilar la carpeta|Controlla la cartella
+surveiller.d|Les nouveaux fichiers apparaissent tout seuls|New files show up on their own|Los archivos nuevos aparecen solos|I nuovi file compaiono da soli
+archives|Regarder dans les archives|Look inside archives|Mirar dentro de los archivos|Guarda dentro gli archivi
+archives.d|ZIP, LHA, 7z, RAR et GZ, même imbriquées|ZIP, LHA, 7z, RAR and GZ, even nested|ZIP, LHA, 7z, RAR y GZ, incluso anidados|ZIP, LHA, 7z, RAR e GZ, anche annidati
+ranger|Ranger par type|Sort by type|Ordenar por tipo|Ordina per tipo
+ranger.d|Un sous-dossier par genre pour les téléchargements|One subfolder per kind for downloads|Una subcarpeta por tipo para las descargas|Una sottocartella per tipo per i download
+source.n|%1 fiches, mises à jour : %2|%1 entries, updated: %2|%1 fichas, actualizadas: %2|%1 schede, aggiornate: %2
+source.aide|Réglages › Catalogue|Settings › Catalogue|Ajustes › Catálogo|Impostazioni › Catalogo
+bienvenue|Bienvenue dans mAMIGA|Welcome to mAMIGA|Te damos la bienvenida a mAMIGA|Ti diamo il benvenuto in mAMIGA
+bienvenue.d|Choisis où ranger tes fichiers, puis par quoi commencer.|Choose where to keep your files, then where to start.|Elige dónde guardar tus archivos y por dónde empezar.|Scegli dove tenere i tuoi file e da dove cominciare.
+acc.jeu|Jouer tout de suite|Play right away|Jugar ya|Gioca subito
+acc.jeu.d|Installe le pack de départ gratuit|Installs the free starter pack|Instala el pack inicial gratuito|Installa il pacchetto iniziale gratuito
+acc.aros|Démarrer un Amiga|Start an Amiga|Arrancar un Amiga|Avvia un Amiga
+acc.aros.d|Ouvre un bureau avec AROS, déjà fourni|Opens a desktop with AROS, already included|Abre un escritorio con AROS, ya incluido|Apre una scrivania con AROS, già incluso
+acc.fichiers|J'ai déjà des fichiers|I already have files|Ya tengo archivos|Ho già dei file
+acc.fichiers.d|Ajoute tes jeux, disques et ROM|Add your games, disks and ROMs|Añade tus juegos, discos y ROM|Aggiungi giochi, dischi e ROM
+kick.d|La ROM de démarrage de l'Amiga|The Amiga's boot ROM|La ROM de arranque del Amiga|La ROM di avvio dell'Amiga
+kick.ajouter|Ajouter une ROM…|Add a ROM…|Añadir una ROM…|Aggiungi una ROM…
+kick.aros|Le remplaçant libre, fourni avec l'appli|The free replacement, included with the app|El sustituto libre, incluido en la app|Il sostituto libero, incluso nell'app
+kick.value|Amiga Forever Value Edition, chez Cloanto|Amiga Forever Value Edition, from Cloanto|Amiga Forever Value Edition, de Cloanto|Amiga Forever Value Edition, di Cloanto
+kick.plus|Amiga Forever Plus Edition, chez Cloanto|Amiga Forever Plus Edition, from Cloanto|Amiga Forever Plus Edition, de Cloanto|Amiga Forever Plus Edition, di Cloanto
+kick.32|AmigaOS 3.2, chez Hyperion|AmigaOS 3.2, from Hyperion|AmigaOS 3.2, de Hyperion|AmigaOS 3.2, di Hyperion
+kick.sien|La ROM de ton Amiga|The ROM from your own Amiga|La ROM de tu Amiga|La ROM del tuo Amiga
+kick.sien.d|Copie-la avec GrabKick, puis ajoute le fichier ici|Copy it with GrabKick, then add the file here|Cópiala con GrabKick y añade aquí el archivo|Copiala con GrabKick, poi aggiungi qui il file
+kick.reconnu|Les ROM trouvées dans ton dossier|ROMs found in your folder|Las ROM encontradas en tu carpeta|Le ROM trovate nella tua cartella
+aros.fourni|AROS fourni|AROS included|AROS incluido|AROS incluso
+rom.inconnue|ROM inconnue|Unknown ROM|ROM desconocida|ROM sconosciuta
+rom.verifier|À vérifier|Check it|Por comprobar|Da verificare
+reconnue|Reconnue|Recognised|Reconocida|Riconosciuta
+roms.trouvees|%1 ROM ajoutées|%1 ROMs added|%1 ROM añadidas|%1 ROM aggiunte
+acheter|Acheter|Buy|Comprar|Acquista
+gratuit|Gratuit|Free|Gratis|Gratuito
+prix.site|Prix sur le site|Price on the site|Precio en el sitio|Prezzo sul sito
+mode.emploi|Mode d'emploi|How to|Instrucciones|Istruzioni
+mach.d|Chaque titre prend la bonne tout seul|Each title picks the right one by itself|Cada título elige la adecuada por sí solo|Ogni titolo sceglie da solo quella giusta
+mach.a500|Les jeux des années 80 et 90|Games from the 80s and 90s|Los juegos de los 80 y los 90|I giochi degli anni 80 e 90
+mach.a600|Le petit modèle à puces ECS|The small model with ECS chips|El modelo pequeño con chips ECS|Il modello piccolo con chip ECS
+mach.a1200|Les jeux et démos AGA|AGA games and demos|Los juegos y demos AGA|I giochi e le demo AGA
+mach.a1200x|AGA avec un processeur rapide|AGA with a fast processor|AGA con un procesador rápido|AGA con un processore veloce
+mach.a4000|Le bureau et les gros programmes|The desktop and large programs|El escritorio y los programas grandes|La scrivania e i programmi grandi
+mach.cd32|La console à CD-ROM|The CD-ROM console|La consola de CD-ROM|La console a CD-ROM
+mach.perso|Machine personnelle|Custom machine|Máquina personalizada|Macchina personalizzata
+mach.mienne|Ma machine|My machine|Mi máquina|La mia macchina
+mach.nouvelle|Nouvelle machine|New machine|Nueva máquina|Nuova macchina
+mach.nouvelle.d|Pars d'un modèle, puis change ce que tu veux.|Start from a model, then change what you like.|Parte de un modelo y cambia lo que quieras.|Parti da un modello e cambia ciò che vuoi.
+nom|Nom|Name|Nombre|Nome
+modele|Modèle|Model|Modelo|Modello
+processeur|Processeur|Processor|Procesador|Processore
+memoire|Mémoire rapide|Fast memory|Memoria rápida|Memoria veloce
+memoire.0|Aucune|None|Ninguna|Nessuna
+puces|Puces graphiques|Graphics chips|Chips gráficos|Chip grafici
+vitesse|Vitesse|Speed|Velocidad|Velocità
+vitesse.origine|Vitesse d'origine|Original speed|Velocidad original|Velocità originale
+vitesse.origine.d|Respecte le rythme exact du vrai modèle|Keeps the exact timing of the real model|Respeta el ritmo exacto del modelo real|Rispetta il ritmo esatto del modello reale
+vitesse.max|Au plus vite|As fast as possible|Lo más rápido posible|Il più veloce possibile
+vit.1|Normale|Normal|Normal|Normale
+vit.2|Double|Double|Doble|Doppia
+vit.4|Quadruple|Quadruple|Cuádruple|Quadrupla
+vit.0|Maximale|Maximum|Máxima|Massima
+prepare|Préparation|Getting ready|Preparando|Preparazione
+pause|Pause|Pause|Pausa|Pausa
+sauvegarder|Sauvegarder|Save|Guardar|Salva
+sauve|Partie sauvegardée|Game saved|Partida guardada|Partita salvata
+sauve.non|Sauvegarde impossible pour l'instant. Réessaie quand le titre a démarré.|Cannot save yet. Try again once the title has started.|Aún no se puede guardar. Reinténtalo cuando el título haya arrancado.|Per ora non si può salvare. Riprova quando il titolo è partito.
+rembobiner|Rembobiner|Rewind|Rebobinar|Riavvolgi
+rembobine|10 secondes en arrière|Back 10 seconds|10 segundos atrás|Indietro di 10 secondi
+rembobine.non|Rien à rembobiner pour l'instant|Nothing to rewind yet|Aún no hay nada que rebobinar|Ancora nulla da riavvolgere
+capturer|Capturer l'image|Take a screenshot|Capturar la imagen|Cattura l'immagine
+capture|Image enregistrée dans Captures|Picture saved in Captures|Imagen guardada en Capturas|Immagine salvata in Catture
+redemarrer|Redémarrer|Restart|Reiniciar|Riavvia
+quitter|Quitter|Quit|Salir|Esci
+disquette|Disquette|Floppy|Disquete|Floppy
+images.s|%1 images/s|%1 fps|%1 imágenes/s|%1 fps
+souris.liberer|Ctrl + Option pour libérer la souris|Ctrl + Option releases the mouse|Ctrl + Opción para liberar el ratón|Ctrl + Opzione per liberare il mouse
+aros.avis|Tourne avec AROS. Certains jeux exigent un Kickstart d'origine.|Running on AROS. Some games need an original Kickstart.|Funciona con AROS. Algunos juegos exigen un Kickstart original.|Funziona con AROS. Alcuni giochi richiedono un Kickstart originale.
+partie.illisible|Cette sauvegarde ne peut pas être reprise|This saved game cannot be resumed|No se puede reanudar esta partida|Impossibile riprendere questa partita
+media.non|Impossible d'ouvrir ce fichier|This file cannot be opened|No se puede abrir este archivo|Impossibile aprire questo file
+media.non.d|mAMIGA lit les modules ProTracker et les images IFF, GIF, PNG et JPEG.|mAMIGA reads ProTracker modules and IFF, GIF, PNG and JPEG pictures.|mAMIGA lee módulos ProTracker e imágenes IFF, GIF, PNG y JPEG.|mAMIGA legge i moduli ProTracker e le immagini IFF, GIF, PNG e JPEG.
+module.d|Module à %1 voies|%1-channel module|Módulo de %1 canales|Modulo a %1 canali
+position|Position|Position|Posición|Posizione
+web.adresse|Adresse ou recherche|Address or search|Dirección o búsqueda|Indirizzo o ricerca
+web.erreur|Cette page ne s'ouvre pas|This page won't open|Esta página no se abre|Questa pagina non si apre
+web.pret|%1 est prêt|%1 is ready|%1 está listo|%1 è pronto
+web.range|Rangé dans %1|Filed in %1|Guardado en %1|Archiviato in %1
+web.retour|Page précédente|Back|Página anterior|Pagina precedente
+web.suivant|Page suivante|Forward|Página siguiente|Pagina successiva
+web.recharger|Recharger|Reload|Recargar|Ricarica
+src.Aminet|Le grand dépôt de logiciels Amiga|The main Amiga software archive|El gran archivo de software Amiga|Il grande archivio di software Amiga
+src.WHDLoad|Installeurs pour jeux et démos d'origine|Installers for original games and demos|Instaladores para juegos y demos originales|Programmi di installazione per giochi e demo originali
+src.Demozoo|La mémoire de la scène démo|The demoscene's memory|La memoria de la escena demo|La memoria della demoscena
+src.itch.io|Les nouveaux jeux gratuits|New free games|Los nuevos juegos gratuitos|I nuovi giochi gratuiti
+disk.aros|Disque AROS prêt à l'emploi|Ready-to-use AROS disk|Disco AROS listo para usar|Disco AROS pronto all'uso
+disk.aros.desc|Un disque dur déjà installé avec AROS : bureau, outils et réglages. Il est à toi, tu peux y ajouter des programmes.|A hard disk with AROS already installed: desktop, tools and settings. It is yours, so you can add programs to it.|Un disco duro con AROS ya instalado: escritorio, herramientas y ajustes. Es tuyo, puedes añadirle programas.|Un disco rigido con AROS già installato: scrivania, strumenti e impostazioni. È tuo, puoi aggiungerci programmi.
+os32.desc|La version actuelle du système d'origine, vendue par Hyperion. Après l'achat, mAMIGA range tes fichiers.|The current version of the original system, sold by Hyperion. Once bought, mAMIGA files everything for you.|La versión actual del sistema original, vendida por Hyperion. Tras la compra, mAMIGA guarda tus archivos.|La versione attuale del sistema originale, venduta da Hyperion. Dopo l'acquisto, mAMIGA archivia i tuoi file.
+af.desc|Les Kickstart et Workbench d'origine sous licence, vendus par Cloanto.|Licensed original Kickstart and Workbench, sold by Cloanto.|Los Kickstart y Workbench originales con licencia, vendidos por Cloanto.|I Kickstart e Workbench originali con licenza, venduti da Cloanto.
+amikit.desc|Un Amiga moderne préinstallé. Il demande un Kickstart et un Workbench d'origine.|A modern preinstalled Amiga. It needs an original Kickstart and Workbench.|Un Amiga moderno preinstalado. Requiere un Kickstart y un Workbench originales.|Un Amiga moderno preinstallato. Richiede un Kickstart e un Workbench originali.
+whdload.desc|Installeur WHDLoad. Il te faut les disquettes du jeu, ou leurs images.|WHDLoad installer. You need the original floppies, or images of them.|Instalador WHDLoad. Necesitas los disquetes del juego o sus imágenes.|Programma di installazione WHDLoad. Servono i floppy del gioco o le loro immagini.
+err.archive|Archive illisible. %1|The archive cannot be read. %1|No se puede leer el archivo comprimido. %1|Impossibile leggere l'archivio. %1
+err.archive.grosse|Une fois ouverte, cette archive serait trop volumineuse.|This archive would be too large once unpacked.|Este archivo sería demasiado grande al abrirlo.|Una volta aperto, questo archivio sarebbe troppo grande.
+err.catalogue|Le catalogue ne s'ouvre pas. %1|The catalogue won't open. %1|El catálogo no se abre. %1|Il catalogo non si apre. %1
+err.dossier.absent|Le dossier Amiga est introuvable. Son disque est-il branché ?|The Amiga folder cannot be found. Is its disk connected?|No se encuentra la carpeta Amiga. ¿Está conectado su disco?|Impossibile trovare la cartella Amiga. Il suo disco è collegato?
+err.ecrire|Impossible d'écrire dans ce dossier.|This folder cannot be written to.|No se puede escribir en esta carpeta.|Impossibile scrivere in questa cartella.
+err.fichier.absent|Ce fichier n'est plus dans ton dossier Amiga.|This file is no longer in your Amiga folder.|Este archivo ya no está en tu carpeta Amiga.|Questo file non è più nella tua cartella Amiga.
+err.lancer|« %1 » n'a rien à lancer.|“%1” has nothing to start.|«%1» no contiene nada que iniciar.|“%1” non contiene nulla da avviare.
+err.moteur|Le moteur n'a pas démarré. %1|The engine did not start. %1|El motor no ha arrancado. %1|Il motore non si è avviato. %1
+err.moteur.arrete|L'Amiga s'est arrêté tout seul. Tes sauvegardes sont intactes.|The Amiga stopped by itself. Your saved games are safe.|El Amiga se ha detenido solo. Tus partidas guardadas están intactas.|L'Amiga si è fermato da solo. Le tue partite salvate sono intatte.
+err.original|Aucune image de disquette dans ces fichiers.|These files contain no floppy image.|No hay ninguna imagen de disquete en estos archivos.|Nessuna immagine di floppy in questi file.
+err.page|Le site a répondu par une page au lieu du fichier.|The site sent a page instead of the file.|El sitio ha enviado una página en lugar del archivo.|Il sito ha inviato una pagina invece del file.
+err.place|Il n'y a pas assez de place sur le disque.|There is not enough space on the disk.|No hay suficiente espacio en el disco.|Non c'è abbastanza spazio sul disco.
+err.programme|Choisis d'abord le programme à lancer dans « %1 ».|First choose which program to start in “%1”.|Elige primero el programa que iniciar en «%1».|Scegli prima il programma da avviare in “%1”.
+err.reseau|Le téléchargement a échoué. %1|The download failed. %1|La descarga ha fallado. %1|Download non riuscito. %1
+err.sansrom|Aucune ROM trouvée dans ce fichier.|No ROM found in this file.|No hay ninguna ROM en este archivo.|Nessuna ROM trovata in questo file.
+err.vide|Ce fichier est vide.|This file is empty.|Este archivo está vacío.|Questo file è vuoto.
+about.support|Soutenir le projet|Support the project|Apoyar el proyecto|Sostieni il progetto
+apropos.d|L'Amiga sur ton Mac, avec toute sa bibliothèque.|The Amiga on your Mac, with its whole library.|El Amiga en tu Mac, con toda su biblioteca.|L'Amiga sul tuo Mac, con tutta la sua libreria.
+apropos.licence|Logiciel libre, licence GPL v3|Free software, GPL v3 licence|Software libre, licencia GPL v3|Software libero, licenza GPL v3
+apropos.credits|Émulation : Amiberry et WinUAE. Système fourni : AROS.|Emulation: Amiberry and WinUAE. Included system: AROS.|Emulación: Amiberry y WinUAE. Sistema incluido: AROS.|Emulazione: Amiberry e WinUAE. Sistema incluso: AROS.
+menu.apropos|À propos de mAMIGA|About mAMIGA|Acerca de mAMIGA|Informazioni su mAMIGA
+menu.maj|Rechercher les mises à jour…|Check for Updates…|Buscar actualizaciones…|Cerca aggiornamenti…
+menu.reglages|Réglages…|Settings…|Ajustes…|Impostazioni…
+menu.masquer|Masquer mAMIGA|Hide mAMIGA|Ocultar mAMIGA|Nascondi mAMIGA
+menu.autres|Masquer les autres|Hide Others|Ocultar otros|Nascondi altre
+menu.quitter|Quitter mAMIGA|Quit mAMIGA|Salir de mAMIGA|Esci da mAMIGA
+menu.fichier|Fichier|File|Archivo|File
+menu.dossier|Ouvrir le dossier Amiga|Open the Amiga Folder|Abrir la carpeta Amiga|Apri la cartella Amiga
+menu.analyser|Analyser le dossier|Scan the Folder|Analizar la carpeta|Analizza la cartella
+menu.edition|Édition|Edit|Edición|Modifica
+menu.couper|Couper|Cut|Cortar|Taglia
+menu.copier|Copier|Copy|Copiar|Copia
+menu.coller|Coller|Paste|Pegar|Incolla
+menu.tout|Tout sélectionner|Select All|Seleccionar todo|Seleziona tutto
+menu.presentation|Présentation|View|Visualización|Vista
+menu.agrandir|Agrandir l'interface|Make Interface Larger|Ampliar la interfaz|Ingrandisci l'interfaccia
+menu.reduire|Réduire l'interface|Make Interface Smaller|Reducir la interfaz|Riduci l'interfaccia
+menu.reelle|Taille normale|Normal Size|Tamaño normal|Dimensione normale
+menu.partie|Partie|Game|Partida|Partita
+menu.pause|Pause ou reprise|Pause or Resume|Pausar o reanudar|Pausa o riprendi
+menu.finpartie|Quitter la partie|Quit the Game|Salir de la partida|Esci dalla partita
+menu.fenetre|Fenêtre|Window|Ventana|Finestra
+menu.reduire.fenetre|Placer dans le Dock|Minimise|Minimizar|Contrai
+menu.zoom|Réduire ou agrandir|Zoom|Zoom|Zoom
+sur.ce.mac|Sur ce Mac|On this Mac|En este Mac|Su questo Mac
+telecharger|À télécharger|To download|Para descargar|Da scaricare
+sources|Sources|Sources|Fuentes|Fonti
+image|Image|Picture|Imagen|Immagine
+dossier.perdu|Le dossier « %1 » est introuvable|The folder “%1” cannot be found|No se encuentra la carpeta «%1»|Impossibile trovare la cartella “%1”
+dossier.perdu.d|Il a peut-être été déplacé. Choisis-le de nouveau dans les réglages.|It may have been moved. Choose it again in Settings.|Puede que se haya movido. Vuelve a elegirla en los ajustes.|Forse è stata spostata. Sceglila di nuovo nelle impostazioni.

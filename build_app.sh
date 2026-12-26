@@ -1,0 +1,25 @@
+#!/bin/bash
+# Compile, signe et installe mAMIGA. DEV=1 : édition de développement dans dev/work/build, sans installer.
+# VERSION=x.y.z pour fixer la version ; INSTALL_DIR pour changer le dossier d'installation.
+set -euo pipefail
+cd "$(dirname "$0")"; R="$PWD"; T="/Volumes/OWC 6To/TAF/DEV/_TOOLS"; S=/tmp/mamiga-build
+VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)}"; VERSION="${VERSION:-1.0.0}"
+NUMERO="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
+[ -x dev/work/build/mamiga-moteur ] || moteur/compiler.sh
+python3 -I dev/tools/langues/generer.py "$R" >/dev/null
+swift build -c release --scratch-path "$S" --product mAMIGA 2>&1 | grep -E "error|Compl" || true
+[ -x "$S/release/mAMIGA" ] || { echo "Compilation impossible" >&2; exit 1; }
+if [ -n "${DEV:-}" ]; then A="$R/dev/work/build/mAMIGA Dev.app"; ID=fr.stephan.mamiga.dev; NOM="mAMIGA Dev"
+else A="${INSTALL_DIR:-$HOME/Applications/Applications Personnelles}/mAMIGA.app"; ID=fr.stephan.mamiga; NOM=mAMIGA; fi
+C="$A/Contents"; mkdir -p "$C/MacOS" "$C/Helpers" "$C/Resources/Langues"
+# Remplacement par renommage : une édition en cours d'exécution garde son ancien binaire.
+pose() { cp "$1" "$2.neuf"; mv -f "$2.neuf" "$2"; }
+pose "$S/release/mAMIGA" "$C/MacOS/mAMIGA"; strip -x "$C/MacOS/mAMIGA" 2>/dev/null || true
+pose dev/work/build/mamiga-moteur "$C/Helpers/mamiga-moteur"
+for f in roms.json demozoo.json.gz aminet-index.gz essentiels.json aros-systeme.zip aros-rom.bin aros-ext.bin AtkinsonHyperlegibleNext.ttf OFL.txt; do cp "Resources/$f" "$C/Resources/"; done
+cp Resources/Langues/*.json "$C/Resources/Langues/"; cp assets/AppIcon.icns LICENSE "$C/Resources/"
+for l in fr en es it; do mkdir -p "$C/Resources/$l.lproj"; printf 'CFBundleName = "%s";\n' "$NOM" > "$C/Resources/$l.lproj/InfoPlist.strings"; done
+sed -e "s/@ID@/$ID/" -e "s/@NOM@/$NOM/" -e "s/@VERSION@/$VERSION/" -e "s/@NUMERO@/$NUMERO/" assets/Info.plist > "$C/Info.plist"; printf 'APPL????' > "$C/PkgInfo"; plutil -lint -s "$C/Info.plist"
+SIGN_RUNTIME=1 SIGN_ENTITLEMENTS="$R/assets/moteur.entitlements" "$T/sign_binary.sh" "$C/Helpers/mamiga-moteur" "$ID.moteur"
+SIGN_RUNTIME=1 SIGN_NO_DEEP=1 "$T/sign_app.sh" "$A"
+echo "$A ($VERSION)"

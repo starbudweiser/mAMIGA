@@ -20,6 +20,8 @@ AROS is under the AROS Public License 1.1, included in the archive as `LICENSE`.
 
 - Demozoo: extract of its public data export, https://demozoo.org/
 - Aminet: copy of its public index, https://aminet.net/
+- Game names, years, publishers and genres (`bible.json.gz`): Wikidata, CC0, https://www.wikidata.org/
+- Tips and walkthroughs (`astuces.json.gz`): CheatCollection 1.9 by Dirk Stoecker, from Aminet (`game/hint/CheatCollectE.lha`). Its readme allows the texts to be reused in other lists and redistributed in any way. The layout was converted and a French machine translation was added. If you wrote one of these texts and want it removed or credited, open an issue.
 - Atkinson Hyperlegible Next: SIL Open Font License 1.1, see `Resources/OFL.txt`
 
 Programs listed in the catalogue belong to their authors and are downloaded from their original sites. mAMIGA supplies no Kickstart, Workbench or commercial game.

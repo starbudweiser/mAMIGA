@@ -14,7 +14,7 @@ final class Session: @unchecked Sendable {
     private(set) var arretDemande = false
     var surFin: (@Sendable (Bool) -> Void)?
 
-    init(plan: Plan, moteur: URL, dossiers: Dossiers) throws {
+    init(plan: Plan, moteur: URL, dossiers: Dossiers, fond: Bool = false) throws {
         fichier = dossiers.moteur.appendingPathComponent("partage-" + UUID().uuidString)
         journal = dossiers.moteur.appendingPathComponent("journal.txt")
         let taille = partage_taille()
@@ -32,7 +32,7 @@ final class Session: @unchecked Sendable {
         FileManager.default.createFile(atPath: journal.path, contents: nil)
         let h = try? FileHandle(forWritingTo: journal)
         processus.standardOutput = h ?? FileHandle.nullDevice; processus.standardError = h ?? FileHandle.nullDevice; processus.standardInput = FileHandle.nullDevice
-        processus.qualityOfService = .userInteractive
+        processus.qualityOfService = fond ? .utility : .userInteractive
         processus.terminationHandler = { [weak self] p in
             guard let self else { return }
             if !self.arretDemande { NSLog("mAMIGA : moteur terminé, %@ %d", p.terminationReason == .uncaughtSignal ? "signal" : "code", p.terminationStatus) }
@@ -79,11 +79,25 @@ final class Session: @unchecked Sendable {
         return CGImage(width: l, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: l * 4, space: s,
                        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue), provider: f, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
+    /// L'écran réduit à une petite grille, sans copier l'image entière.
+    func regard() -> Regard? {
+        let n = partage_image_prete(partage), l = Int(partage_largeur(partage, n)), h = Int(partage_hauteur(partage, n))
+        guard n > 0, l > 0, h > 0, let p = partage_image(partage, n) else { return nil }
+        let q = UnsafeRawPointer(p); return Regard(largeur: l, hauteur: h) { x, y in q.loadUnaligned(fromByteOffset: (y * l + x) * 4, as: UInt32.self) }
+    }
+    func sonore() -> Bool { guard let q = partage_son(partage) else { return false }; for k in stride(from: 0, to: 65_536, by: 7) where abs(Int(q[k])) > 300 { return true }; return false }
     /// Vrai quand l'image est assez variée pour servir de vignette.
-    static func parlante(_ i: CGImage) -> Bool {
-        guard let d = i.dataProvider?.data, let p = CFDataGetBytePtr(d) else { return false }
+    static func parlante(_ i: CGImage) -> Bool { couleurs(i) > 6 }
+    /// Intérêt d'une image comme vignette : ses couleurs, pondérées par la part de l'écran qui n'est pas du fond.
+    static func richesse(_ i: CGImage) -> Int {
+        guard let d = i.dataProvider?.data, let p = CFDataGetBytePtr(d) else { return 0 }
+        var n: [UInt32: Int] = [:], t = 0; p.withMemoryRebound(to: UInt32.self, capacity: i.width * i.height) { q in for k in stride(from: 0, to: i.width * i.height, by: 97) { n[q[k] & 0xf0f0f0, default: 0] += 1; t += 1 } }
+        return n.count < 3 ? 0 : min(48, n.count) * (t - (n.values.max() ?? 0)) * 100 / max(1, t)
+    }
+    static func couleurs(_ i: CGImage) -> Int {
+        guard let d = i.dataProvider?.data, let p = CFDataGetBytePtr(d) else { return 0 }
         var vus = Set<UInt32>(); let n = i.width * i.height
         p.withMemoryRebound(to: UInt32.self, capacity: n) { q in for k in stride(from: 0, to: n, by: 97) { vus.insert(q[k] & 0xf0f0f0) } }
-        return vus.count > 6
+        return vus.count
     }
 }

@@ -1,0 +1,123 @@
+import Foundation
+
+/// Réglage trouvé automatiquement pour un titre. Le choix de l'utilisateur l'emporte toujours.
+public struct Config: Codable, Hashable, Sendable {
+    public enum Etat: String, Codable, Sendable { case verifie, incertain, echec }
+    public var machine: String, kickstart: String, programme: String?, disques: [String]?
+    public var etat: Etat, motif: String, signature: String, date: Date
+    public init(machine: String, kickstart: String, programme: String? = nil, disques: [String]? = nil, etat: Etat, motif: String = "", signature: String, date: Date = Date()) {
+        self.machine = machine; self.kickstart = kickstart; self.programme = programme; self.disques = disques; self.etat = etat; self.motif = motif; self.signature = signature; self.date = date
+    }
+}
+
+public enum ConfigAuto {
+    public struct Candidat: Hashable, Sendable { public var machine: String, kickstart: String, programme: String?, disques: [String]? = nil }
+    /// À changer quand le choix des candidats ou la façon de juger change : les titres sont alors réessayés.
+    static let regles = 1
+
+    /// Change quand les ROM utiles changent : un titre raté est alors réessayé.
+    public static func signature(_ l: [RomTrouvee]) -> String {
+        "\(regles)-" + l.filter { $0.type.hasPrefix("KICK") || $0.type == "EXTCD32" }.map { String($0.crc, radix: 16) }.sorted().joined(separator: ".")
+    }
+    /// Titres à essayer dans l'émulateur. La musique et les images se lisent directement, le CD d'AROS ouvre le bureau livré.
+    public static func concerne(_ t: Titre) -> Bool {
+        ![.musique, .image, .rom].contains(t.nature) && ![.musique, .image, .rom].contains(t.genre) && !cdAros(t)
+    }
+    public static func cdAros(_ t: Titre) -> Bool { (t.genre == .systeme || t.nature == .cd) && t.id.range(of: #"(?i)aros[^!]*m68k"#, options: .regularExpression) != nil }
+    /// Faut-il (ré)essayer ce titre ? Un succès reste acquis tant que les règles ne changent pas.
+    public static func aFaire(_ t: Titre, _ s: String) -> Bool {
+        guard concerne(t), t.machine == nil else { return false }
+        guard let c = t.config else { return true }
+        return c.etat == .verifie ? !c.signature.hasPrefix("\(regles)-") : c.signature != s
+    }
+
+    /// Configurations à essayer, la plus vraisemblable d'abord ; quatre au plus.
+    public static func candidats(_ t: Titre, roms l: [RomTrouvee], programmes: [String] = []) -> [Candidat] {
+        let conseil = Preparation.machine(t); var r: [Candidat] = []
+        func rom(_ id: String) -> String { Machine.modeles.first { $0.id == id }.flatMap { Preparation.kickstart($0, l) }.map { String($0.crc, radix: 16) } ?? "aros" }
+        func ajouter(_ m: String, _ k: String, _ p: String? = nil) { let c = Candidat(machine: m, kickstart: k, programme: p); if !r.contains(c) { r.append(c) } }
+        if t.nature.archive || t.nature == .programme {
+            let p1 = t.programme ?? programmes.first, p2 = t.programme == nil ? programmes.dropFirst().first : nil
+            ajouter(conseil, "aros", p1)
+            // Il faut un Kickstart 2.0 ou plus pour lancer un programme sans Workbench.
+            if rom("a1200") != "aros" { ajouter(conseil == "a500" ? "a1200" : conseil, rom("a1200"), p1) }
+            ajouter(conseil == "a1200x" ? "a1200" : "a1200x", "aros", p1)
+            if let p2 { ajouter(conseil, "aros", p2) }
+        } else if t.nature == .cd { ajouter("cd32", rom("cd32")); ajouter("a1200", rom("a1200"))
+        } else if t.nature == .disqueDur { ajouter("a1200", rom("a1200")); ajouter("a4000", rom("a4000")); ajouter("a1200x", rom("a1200x")); ajouter("a1200", "aros")
+        } else {
+            ajouter(conseil, rom(conseil)); for m in ["a500", "a1200", "a600"] where rom(m) != "aros" { ajouter(m, rom(m)) }; ajouter(conseil, "aros")
+            // Une autre copie du même titre vaut mieux qu'une troisième machine.
+            for (i, c) in (t.copies ?? []).prefix(2).enumerated() { r.insert(Candidat(machine: conseil, kickstart: rom(conseil), programme: nil, disques: c), at: min(r.count, 2 + i)) }
+            return Array(r.prefix(5))
+        }
+        return Array(r.prefix(4))
+    }
+}
+
+/// Ce qu'on voit à l'écran, réduit à une grille de 64 × 48 points.
+public struct Regard: Sendable, Equatable {
+    public static let l = 64, h = 48
+    public let points: [UInt32]
+    public init(_ p: [UInt32]) { points = p.map { $0 & 0xf0f0f0 } }
+    public init(largeur: Int, hauteur: Int, _ pixel: (Int, Int) -> UInt32) {
+        var p: [UInt32] = []; p.reserveCapacity(Self.l * Self.h)
+        for y in 0..<Self.h { for x in 0..<Self.l { p.append(pixel((x * 2 + 1) * largeur / (Self.l * 2), (y * 2 + 1) * hauteur / (Self.h * 2))) } }
+        self.init(p)
+    }
+    /// Part des points qui diffèrent, de 0 à 1.
+    public func ecart(_ r: Regard) -> Double { guard points.count == r.points.count, !points.isEmpty else { return 1 }; return Double(zip(points, r.points).lazy.filter { $0 != $1 }.count) / Double(points.count) }
+    var comptes: [UInt32: Int] { points.reduce(into: [:]) { $0[$1, default: 0] += 1 } }
+    /// Écran presque uni : rien d'affiché.
+    public var vide: Bool { (comptes.values.max() ?? 0) >= points.count * 995 / 1000 }
+    /// Fenêtre AmigaDOS seule sur fond gris : le programme est revenu à l'invite ou n'a pas démarré.
+    public var invite: Bool {
+        let c = comptes, gris = c.filter { abs(Int($0.key >> 16 & 255) - Int($0.key & 255)) < 17 && abs(Int($0.key >> 8 & 255) - Int($0.key & 255)) < 17 && (0x80...0xc0).contains(Int($0.key & 255)) }.values.reduce(0, +)
+        return gris > points.count * 85 / 100 && c.count <= 8
+    }
+    /// Erreur système : fond noir et cadre rouge ou orange dans le haut de l'écran.
+    public var erreur: Bool {
+        let haut = points.prefix(points.count / 3), rouge = haut.filter { ($0 >> 16 & 255) >= 0xc0 && ($0 >> 8 & 255) <= 0x90 && ($0 & 255) <= 0x40 }.count, noir = points.filter { $0 == 0 }.count
+        return noir > points.count * 80 / 100 && rouge >= 40 && rouge + noir > points.count * 97 / 100
+    }
+}
+
+/// Juge un essai à partir des images relevées chaque seconde.
+public struct Jugement: Sendable {
+    public private(set) var bonnes = 0, invites = 0, attentes = 0, erreurs = 0, vues = 0
+    public private(set) var bouge = false
+    public var son = false
+    private var dernier: Regard?, precedent: Regard?, figees = 0
+    private let repos: Regard?          // écran de la même machine sans disque
+    public init(repos: Regard?) { self.repos = repos }
+    public mutating func voir(_ r: Regard) {
+        vues += 1; figees = precedent == r && (r.invite || r.erreur || repos.map { r.ecart($0) < 0.12 } ?? false) ? figees + 1 : 0; precedent = r
+        if r.erreur { erreurs += 1 } else if let repos, !repos.vide, r.ecart(repos) < 0.12 { attentes += 1 } else if r.invite { invites += 1 } else if !r.vide {
+            bonnes += 1; if let d = dernier, d.ecart(r) > 0.01 { bouge = true }; dernier = r
+        }
+    }
+    /// Trente secondes Amiga sur le même écran d'échec : inutile d'attendre la fin.
+    public var perdu: Bool { figees >= 10 }
+    /// Le titre s'affiche mais rien ne bouge depuis un moment.
+    public var immobile: Bool { bonnes >= 4 && !bouge && !son }
+    /// Assez d'indices pour s'arrêter avant la fin.
+    public var suffisant: Bool { bonnes >= 4 && erreurs == 0 && (bouge || son) }
+    public func verdict(vivant: Bool) -> (etat: Config.Etat, motif: String) {
+        if !vivant { return (.echec, "plante") }
+        if erreurs > 0 { return (.echec, "erreur") }
+        if bonnes >= 2 && (bouge || son) && bonnes >= invites { return (.verifie, "") }
+        if attentes > bonnes { return (.echec, "disque") }
+        if invites > bonnes { return (.echec, "invite") }
+        return (.incertain, son ? "son" : bonnes > 0 ? "fixe" : "noir")
+    }
+}
+
+/// Compte rendu d'une analyse, montré à l'utilisateur.
+public struct Rapport: Codable, Sendable, Equatable {
+    public struct Ligne: Codable, Sendable, Equatable, Identifiable { public var id: String, nom: String, detail: String, motif: String
+        public init(id: String, nom: String, detail: String, motif: String = "") { self.id = id; self.nom = nom; self.detail = detail; self.motif = motif } }
+    public var date = Date(), fichiers = 0, roms = 0, romsInconnues = 0, media = 0, choisis = 0, prevus = 0, copies = 0, interrompu = false
+    public var machines: [Ligne] = [], prets: [Ligne] = [], incertains: [Ligne] = [], echecs: [Ligne] = [], ecartes: [Ecarte] = []
+    public init() {}
+    public func memeContenu(_ r: Rapport) -> Bool { var x = r; x.date = date; x.interrompu = interrompu; return x == self }
+}

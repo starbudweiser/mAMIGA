@@ -96,7 +96,7 @@ extension Appli {
             let t = try d.neuf(); defer { try? FileManager.default.removeItem(at: t) }
             let x = t.appendingPathComponent("x"); try Archives.cabinets(u, vers: x)
             let b = try Analyseur(racine: x, dossiers: Dossiers(donnees: t.appendingPathComponent("d")), roms: connues).analyser(); var n = 0
-            for r in b.roms where r.type != "INCONNUE" && !r.chemin.contains("!") { _ = try Rangement.ranger(x.appendingPathComponent(r.chemin), nom: r.nom.replacingOccurrences(of: "/", with: "-") + ".rom", genre: .rom, racine: racine); n += 1 }
+            for r in b.roms where r.type != "INCONNUE" && !r.chemin.contains("!") { _ = try Rangement.ranger(x.appendingPathComponent(Chemin.fichier(r.chemin)), nom: r.nom.replacingOccurrences(of: "/", with: "-") + ".rom", genre: .rom, racine: racine); n += 1 }
             if n > 0, let k = FileManager.default.enumerator(at: x, includingPropertiesForKeys: nil)?.compactMap({ $0 as? URL }).first(where: { $0.lastPathComponent.lowercased() == "rom.key" }) { _ = try Rangement.ranger(k, nom: "rom.key", genre: .rom, racine: racine) }
             return n
         }.value

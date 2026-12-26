@@ -53,6 +53,22 @@ Licence : Amiberry est en GPL v3, donc mAMIGA aussi. Diffuser l'appli oblige à 
 - Le programme est choisi d'après son icône, son nom et sa taille. L'utilisateur peut en désigner un autre.
 - Le bureau AROS a besoin d'une pile de 400 000 octets, réglée dans `S/User-Startup`.
 
+- Sans choix de l'utilisateur, une archive démarre toujours sous AROS, même si un Kickstart est présent : son script utilise les commandes d'AROS. Avec un Kickstart imposé, `scriptOrigine` n'emploie que les commandes internes (Kickstart 2.0 ou plus).
+
+## Configuration automatique
+
+- `ConfigAuto` (Coeur) propose jusqu'à cinq réglages par titre ; `Configurateur` (appli) les essaie, quatre titres à la fois au plus, dans `Essais/`, à l'écart des parties.
+- `Regard` réduit l'écran à 64 × 48 points et `Jugement` classe : image qui change, écran vide, invite AmigaDOS, erreur système, écran d'attente d'un disque (comparé à la machine sans disque).
+- Un écran-titre immobile reçoit un appui sur « feu » et un clic, pour voir s'il réagit.
+- Durée comptée en images Amiga, 25 secondes réelles au plus par réglage. Un échec est réessayé quand les ROM changent.
+- Lot de 120 titres par analyse. `Titre.config` garde le résultat ; `Titre.machine` (choix de l'utilisateur) l'emporte.
+
+## Noms, types et astuces
+
+- `Noms`, `Bible`, `Identification` et `Classement` sont dans `Bible.swift`. Ordre : paquet Aminet (nom et taille), étiquettes TOSEC, Demozoo pour les démos, Wikidata puis WHDLoad pour les jeux.
+- `dev/tools/ressources/bible.py` et `astuces.py` fabriquent `bible.json.gz` et `astuces.json.gz`. Un paragraphe traduit est refusé si un code, une touche ou un nombre a changé.
+- Mesure sur 22 678 ZIP factices : 7 228 titres, analyse en moins de 10 secondes, 126 Mo de mémoire.
+
 ## Pièges connus
 
 - Un état pris avant le montage des volumes fait planter le cœur à la reprise. `volumes_montes()` l'interdit.
@@ -62,6 +78,11 @@ Licence : Amiberry est en GPL v3, donc mAMIGA aussi. Diffuser l'appli oblige à 
 - Le pack de départ ne contient que des titres vus en marche sous AROS. Écartés : Scorched Tanks (plante), Cognition (écran gris), Magia (son sans image).
 - Sous AROS, une archive tourne au moins sur un 68030 : avec un 68020, des programmes se figeaient au hasard (3 démarrages sur 12, contre 17 sur 17).
 - Le bureau AROS a sa propre copie du système (`AROS/Systeme`), les titres une copie intacte (`AROS/Titres`).
+
+- `skipDescendants` sur un simple fichier (`.DS_Store`) saute la fin du dossier parent : 75 éléments sur 100 étaient ignorés dans la 1.0.0.
+- Un « ! » dans un nom est codé U+F021 dans les identifiants, où « ! » sépare l'archive de son contenu.
+- Le moteur préfère tout Kickstart trouvé dans son dossier : AROS a donc le sien (`ROM-AROS`).
+- Un `Process` retenu par une attente garde ses tubes ouverts : au-delà d'une centaine d'archives, plus rien ne s'ouvrait.
 
 ## Kickstart
 

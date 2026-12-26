@@ -14,6 +14,28 @@ Tout y va : téléchargements, imports, ROM. mAMIGA surveille ce dossier et y ch
 
 Pour changer de dossier : Réglages › Dossier › Choisir.
 
+## Configuration automatique
+
+Après chaque analyse, mAMIGA démarre les nouveaux titres un par un, sans son ni fenêtre. Il regarde l'écran, essaie plusieurs machines et plusieurs Kickstart, puis garde le premier réglage qui marche. Un rapport résume le résultat :
+
+- Prêts à jouer : le titre a démarré.
+- À vérifier : le programme tourne, mais l'écran reste vide ou immobile.
+- Ne démarrent pas : le rapport donne la raison et le dernier réglage essayé.
+
+Chaque analyse essaie 120 titres au plus. Les autres reçoivent une machine d'après leur nom ; Tout essayer les passe tous en revue. La configuration s'arrête pendant tes parties. Si tu choisis toi-même une machine, mAMIGA n'y touche plus.
+
+## Noms, types et affichages
+
+Les noms de fichiers deviennent des titres lisibles : `Basket Manager, The (1990)(Simulmondo).zip` s'affiche « The Basket Manager », avec son éditeur et son année. Les copies d'un même titre sont réunies en une seule entrée.
+
+Dans la bibliothèque, tu choisis entre grandes vignettes, petites vignettes et liste détaillée. Le tri se fait par date, nom, année, type ou état. Dans Jeux, Démos et Programmes, un menu filtre par type : plates-formes, aventure, graphisme, etc. Le même menu existe dans le catalogue.
+
+## Astuces et solutions
+
+La page Astuces contient des codes, des conseils et des solutions pour 1 288 jeux, en anglais et en français. La recherche porte sur le nom du jeu et sur le texte. Mes jeux limite la liste à ceux de ta bibliothèque.
+
+Pendant une partie, Aide (⌘J) ouvre les astuces du jeu en cours à côté de l'écran. Le français est une traduction automatique : en cas de doute, passe sur EN.
+
 ## Trouver et installer
 
 Dans Catalogue, cherche un titre ou un auteur, ou pars d'une collection. La pastille indique ce qu'il te faut :
@@ -34,7 +56,7 @@ Kickstart est la ROM de démarrage de l'Amiga, encore protégée par le droit d'
 2. Acheter une licence chez Cloanto (Amiga Forever) ou Hyperion (AmigaOS 3.2). La page s'ouvre dans l'appli.
 3. Copier la ROM de ton Amiga avec GrabKick, puis ajouter le fichier.
 
-Une ROM reconnue est utilisée automatiquement par la machine qui lui correspond.
+Une ROM reconnue est utilisée automatiquement par la machine qui lui correspond. La CD32 a besoin de deux ROM : son Kickstart et sa ROM étendue.
 
 ## Pendant une partie
 
@@ -44,6 +66,7 @@ Une ROM reconnue est utilisée automatiquement par la machine qui lui correspond
 | Sauvegarder | ⌘S |
 | Rembobiner de 10 secondes | ⌘Z |
 | Capturer l'image | ⌘K |
+| Astuces du jeu | ⌘J |
 | Plein écran | ⌃⌘F |
 | Quitter la partie | ⌘. |
 | Libérer la souris | ⌃⌥ |
@@ -52,6 +75,7 @@ Sans manette, les flèches dirigent et Ctrl tire. La sauvegarde devient possible
 
 ## Si un titre ne démarre pas
 
+- Clic droit sur le titre, puis Configurer à nouveau.
 - Choisis un autre programme : une archive en contient souvent plusieurs.
 - Change de machine dans la fiche. Les démos récentes demandent souvent l'Amiga 1200 avec 68060.
 - Si le titre plante avec AROS, il lui faut sans doute un Kickstart d'origine.

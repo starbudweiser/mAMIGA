@@ -18,6 +18,9 @@ mAMIGA runs Amiga software on a Mac and finds it for you. One app holds the emul
 
 - Catalogue : recherche dans environ 144 000 fiches, collections, pack de départ gratuit, navigateur intégré qui range ce qu'il télécharge.
 - Bibliothèque : un seul dossier, choisi dans les réglages. mAMIGA y reconnaît disquettes, disques durs, CD, ROM, modules et images, même dans des archives ZIP, LHA, 7z, RAR ou GZ imbriquées.
+- Configuration automatique : mAMIGA démarre chaque nouveau titre en arrière-plan, garde la machine et le Kickstart qui marchent, puis affiche un rapport.
+- Noms de fichiers convertis en titres lisibles, avec éditeur, année et type. Trois affichages, cinq tris et un filtre par type.
+- Astuces : codes, conseils et solutions pour 1 288 jeux, en anglais et en français, avec recherche et panneau d'aide pendant la partie.
 - Machines : Amiga 500, 600, 1200, 4000 et CD32, plus les tiennes. Chaque titre choisit la sienne, tu peux la changer.
 - Partie : pause, sauvegarde, rembobinage de 10 secondes, vitesse, changement de disquette, capture, plein écran, rendu net, lissé ou « écran 1084 ».
 - Manettes de jeu, clavier et souris. Lecteur de modules ProTracker et d'images IFF.

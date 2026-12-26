@@ -37,11 +37,75 @@ final class CoeurTests: XCTestCase {
     func empreintes() throws -> [String: UInt32] {
         var r: [String: UInt32] = [:]; for case let u as URL in FileManager.default.enumerator(at: racine, includingPropertiesForKeys: nil)! where (try? u.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true { r[u.path] = try Data(contentsOf: u).empreinte }; return r
     }
+    /// Un .DS_Store ne doit pas masquer le reste du dossier, ni un « ! » dans un nom écarter un fichier.
+    func testCachesEtExclamation() throws {
+        try ecrire(".DS_Store", Data("x".utf8)); try ecrire("Jeux/.DS_Store", Data("x".utf8)); try ecrire("Jeux/a/Un [!].adf", adf(1)); try ecrire("Jeux/b/Deux.adf", adf(2)); try ecrire(".cache/Non.adf", adf(3)); try ecrire("Jeux/z! lot.zip", zip([("Trois!.adf", adf(4))]))
+        let t = try bilan().titres; XCTAssertEqual(t.map(\.nom).sorted(), ["Deux", "Trois!", "Un"])
+        let p = Preparation(dossiers: d, racine: racine, ressources: Self.projet.appendingPathComponent("Resources"))
+        for (n, k) in [("Un", UInt8(1)), ("Trois!", 4)] { let x = t.first { $0.nom == n }!; XCTAssertEqual(try p.disquettes(x).map { try Data(contentsOf: $0) }, [adf(k)], n) }
+        XCTAssertEqual(Chemin.fichier(t.first { $0.nom == "Trois!" }!.id), "Jeux/z! lot.zip")
+    }
+    /// Les copies d'un même titre sont réunies, sans mélanger leurs disquettes quand la copie est complète.
+    func testCopies() throws {
+        try ecrire("Jeux/Quête (1990)(X)(Disk 1 of 2)[h].adf", adf(1)); try ecrire("Jeux/Quête (1990)(X)(Disk 2 of 2)[h].adf", adf(2))
+        try ecrire("Jeux/Quête (1990)(X)(Disk 1 of 2).adf", adf(3)); try ecrire("Jeux/Quête (1990)(X)(Disk 2 of 2).adf", adf(4)); try ecrire("Jeux/Quête (1990)(X)(Disk 1 of 2)[b].adf", adf(5))
+        try ecrire("Jeux/Quête (1994)(X)(AGA).adf", adf(6))
+        let t = try bilan().titres; XCTAssertEqual(t.count, 2); let q = t.first { $0.disques.count == 2 }!
+        XCTAssertEqual(q.nom, "Quête"); XCTAssertEqual(q.disques, ["Jeux/Quête (1990)(X)(Disk 1 of 2).adf", "Jeux/Quête (1990)(X)(Disk 2 of 2).adf"].map(\.self))
+        XCTAssertEqual(q.copies?.count, 2); XCTAssertEqual(q.copies?.first, ["Jeux/Quête (1990)(X)(Disk 1 of 2)[h].adf", "Jeux/Quête (1990)(X)(Disk 2 of 2)[h].adf"]); XCTAssertEqual(q.copies?.last?.last, "Jeux/Quête (1990)(X)(Disk 2 of 2).adf")
+        XCTAssertEqual(Preparation.machine(q), "a500"); XCTAssertEqual(Preparation.machine(t.first { $0.id.contains("AGA") }!), "a1200")
+    }
+    func testNoms() {
+        for (a, b) in ["Basket Manager, The": "The Basket Manager", "Bard's Tale, The - Tales of the Unknown": "The Bard's Tale - Tales of the Unknown", "DeluxeGalaga E": "Deluxe Galaga", "DeluxeGalaga_AGA": "Deluxe Galaga", "Solid2AGA": "Solid 2", "FaYoh2": "FaYoh 2", "ADoom-1.3": "ADoom 1.3", "tbl-magia": "Tbl Magia", "amiganitzu": "Amiganitzu", "dark_queen_of_krynn": "Dark Queen of Krynn", "Turrican 3": "Turrican 3", "F-16 Falcon": "F-16 Falcon", "R-Type": "R-Type", "Zool 2": "Zool 2", "1869": "1869", "Elite II": "Elite II"] { XCTAssertEqual(Noms.propre(a), b, a) }
+        XCTAssertEqual(Noms.cle("The Settlers II"), Noms.cle("Settlers 2, The")); XCTAssertNotEqual(Noms.cle("Zool"), Noms.cle("Zool 2")); XCTAssertEqual(Noms.cle("Scorched Tanks v0.95"), Noms.cle("Scorched_Tanks"))
+        XCTAssertEqual(Noms.tosec("Fred (1989)(UBI Soft).zip").editeur, "UBI Soft"); XCTAssertEqual(Noms.tosec("X (1992)(Disk 1 of 2).adf").editeur, ""); XCTAssertEqual(Noms.tosec("Mighty Nerd (1989)(-)[cr].zip").annee, 1989)
+    }
+    func testTypes() {
+        XCTAssertEqual(Classement.aminet("game/shoot"), "tir"); XCTAssertEqual(Classement.aminet("gfx/edit"), "graphisme"); XCTAssertEqual(Classement.devine("Jack Nicklaus Golf"), "sport"); XCTAssertEqual(Classement.demozoo("64K Intro, Amiga AGA"), "intro"); XCTAssertEqual(Classement.demozoo("Musicdisk, Amiga AGA"), "musicdisk")
+        for c in Langue.codes { let t = Langue.lire(c); for g in [Genre.jeu, .programme, .demo] { for k in Classement.liste(g) { XCTAssertNotNil(t["type." + k], c + " " + k) } } }
+    }
+    func testBible() throws {
+        let r = Self.projet.appendingPathComponent("Resources"), b = try XCTUnwrap(Bible(r.appendingPathComponent("bible.json.gz"))); XCTAssertGreaterThan(b.nombre, 1900)
+        XCTAssertEqual(b.chercher("Zak McKracken and the Alien Mindbenders", annee: 1988)?.type, "aventure"); XCTAssertEqual(b.chercher("lemmings", annee: 1991)?.nom, "Lemmings"); XCTAssertNil(b.chercher("Titre inexistant 42"))
+        let ids = Classement.jeux; for n in ["Turrican", "Pinball Fantasies", "Speedball 2", "Cannon Fodder"] { if let x = b.chercher(n) { XCTAssertTrue(x.type.isEmpty || ids.contains(x.type), x.type) } else { XCTFail(n) } }
+        var t = Titre(id: "Jeux/Turrican (1990)(Rainbow Arts)[a].adf", nom: "Turrican", genre: .jeu, nature: .disquette, disques: [], octets: 901_120); t = Identification.un(t, b, nil, [:], [:])
+        XCTAssertEqual(t.annee, 1990); XCTAssertEqual(t.auteur, "Rainbow Arts"); XCTAssertNotNil(t.reference); XCTAssertEqual(t.nom, "Turrican")
+        let f = Fiche(id: "demozoo:1", titre: "Magia", auteur: "The Black Lotus", genre: .demo, source: "Demozoo"); t = Titre(id: "tbl-magia.lha", nom: "tbl-magia", genre: .demo, nature: .lha, disques: [], octets: 1); XCTAssertEqual(Identification.un(t, b, nil, ["magia": f], [:]).nom, "Magia")
+        XCTAssertEqual(Identification.parProgramme(Titre(id: "Scorch185.lha", nom: "Scorch 185", genre: .jeu, nature: .lha, disques: [], octets: 1), "Scorch185/Scorched_TanksV1.85", bible: b, catalogue: nil), "Scorched Tanks")
+        XCTAssertNil(Identification.parProgramme(Titre(id: "DeluxePacman_A.lha", nom: "Deluxe Pacman", genre: .jeu, nature: .lha, disques: [], octets: 1), "DeluxePacman/PacMan", bible: b, catalogue: nil))
+        let a = Astuces(r.appendingPathComponent("astuces.json.gz")); XCTAssertGreaterThan(a.toutes.count, 1200)
+        XCTAssertEqual(a.pour("R-Type")?.nom, "R-Type"); XCTAssertNotNil(a.pour("Zak McKracken and the Alien Mindbenders")); XCTAssertNil(a.pour("Zz")); XCTAssertTrue(a.chercher("SUMITA").contains { $0.nom == "R-Type" }); XCTAssertEqual(a.chercher("r-type").first?.nom, "R-Type")
+        for x in a.toutes where !x.fr.isEmpty { XCTAssertFalse(x.fr.contains("<think>")) }
+    }
+    func testConfiguration() {
+        func r(_ v: String, _ m: [String], _ c: UInt32, _ t: String = "KICK") -> RomTrouvee { RomTrouvee(chemin: v, crc: c, nom: v, version: v, modeles: m, type: t) }
+        let l = [r("3.1", ["A1200"], 1), r("1.3", ["A500"], 2), r("3.1", ["CD32"], 5, "KICKCD32")]
+        func t(_ n: Nature, _ id: String = "x") -> Titre { Titre(id: id, nom: "x", genre: .jeu, nature: n, disques: [], octets: 1) }
+        XCTAssertNil(Preparation.kickstart(Machine.modeles[4], l), "CD32 sans ROM étendue"); XCTAssertEqual(Preparation.kickstart(Machine.modeles[4], l + [r("3.1", ["CD32"], 6, "EXTCD32")])?.crc, 5)
+        let c = ConfigAuto.candidats(t(.disquette, "Jeu (1989)(X).adf"), roms: l); XCTAssertEqual(c.first, .init(machine: "a500", kickstart: "2", programme: nil)); XCTAssertTrue(c.contains(.init(machine: "a1200", kickstart: "1", programme: nil))); XCTAssertEqual(Set(c).count, c.count)
+        XCTAssertEqual(ConfigAuto.candidats(t(.lha), roms: l, programmes: ["p", "q"]).prefix(2).map(\.kickstart), ["aros", "1"]); XCTAssertFalse(ConfigAuto.candidats(t(.lha), roms: [], programmes: ["p"]).contains { $0.kickstart != "aros" })
+        var x = t(.lha); let s = ConfigAuto.signature(l); XCTAssertTrue(ConfigAuto.aFaire(x, s)); x.config = Config(machine: "a1200", kickstart: "aros", etat: .echec, signature: s); XCTAssertFalse(ConfigAuto.aFaire(x, s)); XCTAssertTrue(ConfigAuto.aFaire(x, ConfigAuto.signature([])))
+        x.config?.etat = .verifie; XCTAssertFalse(ConfigAuto.aFaire(x, ConfigAuto.signature([]))); x.config = nil; x.machine = "a500"; XCTAssertFalse(ConfigAuto.aFaire(x, s))
+    }
+    func testJugement() {
+        func g(_ f: (Int, Int) -> UInt32) -> Regard { Regard(largeur: 640, hauteur: 512, f) }
+        let noir = g { _, _ in 0 }, repos = g { x, y in x > 300 && y > 200 ? 0xff8800 : 0x441144 }, invite = g { x, y in y < 20 ? 0x6688bb : 0xaaaaaa }, erreur = g { x, y in y < 120 && (x < 30 || x > 610 || y < 25 || y > 95) ? 0xff0000 : 0 }
+        func jeu(_ k: Int) -> Regard { g { x, y in UInt32((x / 40 + k) % 9) << 20 | UInt32(y / 40 % 7) << 12 } }
+        func juger(_ l: [Regard], son: Bool = false, vivant: Bool = true) -> String { var j = Jugement(repos: repos); j.son = son; l.forEach { j.voir($0) }; let v = j.verdict(vivant: vivant); return v.etat.rawValue + ":" + v.motif }
+        XCTAssertEqual(juger([noir, jeu(0), jeu(1), jeu(2)]), "verifie:"); XCTAssertEqual(juger([repos, repos, repos]), "echec:disque"); XCTAssertEqual(juger([noir, invite, invite]), "echec:invite")
+        XCTAssertEqual(juger([jeu(0), jeu(1), erreur]), "echec:erreur"); XCTAssertEqual(juger([noir, noir], son: true), "incertain:son"); XCTAssertEqual(juger([noir]), "incertain:noir"); XCTAssertEqual(juger([jeu(0)], vivant: false), "echec:plante")
+    }
     func testDossierAbsent() { XCTAssertThrowsError(try Analyseur(racine: base.appendingPathComponent("rien"), dossiers: d, roms: []).analyser()) }
     func testDisques() {
         for (n, t, k) in [("Jeu (1990)(Disk 1 of 2).adf", "Jeu", 1), ("Jeu_Disk2.adf", "Jeu", 2), ("Jeu - Disk B.adf", "Jeu", 2), ("Turrican.adf", "Turrican", 1), ("Lotus_d3.dms", "Lotus", 3), ("Discovery.adf", "Discovery", 1), ("Another World (Disk 2).adf", "Another World", 2)] {
             let r = Reconnaissance.disque(n); XCTAssertEqual(r.titre, t, n); XCTAssertEqual(r.numero, k, n)
         }
+    }
+    /// Lire beaucoup d'archives ne doit laisser aucun fichier ouvert.
+    func testDescripteurs() throws {
+        try ecrire("Jeux/a.zip", zip([("a.adf", adf(1))])); let u = racine.appendingPathComponent("Jeux/a.zip")
+        func ouverts() -> Int { (0..<4096).filter { fcntl($0, F_GETFD) != -1 }.count }
+        _ = try Archives.membres(u); let n = ouverts(); for _ in 0..<60 { _ = try autoreleasepool { try Archives.membres(u) } }; XCTAssertLessThan(ouverts(), n + 6)
     }
     func testArchivesHostiles() throws {
         // Chemin qui remonte et lien qui sort : rien ne doit apparaître hors du dossier d'extraction.
@@ -99,6 +163,9 @@ final class CoeurTests: XCTestCase {
         let l = [r("3.1", ["A1200"], 1), r("1.3", ["A500", "A1000"], 2), r("1.2", ["A500"], 3)], m = Machine.modeles
         XCTAssertEqual(Preparation.kickstart(m[0], l)?.crc, 2); XCTAssertEqual(Preparation.kickstart(m[1], l)?.crc, 1); XCTAssertNil(Preparation.kickstart(m[4], l))
         var x = m[0]; x.kickstart = "aros"; XCTAssertNil(Preparation.kickstart(x, l)); x.kickstart = "3"; XCTAssertEqual(Preparation.kickstart(x, l)?.crc, 3)
+        // Une archive reste sous AROS malgré un Kickstart présent, sauf choix explicite ; une disquette prend le Kickstart.
+        func t(_ n: Nature) -> Titre { Titre(id: "a", nom: "a", genre: .jeu, nature: n, disques: [], octets: 1) }
+        XCTAssertNil(Preparation.kickstart(m[1], l, pour: t(.lha))); XCTAssertEqual(Preparation.kickstart(m[1], l, pour: t(.disquette))?.crc, 1); XCTAssertEqual(Preparation.kickstart(x, l, pour: t(.lha))?.crc, 3)
     }
     /// Échantillon réel, s'il est présent : dev/work/echantillon/*.lha
     func testEchantillonLha() throws {

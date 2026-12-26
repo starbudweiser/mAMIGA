@@ -14,7 +14,9 @@ public enum Archives {
         p.environment = ["LC_ALL": "en_US.UTF-8", "PATH": "/usr/bin:/bin"]
         let sortie = Pipe(), erreurs = Pipe(); p.standardOutput = sortie; p.standardError = erreurs; p.standardInput = FileHandle.nullDevice
         try p.run()
-        let garde = DispatchWorkItem { if p.isRunning { p.terminate() } }
+        // Sans « weak », l'attente garderait le processus et ses tubes ouverts dix minutes : les descripteurs s'épuisent sur une grande collection.
+        let garde = DispatchWorkItem { [weak p] in if let p, p.isRunning { p.terminate() } }
+        defer { garde.cancel(); try? sortie.fileHandleForReading.close(); try? erreurs.fileHandleForReading.close() }
         DispatchQueue.global().asyncAfter(deadline: .now() + delai, execute: garde)
         var msg = Data(); let g = DispatchGroup(); g.enter()
         DispatchQueue.global().async { msg = erreurs.fileHandleForReading.readDataToEndOfFile(); g.leave() }
@@ -22,7 +24,7 @@ public enum Archives {
         while let bloc = try sortie.fileHandleForReading.read(upToCount: 1 << 16), !bloc.isEmpty {
             d.append(bloc); if d.count > limite { p.terminate(); throw ErreurAmiga("err.archive.grosse") }
         }
-        p.waitUntilExit(); g.wait(); garde.cancel()
+        p.waitUntilExit(); g.wait()
         guard p.terminationStatus == 0 else { throw ErreurAmiga("err.archive", Archives.motif(msg)) }
         return d
     }
@@ -70,6 +72,10 @@ public enum Archives {
     /// Contenu d'une archive, sans rien extraire.
     public static func membres(_ u: URL) throws -> [Membre] { try redresse(u, lister) }
     private static func lister(_ u: URL) throws -> [Membre] {
+        if let z = Zip(u) {
+            guard z.entrees.count <= maxMembres, z.entrees.reduce(0, { $0 + $1.octets }) <= maxOctets else { throw ErreurAmiga("err.archive.grosse") }
+            return z.entrees.map { Membre(nom: $0.nom, octets: $0.octets) }
+        }
         let d = try executer("/usr/bin/bsdtar", ["-tvf", u.path] + jeu(u), delai: 120)
         var r: [Membre] = [], total: Int64 = 0
         // Droits, liens, propriétaire, groupe, taille, mois, jour, heure ou année, nom. Les noms latins des LHA ne sont pas en UTF-8.
@@ -98,6 +104,10 @@ public enum Archives {
     private static func extraireUn(_ membre: String, de u: URL, vers: URL) throws {
         guard let m = try lister(u).first(where: { $0.nom == membre }) else { throw ErreurAmiga("err.archive", membre) }
         try placeLibre(m.octets, pour: vers.deletingLastPathComponent())
+        if let z = Zip(u), let e = z.entrees.first(where: { $0.nom == membre }) {
+            let t = vers.deletingLastPathComponent().appendingPathComponent(UUID().uuidString); defer { try? FileManager.default.removeItem(at: t) }
+            try z.extraire(e, vers: t); try? FileManager.default.removeItem(at: vers); try FileManager.default.moveItem(at: t, to: vers); return
+        }
         let tmp = vers.deletingLastPathComponent().appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tmp) }

@@ -11,7 +11,7 @@ struct Racine: View {
             VStack(spacing: 0) {
                 Bandeau()
                 ZStack {
-                    HStack(spacing: 8) { Lateral().frame(width: 232).panneau(); Centre().frame(maxWidth: .infinity, maxHeight: .infinity).panneau(); Detail().frame(width: 300).panneau() }.padding(8)
+                    HStack(spacing: 8) { Lateral().frame(width: 232).panneau(); if a.vue == .astuces { AstucesVue() } else { Centre().frame(maxWidth: .infinity, maxHeight: .infinity).panneau(); Detail().frame(width: 300).panneau() } }.padding(8)
                     if a.accueil && a.partie == nil { Accueil() }
                     if let p = a.partie { VuePartie(p: p) }
                     if let w = a.web, a.partie == nil { VueWeb(w: w).transition(.move(edge: .trailing)).zIndex(5) }
@@ -31,7 +31,10 @@ struct Bandeau: View {
     var body: some View {
         ZStack {
             Color.clear.contentShape(Rectangle()).background(WindowDragArea())
-            Segments(choix: Vue.allCases.map { ($0, L("vue." + $0.rawValue)) }, actif: a.vue) { v in a.web = nil; a.accueil = false; a.reglages.accueilVu = true; a.vue = v }.disabled(a.partie != nil).opacity(a.partie == nil ? 1 : 0.45)
+            if let p = a.partie {
+                // Pendant une partie, le titre joué prend la place des onglets, au centre de la barre.
+                VStack(spacing: 0) { Text(p.nom).lineLimit(1).truncationMode(.middle).police(13, .semibold).foregroundStyle(C.titre); Text(([p.titre == nil ? nil : p.machine.nom, p.session == nil ? L("prepare") : p.pause ? L("en.pause") : L("images.s", p.images)] as [String?]).compactMap { $0 }.joined(separator: " · ")).lineLimit(1).secondaire(11.5).monospacedDigit() }.frame(maxWidth: 460).allowsHitTesting(false).accessibilityElement(children: .combine)
+            } else { Segments(choix: Vue.allCases.map { ($0, L("vue." + $0.rawValue)) }, actif: a.vue) { v in a.web = nil; a.accueil = false; a.reglages.accueilVu = true; a.vue = v } }
             HStack { Text(Socle.branded("mAMIGA")).font(.system(size: 17, weight: .bold)).foregroundStyle(C.titre).padding(.leading, 104).allowsHitTesting(false); Spacer()
                 Button(L("reglages")) { a.feuille = .reglages("general") }.buttonStyle(.simple) }.padding(.trailing, 12)
         }.frame(height: 52).background(C.haut).overlay(alignment: .bottom) { Rectangle().fill(C.filet).frame(height: 1) }
@@ -47,6 +50,7 @@ struct Lateral: View {
                 entete("telecharger"); ForEach([Section.decouvrir, .tout, .kickstart] + [Genre.systeme, .disque, .jeu, .programme, .demo, .musique, .image].map { .genre($0) }, id: \.self) { s in ligne(s, { if case .genre(let g) = s, let n = a.comptes[g], n > 20 { return n }; return nil }()) }
                 entete("sources"); ForEach(Appli.sourcesConnues, id: \.self) { n in let e = a.sources.first { $0.nom == n }
                     Button { a.reglages.masquees.contains(n) ? a.reglages.masquees.removeAll { $0 == n } : a.reglages.masquees.append(n); a.chercher() } label: { HStack(spacing: 9) { Circle().fill(a.reglages.masquees.contains(n) ? C.controleH : e?.etat.isEmpty == false ? C.requisT : C.ok).frame(width: 7, height: 7); Text(n).secondaire(); Spacer(); if a.majEnCours && (e == nil || e!.nombre == 0) && n != "AROS" { ProgressView().controlSize(.mini) } else if let e, e.nombre > 0 { Text(e.nombre.formatted()).police(11, chiffres: true).foregroundStyle(C.second) } }.padding(.horizontal, 10).frame(minHeight: 26).opacity(a.reglages.masquees.contains(n) ? 0.55 : 1) }.buttonStyle(Rangee(choisi: false)).help(e?.etat.isEmpty == false ? e!.etat : L("source.aide")) }
+            case .astuces: entete("ast.filtre"); ForEach([("", "tout", "square.grid.2x2", C.neutre), ("*", "ast.miens", "checkmark.circle", C.pastel(.jeu)), ("C", "ast.code", "key", C.pastel(.programme)), ("L", "ast.niveaux", "number", C.pastel(.demo)), ("H", "ast.conseil", "lightbulb", C.pastel(.systeme)), ("S", "ast.solution", "map", C.pastel(.image))], id: \.0) { x in let on = a.sorteAstuce == x.0; Button { a.sorteAstuce = x.0 } label: { HStack(spacing: 8) { Tuile(symbole: x.2, couleurs: x.3, taille: 22); Text(L(x.1)).lineLimit(1).minimumScaleFactor(0.75).police(13, on ? .semibold : .regular).foregroundStyle(on ? C.titre : C.texte); Spacer(minLength: 0) }.padding(.horizontal, 8).frame(minHeight: 32) }.buttonStyle(Rangee(choisi: on)) }
             case .mach: entete("vue.mach"); ForEach(a.machines) { m in Button { a.machine = m } label: { Text(m.nom).lineLimit(1).police(13, a.machine?.id == m.id ? .semibold : .regular).foregroundStyle(a.machine?.id == m.id ? C.titre : C.texte).frame(maxWidth: .infinity, minHeight: 32, alignment: .leading).padding(.horizontal, 10) }.buttonStyle(Rangee(choisi: a.machine?.id == m.id)) }
             }
         }.padding(.horizontal, 10).padding(.vertical, 12) }.scrollIndicators(.never)
@@ -69,7 +73,7 @@ struct Entete<A: View>: View { let titre: String, detail: String; @ViewBuilder l
 
 struct Centre: View {
     @Environment(Appli.self) private var a
-    var body: some View { switch a.vue { case .biblio: Biblio(); case .cata: if a.section == .decouvrir { Decouvrir() } else if a.section == .kickstart { Kickstarts() } else { Cata() }; case .mach: Machines() } }
+    var body: some View { switch a.vue { case .biblio: Biblio(); case .cata: if a.section == .decouvrir { Decouvrir() } else if a.section == .kickstart { Kickstarts() } else { Cata() }; case .astuces: EmptyView(); case .mach: Machines() } }
 }
 struct Bandereau: View { let fond: Color, encre: Color, titre: String, detail: String; var part: Double?; var action: (String, () -> Void)?
     var body: some View { HStack(spacing: 14) { VStack(alignment: .leading, spacing: 1) { Text(titre).police(13, .semibold); Text(detail).police(12).fixedSize(horizontal: false, vertical: true); if let part { Barre(part: part).padding(.top, 6) } }; if let action { Spacer(minLength: 0); Button(action.0, action: action.1).buttonStyle(Bouton(fond: C.surface)) } }.foregroundStyle(encre).padding(.horizontal, 14).padding(.vertical, 11).frame(maxWidth: .infinity, alignment: .leading).background(RoundedRectangle(cornerRadius: M.ligne, style: .continuous).fill(fond)).padding(.horizontal, 16).padding(.bottom, 12) } }
@@ -78,20 +82,42 @@ struct Biblio: View {
     var body: some View {
         @Bindable var a = a; let l = a.titresVisibles
         VStack(spacing: 0) {
-            Entete(titre: L("vue.biblio"), detail: a.titres.isEmpty ? "" : L(a.disqueAbsent ? "n.titres" : "n.prets", a.titres.count.formatted())) { Button(L("ajouter")) { a.feuille = .ajouter }.buttonStyle(.simple) }
-            Champ(invite: L("chercher.mac"), texte: $a.texte).padding(.horizontal, 16).padding(.bottom, 12)
+            Entete(titre: L("vue.biblio"), detail: a.titres.isEmpty ? "" : L("n.titres", a.titres.count.formatted())) { Button(L("ajouter")) { a.feuille = .ajouter }.buttonStyle(.simple) }
+            HStack(spacing: 8) {
+                Champ(invite: L("chercher.mac"), texte: $a.texte)
+                if !a.types.isEmpty { ChoixType() }
+                Choix(actif: a.reglages.tri, valeurs: Tri.allCases.map { ($0, L("tri." + $0.rawValue)) }, largeur: 124) { a.reglages.tri = $0 }.help(L("tri"))
+                HStack(spacing: 2) { ForEach(Affichage.allCases, id: \.self) { v in let on = a.reglages.affichage == v; Button { a.reglages.affichage = v } label: { Image(systemName: v.symbole).font(.system(size: 12.5, weight: .medium)).foregroundStyle(on ? C.titre : C.second).frame(width: 32, height: 26).background { if on { Capsule().fill(C.choisi) } }.contentShape(Capsule()) }.buttonStyle(.plain).help(L("aff." + v.rawValue)).accessibilityLabel(L("aff." + v.rawValue)).accessibilityAddTraits(on ? .isSelected : []) } }.padding(3).background(Capsule().fill(C.creux))
+            }.padding(.horizontal, 16).padding(.bottom, 12)
             if a.disqueAbsent { Bandereau(fond: C.requisF, encre: C.requisT, titre: a.dossierPerdu ? L("dossier.perdu", a.reglages.dossier.lastPathComponent) : L("disque.absent", a.reglages.dossier.volume), detail: L(a.dossierPerdu ? "dossier.perdu.d" : "disque.absent.d"), action: (L("reessayer"), a.reessayerDisque)) }
             else if let x = a.analyse { Bandereau(fond: C.attente, encre: C.titre, titre: L("analyse"), detail: L("analyse.d", x.fait.formatted(), x.total.formatted()), part: Double(x.fait) / Double(max(1, x.total))) }
+            else if let x = a.config.etat { Bandereau(fond: C.attente, encre: C.titre, titre: L("config.cours"), detail: a.config.noms.isEmpty ? L("config.pause") : L("config.cours.d", (x.fait + 1).formatted(), x.total.formatted(), a.config.noms.joined(separator: ", ")), part: Double(x.fait) / Double(max(1, x.total)), action: (L("arreter"), { a.config.arreter() })) }
+            else if a.config.nouveau, let r = a.config.rapport { Bandereau(fond: C.libreF, encre: C.libreT, titre: L("config.finie"), detail: L("config.finie.d", r.prets.count, r.incertains.count + r.echecs.count), action: (L("rapport.voir"), { a.feuille = .rapport })) }
             if l.isEmpty && a.disqueAbsent { Spacer() } else if l.isEmpty { Vide(titre: L(a.titres.isEmpty ? "biblio.vide" : "rien"), detail: L(a.titres.isEmpty ? "biblio.vide.d" : "rien.d"), action: a.titres.isEmpty ? (L("decouvrir"), { a.vue = .cata }) : nil) }
-            else { ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 10, alignment: .top)], spacing: 10) { ForEach(Array(l.enumerated()), id: \.element.id) { i, t in CarteTitre(t: t).cascade(i, "\(a.section)") } }.padding(.horizontal, 16).padding(.bottom, 16).opacity(a.disqueAbsent ? 0.55 : 1) } }
+            else if a.reglages.affichage == .liste { ScrollView { LazyVStack(spacing: 0) { ForEach(l) { LigneTitre(t: $0) } }.padding(.horizontal, 8).padding(.bottom, 12).opacity(a.disqueAbsent ? 0.55 : 1) } }
+            else { let petit = a.reglages.affichage == .petites; ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: petit ? 98 : 145), spacing: petit ? 6 : 10, alignment: .top)], spacing: petit ? 6 : 10) { ForEach(Array(l.enumerated()), id: \.element.id) { i, t in CarteTitre(t: t, petit: petit).cascade(i, "\(a.section)") } }.padding(.horizontal, 16).padding(.bottom, 16).opacity(a.disqueAbsent ? 0.55 : 1) } }
         }
     }
 }
-struct CarteTitre: View { @Environment(Appli.self) private var a; let t: Titre
+struct CarteTitre: View { @Environment(Appli.self) private var a; let t: Titre; var petit = false
     var body: some View {
-        Button { a.selectionner(t) } label: { VStack(alignment: .leading, spacing: 0) { Vignette(cle: t.id, genre: t.genre, titre: t); Text(t.nom).lineLimit(1).truncationMode(.tail).police(13, .semibold).foregroundStyle(C.titre).padding(.top, 7).padding(.horizontal, 3); Text(L("un." + t.genre.rawValue) + " · " + (t.lance.map(quand) ?? L("nouveau"))).lineLimit(1).secondaire(11.5).padding(.horizontal, 3) }.padding(.init(top: 7, leading: 7, bottom: 9, trailing: 7)) }
+        Button { a.selectionner(t) } label: { VStack(alignment: .leading, spacing: 0) { Vignette(cle: t.id, genre: t.genre, titre: t); Text(t.nom).lineLimit(1).truncationMode(.tail).police(petit ? 11.5 : 13, .semibold).foregroundStyle(C.titre).padding(.top, petit ? 5 : 7).padding(.horizontal, 3); if !petit { Text([t.nomType.isEmpty ? L("un." + t.genre.rawValue) : t.nomType, t.annee.map(String.init) ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1).secondaire(11.5).padding(.horizontal, 3) } }.padding(petit ? .init(top: 5, leading: 5, bottom: 6, trailing: 5) : .init(top: 7, leading: 7, bottom: 9, trailing: 7)) }
             .buttonStyle(Rangee(choisi: a.titre?.id == t.id)).simultaneousGesture(TapGesture(count: 2).onEnded { a.lancer(t) }).help(t.nom)
-            .contextMenu { Button(L("lancer")) { a.lancer(t) }; Button(L(t.favori ? "favori.non" : "favori.oui")) { a.favori(t) }; Button(L("finder")) { a.montrer(t) }; Divider(); Button(L("retirer"), role: .destructive) { a.retirer(t) } }
+            .menuTitre(t, a)
+    } }
+extension Titre {
+    var nomType: String { type.flatMap { $0.isEmpty ? nil : L("type." + $0) } ?? "" }
+    /// Description en clair : celle du catalogue, sinon une phrase bâtie sur le type, l'éditeur et l'année.
+    var description_: String {
+        if !resume.isEmpty { return resume.hasSuffix(".desc") ? L(resume) : resume }; guard genre == .jeu || genre == .demo else { return "" }
+        let k = nomType.isEmpty ? L("un." + genre.rawValue) : genre == .jeu ? L("desc.jeu", nomType.lowercased()) : nomType
+        return auteur.isEmpty && annee == nil ? "" : L("desc." + genre.rawValue + (auteur.isEmpty ? ".annee" : annee == nil ? ".auteur" : ".complet"), k, auteur, annee.map(String.init) ?? "")
+    }
+}
+extension String { var nonVideOuNil: String? { isEmpty ? nil : self } }
+extension View {
+    @MainActor func menuTitre(_ t: Titre, _ a: Appli) -> some View {
+            contextMenu { Button(L("lancer")) { a.lancer(t) }; Button(L(t.favori ? "favori.non" : "favori.oui")) { a.favori(t) }; Button(L("finder")) { a.montrer(t) }; Button(L("config.refaire")) { a.config.refaire(a, [t]) }.disabled(t.machine != nil || !ConfigAuto.concerne(t) || a.config.actif); Divider(); Button(L("retirer"), role: .destructive) { a.retirer(t) } }
     } }
 func quand(_ d: Date) -> String { let c = Calendar.current, loc = Locale(identifier: Langue.code); if c.isDateInToday(d) { return L("aujourdhui") }; if c.isDateInYesterday(d) { return L("hier") }; if d > Date().addingTimeInterval(-6 * 86_400) { return d.formatted(.dateTime.weekday(.wide).locale(loc)).capitalized(with: loc) }; return d.formatted(.dateTime.day().month(.abbreviated).locale(loc)) }
 extension URL { var volume: String { path.hasPrefix("/Volumes/") ? pathComponents.dropFirst(2).first ?? lastPathComponent : lastPathComponent } }
@@ -99,32 +125,48 @@ struct Vide: View { let titre: String, detail: String; var action: (String, () -
     var body: some View { VStack(spacing: 6) { Text(titre).police(15, .semibold).foregroundStyle(C.titre); Text(detail).secondaire(13).multilineTextAlignment(.center); if let action { Button(action.0, action: action.1).buttonStyle(.principal).padding(.top, 10) } }.frame(maxWidth: 380, maxHeight: .infinity).padding(20) } }
 
 struct Cata: View {
-    @Environment(Appli.self) private var a
+    @Environment(Appli.self) private var a; @State private var largeur: CGFloat = 800
     var body: some View {
         @Bindable var a = a
         VStack(spacing: 0) {
             Entete(titre: a.rubriques.isEmpty ? L("vue.cata") : a.nomRubrique, detail: L("cata.d")) { Button(L(a.majEnCours ? "actualise" : "actualiser")) { Task { await a.actualiser(force: true) } }.buttonStyle(.simple).disabled(a.majEnCours); Button(L("naviguer")) { a.ouvrirWeb(Navigateur.sites[0].1) }.buttonStyle(.simple) }
-            HStack(spacing: 8) { Champ(invite: L("chercher.titre"), texte: $a.texte); Segments(choix: [(nil, L("tout")), (Droit.libre, L("droit.libre")), (.original, L("droit.requis"))], actif: a.droit, minimum: 96) { a.droit = $0 }.fixedSize() }.padding(.horizontal, 16).padding(.bottom, 12)
+            let etroit = largeur < 640, filtres = HStack(spacing: 8) { if !a.types.isEmpty { ChoixType() }; Segments(choix: [(nil, L("tout")), (Droit.libre, L("droit.libre")), (.original, L("droit.requis"))], actif: a.droit, minimum: a.types.isEmpty ? 96 : 56) { a.droit = $0 }.fixedSize() }
+            VStack(spacing: 8) { HStack(spacing: 8) { Champ(invite: L("chercher.titre"), texte: $a.texte); if !etroit { filtres } }; if etroit { HStack { filtres; Spacer(minLength: 0) } } }.padding(.horizontal, 16).padding(.bottom, 12)
             if a.fiches.isEmpty { if a.majEnCours && a.texte.isEmpty { VStack { Attente(titre: L("cata.charge"), detail: L("cata.charge.d"), part: -1).padding(.horizontal, 16); Spacer() } } else { Vide(titre: L("rien"), detail: L("rien.d")) } }
-            else { ScrollViewReader { p in ScrollView { LazyVStack(spacing: 0) { ForEach(a.fiches) { f in LigneFiche(f: f).onAppear { if f.id == a.fiches.last?.id { a.suite() } } } }.padding(.horizontal, 8).padding(.bottom, 12) }.onChange(of: a.fiches.first?.id) { _, n in if let n { p.scrollTo(n, anchor: .top) } } } }
-        }
+            else { ScrollViewReader { p in ScrollView { LazyVStack(spacing: 0) { ForEach(a.fiches) { f in LigneFiche(f: f, etroit: etroit).onAppear { if f.id == a.fiches.last?.id { a.suite() } } } }.padding(.horizontal, 8).padding(.bottom, 12) }.onChange(of: a.fiches.first?.id) { _, n in if let n { p.scrollTo(n, anchor: .top) } } } }
+        }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { largeur = $0 }
     }
 }
 extension Fiche {
     var origine: String { source == "mAMIGA" && !rubrique.isEmpty ? rubrique : source }
-    var nomAffiche: String { titre.hasPrefix("disk.") ? L(titre) : titre }
+    var nomAffiche: String { titre.hasPrefix("disk.") ? L(titre) : source == "Aminet" ? Noms.propre(titre) : titre }
     var resumeAffiche: String { if resume.hasSuffix(".desc") { return L(resume) }; return resume }
     @MainActor func bouton(_ a: Appli) -> String { if id == "mamiga:disque" || a.presentes[id] != nil { return L(genre == .musique ? "ecouter" : genre == .image ? "voir" : "lancer") }; switch droit { case .page: return L("voir.page"); case .original: return L("importer"); case .libre: return url.isEmpty && id != "mamiga:disque" ? L("voir.page") : L("installer") } }
 }
+/// Une ligne de la bibliothèque : nom, type, éditeur, année, état.
+struct LigneTitre: View { @Environment(Appli.self) private var a; let t: Titre
+    var body: some View {
+        Button { a.selectionner(t) } label: { HStack(spacing: 10) {
+            Tuile(symbole: t.genre.symbole, couleurs: C.pastel(t.genre), taille: 24)
+            Text(t.nom).lineLimit(1).police(13, .semibold).foregroundStyle(C.titre).frame(maxWidth: .infinity, alignment: .leading)
+            Text(t.nomType.isEmpty ? L("un." + t.genre.rawValue) : t.nomType).lineLimit(1).secondaire().frame(width: 104, alignment: .leading)
+            Text(t.auteur).lineLimit(1).secondaire().frame(width: 104, alignment: .leading)
+            Text(t.annee.map(String.init) ?? "").secondaire().monospacedDigit().frame(width: 38, alignment: .trailing)
+            Circle().fill(t.config.map { $0.etat == .verifie ? C.ok : $0.etat == .incertain ? C.second : C.requisT } ?? .clear).frame(width: 8, height: 8).help(t.config.map { L("cfg." + $0.etat.rawValue) } ?? "").accessibilityLabel(t.config.map { L("cfg." + $0.etat.rawValue) } ?? "")
+        }.padding(.horizontal, 8).frame(minHeight: 36) }.buttonStyle(Rangee(choisi: a.titre?.id == t.id)).simultaneousGesture(TapGesture(count: 2).onEnded { a.lancer(t) }).help(t.nom).menuTitre(t, a)
+    } }
+/// Menu des types de la section : plates-formes, tir, dessin, musique…
+struct ChoixType: View { @Environment(Appli.self) private var a
+    var body: some View { Choix(actif: a.type, valeurs: [("", L("type.tous"))] + a.types.map { ($0.0, L("type." + $0.0) + " (" + $0.1.formatted() + ")") }, largeur: 136) { a.type = $0 } } }
 struct LigneFiche: View {
-    @Environment(Appli.self) private var a; let f: Fiche
+    @Environment(Appli.self) private var a; let f: Fiche; var etroit = false
     var body: some View {
         let on = a.fiche?.id == f.id
         Button { a.choisir(f) } label: { HStack(spacing: 10) {
             Tuile(symbole: f.genre.symbole, couleurs: C.pastel(f.genre))
             VStack(alignment: .leading, spacing: 1) { Text(f.nomAffiche).lineLimit(1).police(13, .semibold).foregroundStyle(C.titre); Text([f.auteur, f.resumeAffiche].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(1).secondaire() }.frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) { Text(f.origine).lineLimit(1).minimumScaleFactor(0.7); if f.octets > 0 { Text(Taille.texte(f.octets)).monospacedDigit() } else if f.annee > 0 { Text(String(f.annee)).monospacedDigit() } }.secondaire().frame(width: 74, alignment: .leading)
-            Pilule(f.url.isEmpty && f.droit == .libre && f.id != "mamiga:disque" ? .page : f.droit).frame(width: 146, alignment: .leading)
+            if !etroit { Pilule(f.url.isEmpty && f.droit == .libre && f.id != "mamiga:disque" ? .page : f.droit).frame(width: 146, alignment: .leading) }
             Color.clear.frame(width: 96, height: 28)
         }.padding(.horizontal, 8).frame(minHeight: 48) }.buttonStyle(Rangee(choisi: on)).overlay(alignment: .trailing) {
             if let t = a.travaux[f.id] { Barre(part: t.part).frame(width: 96).padding(.trailing, 8) } else { Button(f.bouton(a)) { a.action(f) }.buttonStyle(Bouton(largeur: 96, hauteur: 28, fond: on ? C.surface : nil)).padding(.trailing, 8) }
@@ -154,7 +196,7 @@ struct Kickstarts: View {
             Entete(titre: "Kickstart", detail: L("kick.d")) { Button(L("kick.ajouter")) { a.feuille = .ajouter }.buttonStyle(.simple) }
             ScrollView { VStack(spacing: 0) {
                 ligne("AROS", L("kick.aros"), Pilule(L("installe"), C.libreF, C.libreT), nil, nil) {}
-                ForEach(a.roms.filter { !$0.type.hasPrefix("AROS") }) { r in ligne(r.type == "INCONNUE" ? L("rom.inconnue") : r.nom, r.chemin, r.type == "INCONNUE" ? Pilule(L("rom.verifier"), C.requisF, C.requisT) : Pilule(L("reconnue"), C.libreF, C.libreT), nil, nil) {} }
+                ForEach(a.roms.filter { !$0.type.hasPrefix("AROS") }) { r in ligne(r.type == "INCONNUE" ? L("rom.inconnue") : r.nom, Chemin.clair(r.chemin), r.type == "INCONNUE" ? Pilule(L("rom.verifier"), C.requisF, C.requisT) : Pilule(L("reconnue"), C.libreF, C.libreT), nil, nil) {} }
                 ligne("Kickstart 1.1, 1.2, 1.3", L("kick.value"), Pilule("19,95 $", C.pageF, C.pageT), nil, L("acheter")) { a.ouvrirWeb("https://www.amigaforever.com/value/") }
                 ligne("Kickstart 1.0 – 3.1", L("kick.plus"), Pilule("39,95 $", C.pageF, C.pageT), nil, L("acheter")) { a.ouvrirWeb("https://www.amigaforever.com/plus/") }
                 ligne("Kickstart 3.2", L("kick.32"), Pilule(L("prix.site"), C.pageF, C.pageT), nil, L("acheter")) { a.ouvrirWeb("https://www.hyperion-entertainment.com/index.php/where-to-buy/direct-downloads") }
@@ -185,6 +227,7 @@ struct Detail: View {
         switch a.vue {
         case .biblio: if let t = a.titre { DetailTitre(t: t) } else { Vide(titre: L("choix.vide"), detail: L("choix.vide.d")) }
         case .cata: if let f = a.fiche { DetailFiche(f: f) } else { Vide(titre: L("choix.vide"), detail: L("choix.vide.d")) }
+        case .astuces: EmptyView()
         case .mach: if let m = a.machine { Fichier { Vignette(cle: "machine:" + m.id, genre: .systeme, titre: Titre(id: "machine:" + m.id, nom: m.nom, genre: .systeme, nature: .rom, disques: [], octets: 0)); titres(m.nom, m.detail); Text(m.usage).fixedSize(horizontal: false, vertical: true).police().padding(.top, 10); infos([("Kickstart", Preparation.kickstart(m, a.roms)?.nom ?? "AROS"), (L("vitesse"), L(m.exacte ? "vitesse.origine" : "vitesse.max"))]); GrilleParties(l: a.partiesMachine, genre: .systeme) { a.lancerMachine(m, etat: $0) } } pied: { Button { a.lancerMachine(m) } label: { Label(L("demarrer"), systemImage: "play.fill") }.buttonStyle(.large); Button(L("modifier")) { a.feuille = .machine(m) }.buttonStyle(Bouton(genre: .simple, minimum: 270)).frame(maxWidth: .infinity) } }
         }
     }
@@ -202,12 +245,14 @@ struct DetailTitre: View {
         Fichier {
             Vignette(cle: t.id, genre: t.genre, titre: t)
             HStack(alignment: .top) { VStack(alignment: .leading, spacing: 0) { titres(t.nom, [L("un." + t.genre.rawValue), t.auteur].filter { !$0.isEmpty }.joined(separator: " · ")) }; Spacer(minLength: 4); Button { a.favori(t) } label: { Image(systemName: t.favori ? "star.fill" : "star").font(.system(size: 15)).foregroundStyle(t.favori ? C.requisT : C.second).frame(width: 30, height: 30).contentShape(Rectangle()) }.buttonStyle(Rangee(choisi: false)).padding(.top, 8).accessibilityLabel(L(t.favori ? "favori.non" : "favori.oui")).help(L(t.favori ? "favori.non" : "favori.oui")) }
-            if !t.resume.isEmpty { Text(t.resume.hasSuffix(".desc") ? L(t.resume) : t.resume).police().fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
-            infos([(L("source"), t.source), (L("taille"), Taille.texte(t.octets)), (L("disquettes"), t.nature == .disquette && t.disques.count > 1 ? "\(t.disques.count)" : ""), (L("derniere"), t.lance.map(quand) ?? ""), (L("temps"), t.secondes > 59 ? duree(t.secondes) : ""), (L("fichier"), t.id.components(separatedBy: "!").first!)])
+            if !t.description_.isEmpty { Text(t.description_).police().fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
+            infos([(L("type"), t.nomType), (L("annee"), t.annee.map(String.init) ?? ""), (L("source"), t.source), (L("taille"), Taille.texte(t.octets)), (L("disquettes"), t.nature == .disquette && t.disques.count > 1 ? "\(t.disques.count)" : ""), (L("copies"), t.copies.map { "\($0.count + 1)" } ?? ""), (L("derniere"), t.lance.map(quand) ?? ""), (L("temps"), t.secondes > 59 ? duree(t.secondes) : ""), (L("fichier"), Chemin.fichier(t.id))])
             if ![.musique, .image].contains(t.genre) {
                 HStack { Text(L("machine")).secondaire(); Spacer(); Choix(actif: t.machine ?? "", valeurs: [("", L("auto") + " (" + a.machine(pour: { var x = t; x.machine = nil; return x }()).nom + ")")] + a.machines.map { ($0.id, $0.nom) }, largeur: 176) { a.poserMachine(t, $0.isEmpty ? nil : $0) } }.padding(.top, 12)
+                if t.machine == nil, let c = t.config { HStack(alignment: .top) { Text(L("config")).secondaire(); Spacer(); VStack(alignment: .trailing, spacing: 3) { Pilule(L("cfg." + c.etat.rawValue), c.etat == .verifie ? C.libreF : c.etat == .incertain ? C.pageF : C.requisF, c.etat == .verifie ? C.libreT : c.etat == .incertain ? C.pageT : C.requisT); Text(c.motif.isEmpty ? a.reglage(t) : L("cfg." + c.motif)).secondaire(11.5).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true) }.frame(maxWidth: 176, alignment: .trailing) }.padding(.top, 10) }
                 if t.nature.archive { Button(L("programme.choisir")) { a.feuille = .programme(t) }.buttonStyle(Bouton(minimum: 272)).padding(.top, 8) }
             }
+            if t.genre == .jeu, let x = a.astuces.pour(t.nom) { Button { a.sorteAstuce = ""; a.texteAstuce = ""; a.astuce = x; a.vue = .astuces } label: { Label(L("ast.voir"), systemImage: "lightbulb") }.buttonStyle(Bouton(minimum: 272)).padding(.top, 8) }
             GrilleParties(l: a.parties, genre: t.genre) { a.lancer(t, etat: $0) }
         } pied: { Button { a.lancer(t) } label: { Label(L(t.genre == .musique ? "ecouter" : t.genre == .image ? "voir" : "lancer"), systemImage: t.genre == .image ? "eye.fill" : "play.fill") }.buttonStyle(.large).disabled(a.disqueAbsent) }
     }
@@ -241,25 +286,26 @@ struct Accueil: View {
     var body: some View {
         VStack(spacing: 10) {
             Text(Socle.branded(L("bienvenue"))).police(24, .bold).foregroundStyle(C.titre); Text(L("bienvenue.d")).secondaire(13).multilineTextAlignment(.center).frame(maxWidth: 460).padding(.bottom, 14)
-            HStack(alignment: .top, spacing: 12) { carte(.jeu, "acc.jeu") { a.vue = .cata; a.section = .decouvrir; a.installerPack() }; carte(.systeme, "acc.aros") { a.lancerMachine(a.machines.first { $0.id == "a4000" } ?? Machine.modeles[3]) }; carte(.programme, "acc.fichiers") { a.feuille = .ajouter } }.fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 12) { carte(.jeu, "acc.jeu") { a.vue = .cata; a.section = .decouvrir; a.installerPack() }; carte(.systeme, "acc.aros") { a.lancerBureau() }; carte(.programme, "acc.fichiers") { a.feuille = .ajouter } }.fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) { VStack(alignment: .leading, spacing: 1) { Text(L("dossier")).police(); Text(a.reglages.dossier.path == Reglages.propose.path ? L("dossier.propose") : a.reglages.dossier.path).secondaire().lineLimit(2) }; Spacer(); Button(L("choisir")) { a.choisirDossier() }.buttonStyle(.simple) }.padding(.horizontal, 14).padding(.vertical, 10).frame(width: 714).panneau().padding(.top, 6)
         }.frame(maxWidth: .infinity, maxHeight: .infinity).background(C.fond)
     }
     private func carte(_ g: Genre, _ c: String, _ f: @escaping () -> Void) -> some View { Button { a.accueil = false; a.reglages.accueilVu = true; f() } label: { VStack(alignment: .leading, spacing: 2) { RoundedRectangle(cornerRadius: M.vignette).fill(C.nuit).aspectRatio(4 / 3, contentMode: .fit).overlay(Tuile(symbole: g.symbole, couleurs: C.pastel(g), taille: 64)).padding(.bottom, 8); Text(L(c)).police(13, .semibold).foregroundStyle(C.titre); Text(L(c + ".d")).secondaire().fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading) }.padding(14).frame(width: 230).frame(maxHeight: .infinity, alignment: .top) }.buttonStyle(Rangee(choisi: false, rayon: M.panneau)).panneau() }
 }
 struct VuePartie: View {
+    static let largeurAide: CGFloat = 380
     @Bindable var p: Partie; @Environment(Appli.self) private var a; @State private var visible = true; @State private var cache: Task<Void, Never>?
     var body: some View {
         ZStack(alignment: .bottom) {
             C.nuit
-            if let s = p.session { Ecran(session: s, entrees: a.entrees, rendu: a.reglages.rendu, carres: a.reglages.carres).padding(.top, 30).padding(.bottom, 74) } else { Attente(titre: L("prepare"), detail: p.nom, part: -1).frame(width: 320).frame(maxHeight: .infinity) }
-            VStack { HStack { Spacer(); Text((p.titre == nil ? "" : p.nom + " · ") + p.machine.nom + (p.session != nil && !p.pause ? " · " + L("images.s", p.images) : "")).police(12, chiffres: true).foregroundStyle(Color(red: 0.64, green: 0.61, blue: 0.56)) }.padding(.horizontal, 16).padding(.top, 8); Spacer() }
+            if let s = p.session { Ecran(session: s, entrees: a.entrees, rendu: a.reglages.rendu, carres: a.reglages.carres).padding(.top, 10).padding(.bottom, 74).padding(.trailing, p.aide ? Self.largeurAide : 0) } else { Attente(titre: L("prepare"), detail: p.nom, part: -1).frame(width: 320).frame(maxHeight: .infinity) }
             if !p.avis.isEmpty { Text(p.avis).police(12.5).foregroundStyle(C.titre).multilineTextAlignment(.center).padding(.horizontal, 14).padding(.vertical, 7).background(Capsule().fill(C.flottant)).padding(.bottom, 82) }
             HStack(spacing: 4) {
-                b(L(p.pause ? "reprendre" : "pause"), p.pause) { p.basculerPause() }; if p.etats { b(L("sauvegarder"), false) { p.sauvegarder() }; b(L("rembobiner"), false) { p.rembobiner() } }; b(L("reglages"), p.options) { p.options.toggle() }; b(L("quitter"), false) { p.quitter() }
-            }.padding(6).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(C.flottant).shadow(color: .black.opacity(0.35), radius: 16, y: 8)).overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(C.filet)).padding(.bottom, 14).disabled(p.session == nil)
-            if p.options { VStack { HStack { Spacer(); OptionsPartie(p: p) }; Spacer() }.padding(.top, 34).padding(.trailing, 16) }
-        }
+                b(L(p.pause ? "reprendre" : "pause"), p.pause) { p.basculerPause() }; if p.etats { b(L("sauvegarder"), false) { p.sauvegarder() }; b(L("rembobiner"), false) { p.rembobiner() } }; b(L("aide"), p.aide) { p.aide.toggle() }.help(L("aide.d")); b(L("reglages"), p.options) { p.options.toggle() }; b(L("quitter"), false) { p.quitter() }
+            }.padding(6).background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(C.flottant).shadow(color: .black.opacity(0.35), radius: 16, y: 8)).overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(C.filet)).padding(.bottom, 14).padding(.trailing, p.aide ? Self.largeurAide : 0).disabled(p.session == nil)
+            if p.aide { HStack(spacing: 0) { Spacer(); PanneauAide(p: p).frame(width: Self.largeurAide).overlay(alignment: .leading) { Rectangle().fill(C.filet).frame(width: 1) } }.transition(.move(edge: .trailing)) }
+            if p.options { VStack { HStack { Spacer(); OptionsPartie(p: p) }; Spacer() }.padding(.top, 14).padding(.trailing, 16) }
+        }.animation(.spring(duration: 0.3, bounce: 0), value: p.aide)
     }
     private func b(_ t: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(t, action: f).buttonStyle(Bouton(genre: .leger, minimum: 96)).background(RoundedRectangle(cornerRadius: M.bouton).fill(on ? C.choisi : .clear)).focusable(false) }
 }
@@ -290,7 +336,7 @@ struct VueWeb: View {
             ZStack(alignment: .top) { PageWeb(vue: w.vue).background(.white); if w.charge { GeometryReader { g in Rectangle().fill(C.accent).frame(width: g.size.width * w.avance, height: 2.5) } }; if let e = w.erreur { ZStack { C.surface; Vide(titre: L("web.erreur"), detail: e, action: (L("reessayer"), { w.aller(w.adresse) })) } } }.clipShape(RoundedRectangle(cornerRadius: M.ligne, style: .continuous)).padding(.horizontal, 12).padding(.bottom, 12)
             if let p = w.prise { Group {
                 if let e = p.echec { HStack { Echec(titre: p.nom, detail: e); Button(L("fermer")) { w.prise = nil }.buttonStyle(.simple) } }
-                else if p.finie { HStack(spacing: 12) { Coche(); VStack(alignment: .leading, spacing: 1) { Text(L("web.pret", p.titre?.nom ?? p.nom)).lineLimit(1).police(13, .semibold); Text(L("web.range", p.titre?.id.components(separatedBy: "!").first ?? L("dossier"))).lineLimit(1).police(12) }; Spacer(); if let t = p.titre { Button(L("lancer")) { a.web = nil; a.vue = .biblio; a.selectionner(t); a.lancer(t) }.buttonStyle(.principal) } else { Button(L("termine")) { w.prise = nil }.buttonStyle(.principal) } }.foregroundStyle(C.libreT).padding(.horizontal, 14).padding(.vertical, 12).background(RoundedRectangle(cornerRadius: M.ligne).fill(C.libreF)) }
+                else if p.finie { HStack(spacing: 12) { Coche(); VStack(alignment: .leading, spacing: 1) { Text(L("web.pret", p.titre?.nom ?? p.nom)).lineLimit(1).police(13, .semibold); Text(L("web.range", p.titre.map { Chemin.fichier($0.id) } ?? L("dossier"))).lineLimit(1).police(12) }; Spacer(); if let t = p.titre { Button(L("lancer")) { a.web = nil; a.vue = .biblio; a.selectionner(t); a.lancer(t) }.buttonStyle(.principal) } else { Button(L("termine")) { w.prise = nil }.buttonStyle(.principal) } }.foregroundStyle(C.libreT).padding(.horizontal, 14).padding(.vertical, 12).background(RoundedRectangle(cornerRadius: M.ligne).fill(C.libreF)) }
                 else { Attente(titre: p.nom, detail: L(p.etape), part: p.part) { w.annuler() } }
             }.padding(.horizontal, 12).padding(.bottom, 12) }
         }.background(C.haut)

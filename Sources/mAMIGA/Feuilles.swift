@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 struct FeuilleVue: View {
     @Environment(Appli.self) private var a; let f: Feuille
     var body: some View {
-        VStack { Group { switch f { case .reglages(let o): ReglagesVue(onglet: o); case .ajouter: AjouterVue(); case .original(let x): OriginalVue(f: x); case .machine(let m): MachineVue(m: m); case .programme(let t): ProgrammeVue(t: t); case .media(let t): MediaVue(t: t) } }
+        VStack { Group { switch f { case .reglages(let o): ReglagesVue(onglet: o); case .ajouter: AjouterVue(); case .original(let x): OriginalVue(f: x); case .machine(let m): MachineVue(m: m); case .programme(let t): ProgrammeVue(t: t); case .media(let t): MediaVue(t: t); case .rapport: RapportVue() } }
             .padding(20).frame(width: 640).background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(C.flottant).shadow(color: .black.opacity(0.22), radius: 16, y: 8)).overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(C.filet)).padding(.top, 24); Spacer(minLength: 0) }.onExitCommand { a.feuille = nil }
     }
 }
@@ -37,10 +37,11 @@ struct ReglagesVue: View {
                 inter("rafale", r.rafale) { r.rafale = $0; a.entrees.rafale = $0 }; Ligne(t: L("touches"), d: L("touches.d"), dernier: true) { EmptyView() }
             case "dossier":
                 Ligne(t: L("dossier"), d: r.dossier.path) { Button(L("choisir")) { a.choisirDossier() }.buttonStyle(Bouton(largeur: 150, fond: C.controleH)) }
-                inter("surveiller", r.surveiller, d: L("surveiller.d")) { a.basculerSurveillance($0) }; inter("archives", r.archives, d: L("archives.d")) { r.archives = $0; a.analyser() }; inter("ranger", r.parType, d: L("ranger.d")) { r.parType = $0 }
+                inter("surveiller", r.surveiller, d: L("surveiller.d")) { a.basculerSurveillance($0) }; inter("auto.config", r.autoConfig, d: L("auto.config.d")) { r.autoConfig = $0; if $0 { a.analyser() } else { a.config.arreter() } }; inter("archives", r.archives, d: L("archives.d")) { r.archives = $0; a.analyser() }; inter("ranger", r.parType, d: L("ranger.d")) { r.parType = $0 }
                 Ligne(t: "Kickstart", d: L("kick.reconnu")) { let n = a.roms.filter { $0.type.hasPrefix("KICK") }.count; Text(n == 0 ? L("aros.fourni") : L("n.roms", n)).police(12, .semibold).foregroundStyle(C.ok) }
-                Ligne(t: L("analyse.titre"), d: a.ecartes.isEmpty ? L("n.titres", a.titres.count) : L("n.ecartes", a.titres.count, a.ecartes.count), dernier: a.ecartes.isEmpty) { Button(L(a.analyse == nil ? "relancer" : "analyse.cours")) { a.analyser() }.buttonStyle(Bouton(largeur: 150, fond: C.controleH)).disabled(a.analyse != nil) }
-                ForEach(Array(a.ecartes.prefix(20).enumerated()), id: \.offset) { i, e in Ligne(t: e.chemin, d: L("motif." + e.motif), dernier: i == min(20, a.ecartes.count) - 1) { EmptyView() } }
+                Ligne(t: L("analyse.titre"), d: a.ecartes.isEmpty ? L("n.titres", a.titres.count) : L("n.ecartes", a.titres.count, a.ecartes.count), dernier: a.ecartes.isEmpty) { Button(L(a.analyse == nil ? "relancer" : "analyse.cours")) { a.analyser(demande: true) }.buttonStyle(Bouton(largeur: 150, fond: C.controleH)).disabled(a.analyse != nil || a.config.actif) }
+                if a.config.rapport != nil { Ligne(t: L("rapport"), d: L("rapport.d")) { Button(L("voir")) { a.feuille = .rapport }.buttonStyle(Bouton(largeur: 150, fond: C.controleH)) } }
+                ForEach(Array(a.ecartes.prefix(20).enumerated()), id: \.offset) { i, e in Ligne(t: Chemin.clair(e.chemin), d: L("motif." + e.motif), dernier: i == min(20, a.ecartes.count) - 1) { EmptyView() } }
             case "catalogue":
                 ForEach(Appli.sourcesConnues, id: \.self) { n in let e = a.sources.first { $0.nom == n }; Ligne(t: n, d: e?.etat.isEmpty == false ? e!.etat : (e?.nombre ?? 0) > 0 ? L("source.n", e!.nombre.formatted(), quand(e!.date)) : L("src." + n), dernier: n == Appli.sourcesConnues.last) { Interrupteur(nom: n, actif: !r.masquees.contains(n)) { v in if v { r.masquees.removeAll { $0 == n } } else { r.masquees.append(n) }; a.chercher() } } }
             default:
@@ -79,6 +80,36 @@ struct OriginalVue: View {
         if !l.isEmpty { ScrollView { Groupe { ForEach(Array(l.enumerated()), id: \.element) { i, u in Ligne(t: L("disque.n", i + 1), d: u.lastPathComponent, dernier: i == l.count - 1) { Button(L("enlever")) { l.removeAll { $0 == u } }.buttonStyle(Bouton(minimum: 84, hauteur: 26, fond: C.controleH)) } } } }.frame(height: min(220, CGFloat(l.count) * 54)) }
         if cours { Attente(titre: L("installation"), detail: L("etape.ranger"), part: -1).padding(.top, 12) }
         Fin(texte: L("importer"), actif: !l.isEmpty && !cours) { cours = true; Task { if await a.original(f, l) { a.feuille = nil }; cours = false } } } }
+}
+/// Compte rendu d'une analyse : ce qui a été réglé, ce qui reste à faire et pourquoi.
+struct RapportVue: View {
+    @Environment(Appli.self) private var a
+    var body: some View {
+        let r = a.config.rapport ?? Rapport()
+        VStack(spacing: 0) {
+            Titres(t: L("rapport"), d: L(r.interrompu ? "rapport.interrompu" : "rapport.resume", r.fichiers.formatted()))
+            HStack(spacing: 8) { chiffre(r.prets.count, "rap.prets", C.libreF, C.libreT); chiffre(r.incertains.count, "rap.incertains", C.pageF, C.pageT); chiffre(r.echecs.count, "rap.echecs", C.requisF, C.requisT); chiffre(r.roms, "rap.roms", C.surface, C.titre) }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 14)
+            ScrollView { VStack(alignment: .leading, spacing: 0) {
+                bloc("rap.echecs", r.echecs, bouton: true); bloc("rap.incertains", r.incertains, bouton: true); bloc("rap.prets", r.prets); bloc("rap.machines", r.machines)
+                let n = notes(r); if !n.isEmpty { entete("rap.autres"); Groupe { ForEach(Array(n.enumerated()), id: \.offset) { i, x in Ligne(t: x.0, d: x.1, dernier: i == n.count - 1) { EmptyView() } } } }
+            } }.frame(height: 340)
+            HStack(spacing: 8) { if !r.echecs.isEmpty || !r.incertains.isEmpty { Button(L("rap.refaire")) { a.feuille = nil; a.config.refaire(a, a.titres.filter { $0.config.map { $0.etat != .verifie } ?? false }) }.buttonStyle(Bouton(fond: C.controleH)).disabled(a.config.actif || a.disqueAbsent) }; if r.prevus > 0 { Button(L("rap.tout")) { a.feuille = nil; a.config.toutVerifier(a) }.buttonStyle(Bouton(fond: C.controleH)).disabled(a.config.actif || a.disqueAbsent) }; Spacer(); Button(L("termine")) { a.feuille = nil }.buttonStyle(.principal).keyboardShortcut(.defaultAction) }.padding(.top, 16)
+        }.onAppear { a.config.nouveau = false }
+    }
+    private func chiffre(_ n: Int, _ c: String, _ f: Color, _ e: Color) -> some View { VStack(spacing: 1) { Text(n.formatted()).police(22, .bold, chiffres: true); Text(L(c)).police(12).multilineTextAlignment(.center) }.foregroundStyle(e).padding(.vertical, 10).padding(.horizontal, 6).frame(maxWidth: .infinity, maxHeight: .infinity).background(RoundedRectangle(cornerRadius: M.ligne, style: .continuous).fill(f)) }
+    private func entete(_ c: String, _ n: Int = 0) -> some View { Text(L(c) + (n > 300 ? " (" + L("rap.premiers") + ")" : "")).police(12, .semibold).foregroundStyle(C.second).padding(.top, 4).padding(.bottom, 6) }
+    @ViewBuilder private func bloc(_ c: String, _ l: [Rapport.Ligne], bouton: Bool = false) -> some View {
+        if !l.isEmpty { entete(c + "", l.count); Groupe { LazyVStack(spacing: 0) { ForEach(Array(l.prefix(300).enumerated()), id: \.element.id) { i, x in
+            Ligne(t: x.nom, d: x.motif.isEmpty ? x.detail : L("cfg." + x.motif) + " " + L("cfg.essaye", x.detail), dernier: i == l.count - 1) { if bouton { Button(L("rap.ouvrir")) { a.vue = .biblio; a.section = .tout; a.texte = ""; if let t = a.titres.first(where: { $0.id == x.id }) { a.selectionner(t) }; a.feuille = nil }.buttonStyle(Bouton(minimum: 84, hauteur: 26, fond: C.controleH)) } }
+        } } }.padding(.bottom, 12) }
+    }
+    private func notes(_ r: Rapport) -> [(String, String)] {
+        var l: [(String, String)] = []
+        if r.prevus > 0 { l.append((L("rap.prevus", r.prevus.formatted()), L("rap.prevus.d"))) }; if r.copies > 0 { l.append((L("rap.copies", r.copies.formatted()), L("rap.copies.d"))) }
+        if r.choisis > 0 { l.append((L("rap.choisis", r.choisis), L("rap.choisis.d"))) }; if r.media > 0 { l.append((L("rap.media", r.media), L("rap.media.d"))) }
+        if r.romsInconnues > 0 { l.append((L("rap.inconnues", r.romsInconnues), L("rap.inconnues.d"))) }
+        return l + r.ecartes.prefix(50).map { (Chemin.clair($0.chemin), L("motif." + $0.motif)) }
+    }
 }
 struct MachineVue: View {
     @Environment(Appli.self) private var a; @State var m: Machine

@@ -2,11 +2,13 @@ import AppKit
 import Coeur
 import SwiftUI
 
-enum Vue: String, CaseIterable { case biblio, cata, mach }
+enum Vue: String, CaseIterable { case biblio, cata, astuces, mach }
+enum Affichage: String, CaseIterable { case grandes, petites, liste; var symbole: String { switch self { case .grandes: return "square.grid.2x2"; case .petites: return "square.grid.3x3"; case .liste: return "list.bullet" } } }
+enum Tri: String, CaseIterable { case recents, nom, annee, type, etat }
 enum Section: Hashable { case tout, favoris, decouvrir, kickstart, genre(Genre) }
 enum Feuille: Identifiable, Equatable {
-    case reglages(String), ajouter, original(Fiche), machine(Machine), programme(Titre), media(Titre)
-    var id: String { switch self { case .reglages: return "r"; case .ajouter: return "a"; case .original(let f): return "o" + f.id; case .machine(let m): return "m" + m.id; case .programme(let t): return "p" + t.id; case .media(let t): return "v" + t.id } }
+    case reglages(String), ajouter, original(Fiche), machine(Machine), programme(Titre), media(Titre), rapport
+    var id: String { switch self { case .reglages: return "r"; case .ajouter: return "a"; case .original(let f): return "o" + f.id; case .machine(let m): return "m" + m.id; case .programme(let t): return "p" + t.id; case .media(let t): return "v" + t.id; case .rapport: return "rapport" } }
 }
 struct Travail: Equatable { var etape: String, part: Double }
 struct Telechargement: Equatable { var nom: String, etape: String, part: Double, titre: String?, echec: String? }
@@ -20,12 +22,21 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     @ObservationIgnored let ressources: URL
 
     var vue: Vue = .biblio { didSet { if oldValue != vue { section = vue == .cata ? .decouvrir : .tout; texte = "" ; selectionInitiale() } } }
-    var section: Section = .tout { didSet { if oldValue != section { rubriques = []; chercher() } } }
+    var section: Section = .tout { didSet { if oldValue != section { type = ""; rubriques = []; chercher(); compterTypes() } } }
+    /// Type choisi dans la section, « plateforme » ou « graphisme » ; vide : tous.
+    var type = "" { didSet { if oldValue != type { chercher() } } }
+    var typesCata: [String: Int] = [:]
+    var astuce: Astuce?
+    var texteAstuce = ""
+    var sorteAstuce = ""
+    @ObservationIgnored let astuces: Astuces
     var rubriques: [String] = []
     var nomRubrique = ""
     var texte = "" { didSet { if oldValue != texte { chercher() } } }
     var droit: Droit? { didSet { chercher() } }
-    var titres: [Titre] = []
+    var titres: [Titre] = [] { didSet { revision &+= 1 } }
+    @ObservationIgnored private var revision = 0
+    @ObservationIgnored private var visibles: (cle: String, l: [Titre]) = ("", [])
     var roms: [RomTrouvee] = []
     var ecartes: [Ecarte] = []
     var fiches: [Fiche] = []
@@ -53,6 +64,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     var message: String?
     var partie: Partie?
     var web: Navigateur?
+    let config = Configurateur()
     var parties: [Sauvegarde] = []
     var extrait: [String: String] = [:]             // fiche → texte long venu du .readme
     @ObservationIgnored private var tacheAnalyse: Task<Void, Never>?
@@ -70,6 +82,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         dossiers.nettoyer(); biblio = Bibliotheque(dossiers); images = Images(dossiers.vignettes)
         ressources = Bundle.main.resourceURL ?? URL(fileURLWithPath: ".")
         romsConnues = (try? JSONDecoder().decode([RomConnue].self, from: Data(contentsOf: ressources.appendingPathComponent("roms.json")))) ?? []
+        Bible.commune = Bible(ressources.appendingPathComponent("bible.json.gz")); astuces = Astuces(ressources.appendingPathComponent("astuces.json.gz"))
         catalogue = try? Catalogue(dossiers.catalogue)
         if let d = try? Data(contentsOf: dossiers.machines), let m = try? JSONDecoder().decode([Machine].self, from: d), !m.isEmpty { machines = m }
         rafraichir(); accueil = !reglages.accueilVu; selectionInitiale()
@@ -93,7 +106,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.directoryURL = reglages.dossier; p.prompt = L("choisir"); p.message = L("dossier.message")
         p.begin { [weak self] r in guard r == .OK, let u = p.url else { return }; MainActor.assumeIsolated { self?.poserDossier(u) } }
     }
-    func poserDossier(_ u: URL) { reglages.choisir(u); titres = []; surveiller(); analyser() }
+    func poserDossier(_ u: URL) { config.arreter(); reglages.choisir(u); titres = []; surveiller(); analyser(demande: true) }
     private func surveiller() {
         veille = nil; guard reglages.surveiller, !disqueAbsent, FileManager.default.fileExists(atPath: reglages.dossier.path) else { return }
         veille = Veille(reglages.dossier) { [weak self] in Task { @MainActor in self?.analyser() } }
@@ -101,22 +114,23 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     func basculerSurveillance(_ v: Bool) { reglages.surveiller = v; surveiller() }
     private func verifierDisque() {
         let absent = !((try? reglages.dossier.checkResourceIsReachable()) ?? false) && (reglages.accueilVu || !titres.isEmpty)
-        if absent != disqueAbsent { disqueAbsent = absent; if absent { veille = nil; analyseur?.annuler() } else { surveiller(); analyser() } }
+        if absent != disqueAbsent { disqueAbsent = absent; if absent { veille = nil; analyseur?.annuler(); config.arreter() } else { surveiller(); analyser() } }
     }
     func reessayerDisque() { verifierDisque(); if disqueAbsent { dire(L("disque.toujours")) } }
     /// Une seule analyse à la fois ; une demande arrivée entre-temps en relance une à la fin.
-    func analyser() {
+    func analyser(demande: Bool = false) {
+        if demande { config.montrer = true }
         if tacheAnalyse != nil { encore = true; return }
         guard (try? reglages.dossier.checkResourceIsReachable()) == true else { disqueAbsent = reglages.accueilVu || !titres.isEmpty; return }
         disqueAbsent = false
         let a = Analyseur(racine: reglages.dossier, dossiers: dossiers, roms: romsConnues, archives: reglages.archives); analyseur = a
-        tacheAnalyse = Task { [biblio, weak self] in
+        tacheAnalyse = Task { [biblio, cat = catalogue, weak self] in
             guard let self else { return }
             let r = await Task.detached(priority: .utility) { [weak self] () -> Result<Analyseur.Bilan, Error> in
-                Result { let b = try a.analyser { [weak self] f, t in Task { @MainActor [weak self] in if self?.tacheAnalyse != nil, t > 40 { self?.analyse = (f, t) } } }; biblio.recevoir(b.titres); return b }
+                Result { let b = try a.analyser { [weak self] f, t in Task { @MainActor [weak self] in if self?.tacheAnalyse != nil, t > 40 { self?.analyse = (f, t) } } }; biblio.recevoir(Identification.enrichir(b.titres, bible: Bible.commune, catalogue: cat)); return b }
             }.value
             tacheAnalyse = nil; analyse = nil; analyseur = nil
-            switch r { case .success(let b): roms = b.roms; ecartes = b.ecartes; rafraichir()
+            switch r { case .success(let b): roms = b.roms; ecartes = b.ecartes; rafraichir(); config.lancer(self, fichiers: b.lus)
             case .failure(let e): if (e as? ErreurAmiga)?.cle == "err.dossier.absent" { verifierDisque() } else { dire(e) } }
             if encore { encore = false; analyser() }
         }
@@ -124,20 +138,45 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     func attendreAnalyse() async { while let t = tacheAnalyse { await t.value } }
     func rafraichir() {
         titres = biblio.titres; presentes = biblio.fichesPresentes()
-        if let t = titre { titre = titres.first { $0.id == t.id } ?? (vue == .biblio ? titresVisibles.first : nil) }
+        if let t = titre { titre = titres.first { $0.id == t.id } ?? (vue == .biblio ? titresVisibles.first : nil) } else if vue == .biblio { titre = titresVisibles.first }
     }
 
+    /// Met à jour un seul titre, sans retrier toute la bibliothèque.
+    func remplacer(_ id: String) { guard let t = biblio.titre(id) else { return }; if let i = titres.firstIndex(where: { $0.id == id }) { titres[i] = t }; if titre?.id == id { titre = t } }
+
     // MARK: Listes
+    /// Liste filtrée et triée, gardée tant que rien ne change : la vue la demande plusieurs fois par rendu.
     var titresVisibles: [Titre] {
+        _ = titres; let k = "\(revision)|\(section)|\(type)|\(reglages.tri)|\(Langue.code)|\(texte)"; if visibles.cle != k { visibles = (k, calculerVisibles()) }; return visibles.l
+    }
+    private func calculerVisibles() -> [Titre] {
         let m = texte.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).split(separator: " ")
-        return titres.filter { t in
+        return trier(titres.filter { t in
             switch section { case .favoris: if !t.favori { return false }; case .genre(let g): if t.genre != g { return false }; default: break }
+            if !type.isEmpty, (t.type ?? "") != (type == "?" ? "" : type) { return false }
             guard !m.isEmpty else { return true }
             let s = (t.nom + " " + t.auteur + " " + t.resume).folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil); return m.allSatisfy { s.contains($0) }
+        })
+    }
+    private func trier(_ l: [Titre]) -> [Titre] {
+        func nom(_ a: Titre, _ b: Titre) -> Bool { a.nom.localizedStandardCompare(b.nom) == .orderedAscending }
+        switch reglages.tri {
+        case .recents: return l
+        case .nom: return l.sorted(by: nom)
+        case .annee: return l.sorted { ($0.annee ?? 9999) != ($1.annee ?? 9999) ? ($0.annee ?? 9999) < ($1.annee ?? 9999) : nom($0, $1) }
+        case .type: return l.sorted { let a = $0.nomType, b = $1.nomType; return a != b ? (a.isEmpty ? false : b.isEmpty ? true : a.localizedStandardCompare(b) == .orderedAscending) : nom($0, $1) }
+        case .etat: func r(_ t: Titre) -> Int { switch t.config?.etat { case .verifie: return 0; case nil: return 1; case .incertain: return 2; case .echec: return 3 } }; return l.sorted { r($0) != r($1) ? r($0) < r($1) : nom($0, $1) }
         }
     }
+    /// Types présents dans la section affichée, avec leur nombre.
+    var types: [(String, Int)] {
+        guard case .genre(let g) = section else { return [] }
+        let n = vue == .cata ? typesCata : titres.reduce(into: [String: Int]()) { if $1.genre == g { $0[$1.type?.nonVideOuNil ?? "?", default: 0] += 1 } }
+        let l = Classement.liste(g); return l.isEmpty ? [] : (l + ["?"]).compactMap { k in n[k].map { (k, $0) } }
+    }
+    func compterTypes() { guard vue == .cata, case .genre(let g) = section, let c = catalogue else { typesCata = [:]; return }; Task { let r = await Task.detached { c.types(g) }.value; if section == .genre(g) { typesCata = r } } }
     func compte(_ s: Section) -> Int { switch s { case .favoris: return titres.lazy.filter(\.favori).count; case .genre(let g): return titres.lazy.filter { $0.genre == g }.count; default: return titres.count } }
-    private var filtre: Catalogue.Filtre { var g: Genre?; if case .genre(let x) = section { g = x }; return .init(genre: rubriques.isEmpty ? g : nil, rubriques: rubriques, droit: droit, texte: texte, masquees: reglages.masquees) }
+    private var filtre: Catalogue.Filtre { var g: Genre?; if case .genre(let x) = section { g = x }; return .init(genre: rubriques.isEmpty ? g : nil, rubriques: rubriques, droit: droit, texte: texte, masquees: reglages.masquees, type: type) }
     func chercher() {
         guard vue == .cata, let c = catalogue else { return }
         if (section == .decouvrir || section == .kickstart), !texte.isEmpty { section = .tout; return }
@@ -164,7 +203,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         }
     }
     private func selectionInitiale() {
-        switch vue { case .biblio: titre = titresVisibles.first; chargerParties(); case .cata: fiche = catalogue?.fiche("mamiga:disque"); chercher(); case .mach: machine = machine ?? machines.first { $0.id == "a1200" } }
+        switch vue { case .biblio: titre = titresVisibles.first; chargerParties(); case .cata: fiche = catalogue?.fiche("mamiga:disque"); chercher(); case .astuces: break; case .mach: machine = machine ?? machines.first { $0.id == "a1200" } }
     }
 
     // MARK: Catalogue
@@ -185,6 +224,8 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         if connues["Demozoo"].map({ $0.nombre == 0 }) ?? true { await Task.detached { if let d = try? Data(contentsOf: res.appendingPathComponent("demozoo.json.gz")), let j = Sources.gunzip(d) { try? c.remplacer(source: "Demozoo", par: Sources.demozoo(j)) } }.value; relire() }
         // Instantané livré avec l'appli : tout Aminet est là dès le premier lancement, la version du jour suit.
         if connues["Aminet"].map({ $0.nombre == 0 }) ?? true { await Task.detached { if let d = try? Data(contentsOf: res.appendingPathComponent("aminet-index.gz")), let j = Sources.gunzip(d) { try? c.remplacer(source: "Aminet", par: Sources.aminet(j)) } }.value; relire() }
+        // Premier remplissage : les noms et les types des titres déjà trouvés peuvent maintenant être complétés.
+        if (connues["Aminet"]?.nombre ?? 0) == 0, !titres.isEmpty { analyser() }
         await withTaskGroup(of: Void.self) { g in
             @MainActor func source(_ n: String, _ f: @escaping @Sendable () async throws -> [Fiche]) { guard due(n) else { return }
                 g.addTask { do { let l = try await f(); guard !l.isEmpty else { throw ErreurAmiga("err.reseau", n) }; try c.remplacer(source: n, par: l) } catch { c.echec(source: n, error.localizedDescription) }; await self.relire() } }
@@ -198,7 +239,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     // MARK: Installer
     func action(_ f: Fiche) {
         choisir(f); echecs[f.id] = nil
-        if f.id == "mamiga:disque" { lancerMachine(machines.first { $0.id == "a4000" } ?? Machine.modeles[3]); return }
+        if f.id == "mamiga:disque" { lancerBureau(); return }
         if let id = presentes[f.id], let t = biblio.titre(id) { lancer(t); return }
         switch f.droit { case .page: ouvrirWeb(f.page); case .original: feuille = .original(f); case .libre: if f.url.isEmpty { ouvrirWeb(f.page) } else { installer(f) } }
     }
@@ -239,7 +280,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         let genre = f?.genre ?? { switch nature { case .rom: return .rom; case .disqueDur: return .disque; case .musique: return .musique; case .image: return .image; case .disquette, .cd: return .jeu; default: return Reconnaissance.nature(Data(), octets: 0, nom: nom) == nil ? .programme : .jeu } }()
         let but = try await Task.detached { try Rangement.ranger(tmp, nom: nom, genre: genre, racine: racine, parType: parType) }.value
         analyser(); await attendreAnalyse(); _ = connues
-        let base = but.path.hasPrefix(racine.path + "/") ? String(but.path.dropFirst(racine.path.count + 1)) : but.lastPathComponent
+        let base = Chemin.coder(but.path.hasPrefix(racine.path + "/") ? String(but.path.dropFirst(racine.path.count + 1)) : but.lastPathComponent)
         let trouve = biblio.titres.first { $0.id == base || $0.id.hasPrefix(base + "!") || $0.disques.contains { $0 == base || $0.hasPrefix(base + "!") } }
         if let f { if let t = trouve { biblio.associer(t.id, f, nature: t.nature, octets: t.octets) } else if nature != .rom { biblio.associer(base, f, nature: nature ?? .image, octets: octets) } ; rafraichir() }
         return trouve.flatMap { biblio.titre($0.id) }
@@ -281,7 +322,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
             let racine = reglages.dossier, connus = biblio.titres.filter { $0.nature == .disquette }
             if let u = l.first, let d = await Task.detached(operation: { () -> String? in
                 let n = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize
-                return connus.first { t in let f = racine.appendingPathComponent(t.disques.first ?? t.id); return (try? f.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == n && FileManager.default.contentsEqual(atPath: f.path, andPath: u.path) }?.id
+                return connus.first { t in let f = racine.appendingPathComponent(Chemin.clair(t.disques.first ?? t.id)); return (try? f.resourceValues(forKeys: [.fileSizeKey]))?.fileSize == n && FileManager.default.contentsEqual(atPath: f.path, andPath: u.path) }?.id
             }).value, let t = biblio.titre(d) { biblio.associer(d, f, nature: t.nature, octets: t.octets); rafraichir(); return true }
             try creerDossier(); let t = try dossiers.neuf(); defer { try? FileManager.default.removeItem(at: t) }
             let base = f.titre.nomSur; var premier: Titre?
@@ -294,16 +335,26 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         } catch { dire(error); return false }
     }
     func retirer(_ t: Titre) {
-        guard let c = t.id.components(separatedBy: "!").first else { return }
-        do { for x in Set(t.disques.map { $0.components(separatedBy: "!").first! } + [c]) { try FileManager.default.trashItem(at: reglages.dossier.appendingPathComponent(x), resultingItemURL: nil) }; try? preparation.remettreANeuf(t); titre = nil; analyser(); dire(L("corbeille", t.nom)) } catch { dire(error) }
+        let c = Chemin.fichier(t.id)
+        do { for x in Set(t.disques.map(Chemin.fichier) + [c]) { try FileManager.default.trashItem(at: reglages.dossier.appendingPathComponent(x), resultingItemURL: nil) }; try? preparation.remettreANeuf(t); titre = nil; analyser(); dire(L("corbeille", t.nom)) } catch { dire(error) }
     }
-    func montrer(_ t: Titre) { NSWorkspace.shared.activateFileViewerSelecting([reglages.dossier.appendingPathComponent(t.id.components(separatedBy: "!").first!)]) }
+    func montrer(_ t: Titre) { NSWorkspace.shared.activateFileViewerSelecting([reglages.dossier.appendingPathComponent(Chemin.fichier(t.id))]) }
     func favori(_ t: Titre) { biblio.modifier(t.id) { $0.favori.toggle() }; rafraichir() }
     func poserMachine(_ t: Titre, _ m: String?) { biblio.modifier(t.id) { $0.machine = m }; rafraichir() }
     func poserProgramme(_ t: Titre, _ p: String?) { biblio.modifier(t.id) { $0.programme = p }; rafraichir() }
 
     // MARK: Machines
-    func machine(pour t: Titre) -> Machine { let id = t.machine ?? Preparation.machine(t); return machines.first { $0.id == id } ?? Machine.modeles.first { $0.id == id } ?? Machine.modeles[1] }
+    func machine(_ id: String) -> Machine { machines.first { $0.id == id } ?? Machine.modeles.first { $0.id == id } ?? Machine.modeles[1] }
+    /// Machine choisie à la main, sinon celle trouvée par la configuration automatique, sinon la plus vraisemblable.
+    func machine(pour t: Titre) -> Machine {
+        if let m = t.machine { return machine(m) }
+        guard let c = t.config else { return machine(Preparation.machine(t)) }
+        var m = machine(c.machine); if m.kickstart.isEmpty { m.kickstart = c.kickstart }; return m
+    }
+    /// « Amiga 1200 · Kickstart 3.1 » : réglage en clair d'un titre.
+    func reglage(_ t: Titre) -> String {
+        let m = machine(pour: t); return m.nom + " · " + (Preparation.kickstart(m, roms, pour: t).map { "Kickstart " + $0.version } ?? "AROS")
+    }
     func enregistrer(_ m: Machine) { if let i = machines.firstIndex(where: { $0.id == m.id }) { machines[i] = m } else { machines.append(m) }; machine = m; ecrireMachines() }
     func supprimer(_ m: Machine) { machines.removeAll { $0.id == m.id }; machine = machines.first; ecrireMachines() }
     private func ecrireMachines() { if let d = try? JSONEncoder().encode(machines) { try? d.write(to: dossiers.machines, options: .atomic) } }
@@ -313,13 +364,15 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         if disqueAbsent { dire(L("err.dossier.absent")); return }
         if t.nature == .musique || t.nature == .image || t.genre == .musique || t.genre == .image { feuille = .media(t); return }
         // Le CD d'AROS 68k ne démarre pas dans le moteur : on ouvre le même système, déjà installé.
-        if t.genre == .systeme || t.nature == .cd, t.id.range(of: #"(?i)aros[^!]*m68k"#, options: .regularExpression) != nil { lancerMachine(machines.first { $0.id == "a4000" } ?? Machine.modeles[3]); return }
+        if ConfigAuto.cdAros(t) { lancerBureau(); return }
         demarrerPartie(titre: t, machine: machine(pour: t), etat: etat)
     }
+    /// Bureau AROS, même quand un Kickstart d'origine est présent.
+    func lancerBureau() { var m = machines.first { $0.id == "a4000" } ?? Machine.modeles[3]; m.kickstart = "aros"; lancerMachine(m) }
     func lancerMachine(_ m: Machine, etat: Sauvegarde? = nil) { demarrerPartie(titre: nil, machine: m, etat: etat) }
     func chargerPartiesMachine() { partiesMachine = machine.map { Sauvegarde.liste(preparation.parties("machine:" + $0.id)) } ?? [] }
     private func demarrerPartie(titre t: Titre?, machine m: Machine, etat: Sauvegarde?) {
-        guard partie == nil else { return }; feuille = nil; accueil = false; reglages.accueilVu = true
+        guard partie == nil else { return }; feuille = nil; accueil = false; reglages.accueilVu = true; config.suspendre()
         let p = Partie(self, titre: t, machine: m); partie = p; let prep = preparation, r = roms, reg = reglages.coeur
         Task {
             do { let plan = try await Task.detached(priority: .userInitiated) { try prep.plan(t, machine: m, roms: r, reglages: reg) }.value; guard partie === p else { return }; try p.demarrer(plan, etat: etat) }
@@ -327,7 +380,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         }
     }
     func finPartie(_ p: Partie, normale: Bool) {
-        guard partie === p else { return }; partie = nil
+        guard partie === p else { return }; partie = nil; config.reprendre()
         if let t = p.titre { biblio.modifier(t.id) { $0.lance = Date(); $0.secondes += p.secondes }; rafraichir(); titre = titres.first { $0.id == t.id }; chargerParties() }
         else { chargerPartiesMachine() }
         if !normale { dire(L("err.moteur.arrete")) }

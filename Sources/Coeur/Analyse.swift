@@ -10,6 +10,15 @@ public struct RomTrouvee: Codable, Sendable, Hashable, Identifiable {
 }
 public struct Ecarte: Codable, Sendable, Hashable { public let chemin: String, motif: String }
 
+/// Identifiant d'un fichier : son chemin relatif, puis « ! » et le chemin dans l'archive. Un vrai « ! » dans un nom est codé.
+public enum Chemin {
+    static let code = "\u{F021}"
+    public static func coder(_ s: String) -> String { s.replacingOccurrences(of: "!", with: code) }
+    public static func clair(_ s: String) -> String { s.replacingOccurrences(of: code, with: "!") }
+    /// Fichier du dossier, sans la partie dans l'archive.
+    public static func fichier(_ id: String) -> String { clair(id.components(separatedBy: "!").first!) }
+    public static func membre(_ id: String) -> String { clair(id.components(separatedBy: "!").last!) }
+}
 public enum Reconnaissance {
     static let tete = 32_780
     /// Le contenu décide ; l'extension ne tranche que ce que le contenu ne dit pas.
@@ -37,9 +46,16 @@ public enum Reconnaissance {
         return nil
     }
     /// « Jeu (1990)(Disk 1 of 2).adf » : nom du titre et numéro de disquette.
-    public static func disque(_ nom: String) -> (titre: String, numero: Int) {
+    /// `cle` : même titre, même édition ; `copie` : ses étiquettes entre crochets, qui distinguent deux copies.
+    public static func disque(_ nom: String) -> (titre: String, numero: Int, cle: String, copie: String, marque: Bool) {
         let base = (nom as NSString).deletingPathExtension
         var numero = 1
+        func rendre(_ t: String, _ m: Bool) -> (titre: String, numero: Int, cle: String, copie: String, marque: Bool) {
+            let crochets = #"\[[^\]]*\]"#; var c = "", r = t.startIndex..<t.endIndex
+            while let x = t.range(of: crochets, options: .regularExpression, range: r) { c += t[x]; r = x.upperBound..<t.endIndex }
+            let k = t.replacingOccurrences(of: crochets, with: "", options: .regularExpression).replacingOccurrences(of: #"[\s_]+"#, with: " ", options: .regularExpression)
+            return (propre(t), max(1, numero), k.trimmingCharacters(in: .whitespaces).lowercased(), c.lowercased(), m)
+        }
         for motif in [#"(?i)[\s_\-\(\[]*(?:disk|disc|disquette|disque|side|part|dsk)[\s_\-]*([0-9]{1,2}|[a-h])(?:\s*(?:of|sur|/|-)\s*[0-9]{1,2})?[\)\]]?"#, #"(?i)[_\-\s]d([0-9]{1,2})$"#] {
             guard let r = base.range(of: motif, options: .regularExpression) else { continue }
             let t = String(base[r]).lowercased()
@@ -47,9 +63,9 @@ public enum Reconnaissance {
                 let v = String(t[c]); numero = Int(v) ?? Int(v.unicodeScalars.first!.value) - 96
             }
             var titre = base; titre.removeSubrange(r)
-            return (propre(titre), max(1, numero))
+            return rendre(titre, true)
         }
-        return (propre(base), 1)
+        return rendre(base, false)
     }
     /// Retire étiquettes entre parenthèses et soulignés.
     public static func propre(_ s: String) -> String {
@@ -69,10 +85,12 @@ public final class Analyseur: @unchecked Sendable {
     private let verrou = NSLock()
     private var arret = false
 
+    /// À changer quand la reconnaissance change : tout est alors relu.
+    private static let regles = "#4"
     public init(racine: URL, dossiers: Dossiers, roms: [RomConnue], archives: Bool = true) {
         self.racine = racine; self.dossiers = dossiers; self.archives = archives
         self.roms = Dictionary(roms.map { ($0.crc, $0) }, uniquingKeysWith: { a, _ in a })
-        if let d = try? Data(contentsOf: dossiers.index), let c = try? JSONDecoder().decode([String: [String: Vu]].self, from: d) { cache = c[self.racine.path] ?? [:] }
+        if let d = try? Data(contentsOf: dossiers.index), let c = try? JSONDecoder().decode([String: [String: Vu]].self, from: d) { cache = c[self.racine.path + Self.regles] ?? [:] }
     }
     public func annuler() { verrou.withLock { arret = true } }
     private var annule: Bool { verrou.withLock { arret } }
@@ -85,10 +103,11 @@ public final class Analyseur: @unchecked Sendable {
         while let rel = e.nextObject() as? String {
             if annule { throw CancellationError() }
             let nom = (rel as NSString).lastPathComponent, u = racine.appendingPathComponent(rel)
-            if nom.hasPrefix(".") { e.skipDescendants(); continue }
+            // Sur un simple fichier (.DS_Store), skipDescendants sauterait la fin du dossier parent.
+            if nom.hasPrefix(".") { if e.fileAttributes?[.type] as? FileAttributeType == .typeDirectory { e.skipDescendants() }; continue }
             guard let v = try? u.resourceValues(forKeys: cles) else { continue }
             if v.isPackage == true { e.skipDescendants(); continue }
-            guard v.isRegularFile == true, v.isSymbolicLink != true, !nom.hasSuffix(".part"), !rel.contains("!") else { continue }
+            guard v.isRegularFile == true, v.isSymbolicLink != true, !nom.hasSuffix(".part") else { continue }
             fichiers.append((rel, u, Int64(v.fileSize ?? 0), v.contentModificationDate?.timeIntervalSince1970 ?? 0))
         }
         var b = Bilan(); b.lus = fichiers.count
@@ -103,7 +122,7 @@ public final class Analyseur: @unchecked Sendable {
                 if let a = ancien[rel], a.octets == n, a.date == date { vu = a }
                 else {
                     vu = Vu(octets: n, date: date, trouvailles: [], roms: [], ecartes: [])
-                    autoreleasepool { lire(u, rel, n, 0, &vu) }
+                    autoreleasepool { lire(u, Chemin.coder(rel), n, 0, &vu) }
                     verrou.withLock { b.relus += 1 }
                 }
                 let k = verrou.withLock { neuf[rel] = vu; fait += 1; return fait }
@@ -116,13 +135,15 @@ public final class Analyseur: @unchecked Sendable {
         if b.relus > 0 || neuf.count != ancien.count { ranger() }
         let ordre = neuf.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         for k in ordre { b.roms += neuf[k]!.roms; b.ecartes += neuf[k]!.ecartes }
+        // La même ROM rangée en plusieurs exemplaires ne compte qu'une fois.
+        var vues = Set<UInt32>(); b.roms = b.roms.filter { $0.type == "INCONNUE" || vues.insert($0.crc).inserted }
         // Un fichier posé tel quel l'emporte sur sa copie dans une archive.
         let tout = ordre.flatMap { neuf[$0]!.trouvailles }
         b.titres = Self.grouper(tout.filter { !$0.chemin.contains("!") } + tout.filter { $0.chemin.contains("!") }, dates: neuf.mapValues { $0.date })
         return b
     }
     private func ranger() {
-        guard let d = try? JSONEncoder().encode([racine.path: cache]) else { return }
+        guard let d = try? JSONEncoder().encode([racine.path + Self.regles: cache]) else { return }
         try? d.write(to: dossiers.index, options: .atomic)
     }
 
@@ -130,9 +151,11 @@ public final class Analyseur: @unchecked Sendable {
         guard n > 0, let h = try? FileHandle(forReadingFrom: u) else { if n > 0 { v.ecartes.append(Ecarte(chemin: rel, motif: "illisible")) }; return }
         defer { try? h.close() }
         let tete = (try? h.read(upToCount: Reconnaissance.tete)) ?? Data()
-        let nom = (rel.components(separatedBy: "!").last! as NSString).lastPathComponent
+        let nom = (Chemin.membre(rel) as NSString).lastPathComponent
         guard let nature = Reconnaissance.nature(tete, octets: n, nom: nom) else { return }
         func crc() -> UInt32 { n < 64 << 20 ? ((try? Data(contentsOf: u, options: .mappedIfSafe))?.empreinte ?? 0) : tete.empreinte ^ UInt32(truncatingIfNeeded: n) }
+        // Disquette Kickstart d'un Amiga 1000 ou 3000 : elle charge le système, ce n'est pas un titre.
+        if nature == .disquette, tete.starts(with: Data("KICK".utf8)) { return }
         if nature == .rom { return ajouterRom(rel, nom, crc(), n, &v) }
         guard nature.archive else {
             if n == 262_144 || n == 524_288, let r = roms[crc()] { v.roms.append(rom(rel, r)); return }
@@ -147,7 +170,7 @@ public final class Analyseur: @unchecked Sendable {
                 let f = t.appendingPathComponent("contenu"); try Archives.gunzip(u, vers: f)
                 let interieur = nom.lowercased().hasSuffix(".adz") ? "disque.adf" : nom.lowercased().hasSuffix(".hdz") ? "disque.hdf" : (nom as NSString).deletingPathExtension
                 var w = Vu(octets: 0, date: 0, trouvailles: [], roms: [], ecartes: [])
-                lire(f, rel + "!" + interieur, Int64((try f.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0), prof + 1, &w)
+                lire(f, rel + "!" + Chemin.coder(interieur), Int64((try f.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0), prof + 1, &w)
                 v.trouvailles += w.trouvailles; v.roms += w.roms; v.ecartes += w.ecartes; return
             }
             let m = try Archives.membres(u).filter { !$0.nom.hasPrefix("__MACOSX") && !($0.nom as NSString).lastPathComponent.hasPrefix("._") }
@@ -162,11 +185,19 @@ public final class Analyseur: @unchecked Sendable {
             let ouvrir = disquettes.isEmpty ? (imbriquees.count == m.count || m.count <= imbriquees.count + 3 ? imbriquees : []) : disquettes
             guard !ouvrir.isEmpty, ouvrir.count <= 400 else { v.trouvailles.append(Trouvaille(chemin: rel, nature: nature, octets: n, crc: crc())); return }
             let t = try dossiers.neuf(); defer { try? FileManager.default.removeItem(at: t) }
+            // Un ZIP n'est ouvert que pour les fichiers utiles ; les autres formats sont dépliés d'un coup.
+            if let z = Zip(u) {
+                for (k, x) in ouvrir.enumerated() {
+                    guard let e = z.entrees.first(where: { $0.nom == x.element.nom }) else { continue }; let f = t.appendingPathComponent("\(k)"); defer { try? FileManager.default.removeItem(at: f) }
+                    try Archives.placeLibre(e.octets, pour: t); try z.extraire(e, vers: f); lire(f, rel + "!" + Chemin.coder(e.nom), e.octets, prof + 1, &v)
+                }
+                return
+            }
             try Archives.extraire(u, vers: t)
             for (_, x) in ouvrir {
                 let f = t.appendingPathComponent(x.nom)
                 guard f.standardizedFileURL.path.hasPrefix(t.standardizedFileURL.path + "/"), FileManager.default.fileExists(atPath: f.path) else { continue }
-                lire(f, rel + "!" + x.nom, x.octets, prof + 1, &v)
+                lire(f, rel + "!" + Chemin.coder(x.nom), x.octets, prof + 1, &v)
             }
         } catch let e as ErreurAmiga { v.ecartes.append(Ecarte(chemin: rel, motif: e.cle == "err.archive.grosse" ? "grosse" : e.detail.localizedCaseInsensitiveContains("passphrase") || e.detail.localizedCaseInsensitiveContains("encrypt") ? "protegee" : "illisible"))
         } catch { v.ecartes.append(Ecarte(chemin: rel, motif: "illisible")) }
@@ -178,35 +209,49 @@ public final class Analyseur: @unchecked Sendable {
         else if !nom.lowercased().hasSuffix(".bin") { v.roms.append(RomTrouvee(chemin: c, crc: crc, nom: nom, version: "", modeles: [], type: "INCONNUE")) }
     }
 
-    /// Réunit les disquettes d'un même jeu et écarte les doublons exacts.
+    /// Copie la plus sûre d'abord : vérifiée, sans étiquette, autre copie, modifiée, abîmée (étiquettes TOSEC).
+    static func rang(_ etiquettes: String) -> Int {
+        let l = etiquettes.lowercased().components(separatedBy: "[").dropFirst().map { String($0.prefix { $0 != "]" }) }
+        return l.reduce(0) { n, e in
+            if e == "!" { return n - 1 }
+            switch e.first { case "b", "v": return n + 100; case "u": return n + 50; case "a": return n + 1; case "o": return n + 3; default: return n + 5 }
+        }
+    }
+    /// Réunit les disquettes d'un même titre, copie par copie, et écarte les doublons exacts.
     static func grouper(_ l: [Trouvaille], dates: [String: Double]) -> [Titre] {
-        var vus = Set<UInt64>(), groupes: [String: [(Int, Trouvaille)]] = [:], ordre: [String] = []
+        var vus: [UInt64: String] = [:], groupes: [String: [String: [Int: Trouvaille]]] = [:], ordre: [String] = []
         for t in l {
-            let cle = UInt64(t.crc) << 32 | UInt64(truncatingIfNeeded: t.octets & 0xffff_ffff)
-            if t.crc != 0, !vus.insert(cle).inserted { continue }
-            let fichier = t.chemin.components(separatedBy: "!").last!, nom = (fichier as NSString).lastPathComponent
-            var k = t.chemin, num = 1
+            let nom = (Chemin.membre(t.chemin) as NSString).lastPathComponent
+            var k = "x|" + t.chemin, copie = "", num = 1, plusieurs = false
             if t.nature == .disquette {
-                let d = Reconnaissance.disque(nom); num = d.numero
-                let dossier = (t.chemin as NSString).deletingLastPathComponent.components(separatedBy: "!").first!
-                k = "d|" + dossier + "|" + d.titre.lowercased()
-                if groupes[k]?.contains(where: { $0.0 == num }) == true { k += "|" + t.chemin }
+                let d = Reconnaissance.disque(nom); num = d.numero; plusieurs = d.marque
+                copie = d.copie; k = "d|" + (t.chemin.components(separatedBy: "!").first! as NSString).deletingLastPathComponent + "|" + d.cle
             } else if t.nature == .cd, (nom as NSString).pathExtension.lowercased() == "iso" || nom.lowercased().hasSuffix(".cue") {
                 k = "c|" + (t.chemin as NSString).deletingPathExtension
             }
-            if groupes[k] == nil { ordre.append(k) }
-            groupes[k, default: []].append((num, t))
+            // Un doublon exact disparaît, sauf une disquette d'un lot : deux copies d'un titre partagent souvent leur seconde disquette.
+            let empreinte = UInt64(t.crc) << 32 | UInt64(truncatingIfNeeded: t.octets & 0xffff_ffff)
+            if t.crc != 0 { if vus[empreinte] != nil, !(plusieurs && groupes[k] != nil) { continue }; vus[empreinte] = k }
+            if groupes[k] == nil { ordre.append(k); groupes[k] = [:] }
+            while groupes[k]![copie]?[num] != nil { copie += "+" }
+            groupes[k]![copie, default: [:]][num] = t
         }
         return ordre.map { k in
-            let g = groupes[k]!.sorted { $0.0 != $1.0 ? $0.0 < $1.0 : $0.1.chemin.localizedStandardCompare($1.1.chemin) == .orderedAscending }.map(\.1)
-            let p = g[0], externe = p.chemin.components(separatedBy: "!").first!, fichier = (p.chemin.components(separatedBy: "!").last! as NSString).lastPathComponent
+            let g = groupes[k]!, total = g.values.flatMap(\.keys).max() ?? 1
+            let tri = g.keys.sorted { rang($0) != rang($1) ? rang($0) < rang($1) : $0.localizedStandardCompare($1) == .orderedAscending }
+            // Une disquette absente d'une copie est prise dans la meilleure des autres.
+            var jeux: [[Trouvaille]] = []
+            for c in tri { let j = (1...max(1, total)).compactMap { n in g[c]![n] ?? tri.lazy.compactMap { g[$0]![n] }.first }; if !jeux.contains(j) { jeux.append(j) } }
+            let j = jeux[0], p = j[0], externe = Chemin.fichier(p.chemin), fichier = (Chemin.membre(p.chemin) as NSString).lastPathComponent
             let generique = fichier.hasPrefix("disque.") || fichier.count < 5
             let nomFichier = generique ? (externe as NSString).lastPathComponent : fichier
             var nom = p.nature == .disquette ? Reconnaissance.disque(nomFichier).titre : Reconnaissance.propre((nomFichier as NSString).deletingPathExtension)
             if p.nature == .musique, nomFichier.lowercased().hasPrefix("mod.") { nom = Reconnaissance.propre(String(nomFichier.dropFirst(4))) }
             let genre = externe.components(separatedBy: "/").dropLast().lazy.compactMap { Genre.depuis(dossier: $0) }.first { $0 != .rom }
                 ?? { switch p.nature { case .disqueDur: return .disque; case .musique: return .musique; case .image: return .image; case .cd, .disquette: return .jeu; default: return .programme } }()
-            return Titre(id: p.chemin, nom: nom, genre: genre, nature: p.nature, disques: g.map(\.chemin), octets: g.reduce(0) { $0 + $1.octets }, ajoute: Date(timeIntervalSince1970: dates[externe] ?? 0))
+            var t = Titre(id: p.chemin, nom: nom, genre: genre, nature: p.nature, disques: j.map(\.chemin), octets: j.reduce(0) { $0 + $1.octets }, ajoute: Date(timeIntervalSince1970: dates[externe] ?? 0))
+            if jeux.count > 1 { t.copies = jeux.dropFirst().map { $0.map(\.chemin) } }
+            return t
         }
     }
 }

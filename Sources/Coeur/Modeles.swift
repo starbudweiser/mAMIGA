@@ -44,6 +44,7 @@ public struct Fiche: Identifiable, Hashable, Sendable {
     public var page: String
     public var image: String
     public var annee: Int
+    public var type = ""               // type de jeu, de programme ou de démo
     public var votes = 0               // votes de la scène (Pouët), pour classer
     public init(id: String, titre: String, auteur: String = "", genre: Genre, rubrique: String = "", resume: String = "", source: String,
                 octets: Int64 = 0, droit: Droit = .libre, url: String = "", page: String = "", image: String = "", annee: Int = 0) {
@@ -78,6 +79,12 @@ public struct Titre: Identifiable, Codable, Hashable, Sendable {
     public var machine: String?        // machine choisie par l'utilisateur
     public var programme: String?      // programme choisi par l'utilisateur
     public var fiche: String?
+    public var annee: Int?
+    public var type: String?           // voir Classement
+    public var reference: String?      // jeu du catalogue embarqué
+    public var nomTrouve: String?      // nom retrouvé pendant la configuration
+    public var copies: [[String]]?     // autres copies du même titre, la plus sûre d'abord
+    public var config: Config?         // réglage trouvé automatiquement
     public init(id: String, nom: String, genre: Genre, nature: Nature, disques: [String], octets: Int64, ajoute: Date = Date()) {
         self.id = id; self.nom = nom; self.genre = genre; self.nature = nature; self.disques = disques; self.octets = octets; self.ajoute = ajoute
     }

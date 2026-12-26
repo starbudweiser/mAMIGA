@@ -23,8 +23,9 @@ public final class Bibliotheque: @unchecked Sendable {
             presents = Set(l.map(\.id))
             for t in l {
                 guard var a = connus[t.id] else { connus[t.id] = t; continue }
-                a.nature = t.nature; a.disques = t.disques; a.octets = t.octets
-                if a.fiche == nil { a.genre = t.genre; a.nom = t.nom }
+                a.nature = t.nature; a.disques = t.disques; a.copies = t.copies; a.octets = t.octets
+                a.annee = t.annee ?? a.annee; a.type = t.type?.nonVide ?? a.type; a.reference = t.reference
+                if a.fiche == nil { a.genre = t.genre; a.nom = a.nomTrouve ?? t.nom; a.auteur = t.auteur; a.resume = t.resume; a.source = t.source; if !t.image.isEmpty { a.image = t.image } }
                 connus[t.id] = a
             }
             if connus.count > presents.count + 5000 { connus = connus.filter { presents.contains($0.key) || $0.value.favori || $0.value.lance != nil } }
@@ -32,14 +33,16 @@ public final class Bibliotheque: @unchecked Sendable {
         ecrire()
     }
     public func modifier(_ id: String, _ f: (inout Titre) -> Void) {
-        verrou.withLock { if var t = connus[id] { f(&t); connus[id] = t } }
-        ecrire()
+        noter(id, f); ecrire()
     }
+    /// Comme `modifier`, sans écrire : pour de nombreux changements d'affilée, suivis d'un `enregistrer`.
+    public func noter(_ id: String, _ f: (inout Titre) -> Void) { verrou.withLock { if var t = connus[id] { f(&t); connus[id] = t } } }
+    public func enregistrer() { ecrire() }
     /// Associe un fichier téléchargé à sa fiche.
     public func associer(_ id: String, _ f: Fiche, nature: Nature, octets: Int64) {
         verrou.withLock {
             var t = connus[id] ?? Titre(id: id, nom: f.titre, genre: f.genre, nature: nature, disques: [id], octets: octets)
-            t.nom = f.titre; t.genre = f.genre; t.auteur = f.auteur; t.resume = f.resume; t.source = f.source; t.image = f.image; t.fiche = f.id
+            t.nom = f.source == "Aminet" ? Noms.propre(f.titre) : f.titre; t.genre = f.genre; t.auteur = f.auteur; t.resume = f.resume; t.source = f.source; t.image = f.image; t.fiche = f.id; t.type = f.type; if f.annee > 0 { t.annee = f.annee }
             connus[id] = t; presents.insert(id)
         }
         ecrire()

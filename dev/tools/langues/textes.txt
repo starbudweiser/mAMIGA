@@ -343,3 +343,125 @@ sources|Sources|Sources|Fuentes|Fonti
 image|Image|Picture|Imagen|Immagine
 dossier.perdu|Le dossier « %1 » est introuvable|The folder “%1” cannot be found|No se encuentra la carpeta «%1»|Impossibile trovare la cartella “%1”
 dossier.perdu.d|Il a peut-être été déplacé. Choisis-le de nouveau dans les réglages.|It may have been moved. Choose it again in Settings.|Puede que se haya movido. Vuelve a elegirla en los ajustes.|Forse è stata spostata. Sceglila di nuovo nelle impostazioni.
+config|Configuration|Setup|Configuración|Configurazione
+config.cours|Configuration automatique|Automatic setup|Configuración automática|Configurazione automatica
+config.cours.d|Titre %1 sur %2 : %3|Title %1 of %2: %3|Título %1 de %2: %3|Titolo %1 di %2: %3
+config.pause|En pause pendant ta partie|Paused while you play|En pausa mientras juegas|In pausa mentre giochi
+config.finie|Configuration terminée|Setup complete|Configuración terminada|Configurazione completata
+config.finie.d|%1 titres prêts, %2 à vérifier|%1 titles ready, %2 to check|%1 títulos listos, %2 por comprobar|%1 titoli pronti, %2 da controllare
+config.refaire|Configurer à nouveau|Set Up Again|Configurar de nuevo|Configura di nuovo
+auto.config|Configurer les titres automatiquement|Set up titles automatically|Configurar los títulos automáticamente|Configura i titoli automaticamente
+auto.config.d|mAMIGA essaie chaque nouveau titre, sans son ni fenêtre, et retient la machine sur laquelle il démarre|mAMIGA tries each new title with no sound or window and keeps the machine it starts on|mAMIGA prueba cada título nuevo, sin sonido ni ventana, y conserva la máquina en la que arranca|mAMIGA prova ogni nuovo titolo, senza audio né finestra, e conserva la macchina su cui si avvia
+rapport|Rapport de configuration|Setup report|Informe de configuración|Rapporto di configurazione
+rapport.d|Résultat de la dernière analyse|Results of the last scan|Resultado del último análisis|Risultato dell'ultima analisi
+rapport.voir|Voir le rapport|View Report|Ver el informe|Vedi rapporto
+rapport.resume|%1 fichiers analysés dans ton dossier|%1 files scanned in your folder|%1 archivos analizados en tu carpeta|%1 file analizzati nella tua cartella
+rapport.interrompu|Configuration interrompue. %1 fichiers analysés dans ton dossier|Setup stopped. %1 files scanned in your folder|Configuración interrumpida. %1 archivos analizados en tu carpeta|Configurazione interrotta. %1 file analizzati nella tua cartella
+rap.prets|Prêts à jouer|Ready to play|Listos para jugar|Pronti per giocare
+rap.incertains|À vérifier|To check|Por comprobar|Da controllare
+rap.echecs|Ne démarrent pas|Won't start|No arrancan|Non si avviano
+rap.roms|ROM reconnues|ROMs recognised|ROM reconocidas|ROM riconosciute
+rap.machines|Machines|Machines|Máquinas|Macchine
+rap.autres|Autres fichiers|Other files|Otros archivos|Altri file
+rap.refaire|Réessayer ces titres|Try These Again|Reintentar estos títulos|Riprova questi titoli
+rap.ouvrir|Ouvrir|Open|Abrir|Apri
+rap.choisis|Titres réglés par toi : %1|Titles you set yourself: %1|Títulos ajustados por ti: %1|Titoli impostati da te: %1
+rap.choisis.d|mAMIGA garde ton choix de machine|mAMIGA keeps your choice of machine|mAMIGA conserva la máquina que elegiste|mAMIGA mantiene la macchina che hai scelto
+rap.media|Musiques et images : %1|Music and pictures: %1|Músicas e imágenes: %1|Musiche e immagini: %1
+rap.media.d|Elles s'ouvrent directement, sans machine|They open directly, without a machine|Se abren directamente, sin máquina|Si aprono direttamente, senza macchina
+rap.inconnues|ROM non utilisées : %1|Unused ROMs: %1|ROM no utilizadas: %1|ROM non usate: %1
+rap.inconnues.d|Copies modifiées, abîmées ou d'un autre type|Modified, damaged or other kinds of copies|Copias modificadas, dañadas o de otro tipo|Copie modificate, danneggiate o di altro tipo
+cfg.verifie|Démarrage vérifié|Start-up verified|Arranque comprobado|Avvio verificato
+cfg.incertain|À vérifier|To check|Por comprobar|Da controllare
+cfg.echec|Ne démarre pas|Won't start|No arranca|Non si avvia
+cfg.essaye|Dernier réglage : %1.|Current setup: %1.|Ajuste actual: %1.|Impostazione attuale: %1.
+cfg.plante|Le programme plante au démarrage.|The program crashes at start-up.|El programa falla al arrancar.|Il programma si blocca all'avvio.
+cfg.erreur|L'Amiga affiche une erreur système.|The Amiga shows a system error.|El Amiga muestra un error del sistema.|L'Amiga mostra un errore di sistema.
+cfg.disque|La machine ne démarre pas sur ce disque. Il s'utilise peut-être avec un autre.|The machine does not boot from this disk. It may need another one.|La máquina no arranca con este disco. Puede que necesite otro.|La macchina non si avvia da questo disco. Forse ne serve un altro.
+cfg.invite|Le programme rend la main sans rien afficher. Il attend peut-être une commande ou un fichier.|The program quits without showing anything. It may expect a command or a file.|El programa termina sin mostrar nada. Quizá espera un comando o un archivo.|Il programma termina senza mostrare nulla. Forse aspetta un comando o un file.
+cfg.noir|Le programme tourne, mais l'écran reste vide.|The program runs, but the screen stays empty.|El programa funciona, pero la pantalla sigue vacía.|Il programma funziona, ma lo schermo resta vuoto.
+cfg.son|Le son joue, mais l'écran reste vide.|Sound plays, but the screen stays empty.|Hay sonido, pero la pantalla sigue vacía.|L'audio funziona, ma lo schermo resta vuoto.
+cfg.fixe|Une image fixe s'affiche, sans son.|A still picture appears, with no sound.|Aparece una imagen fija, sin sonido.|Appare un'immagine fissa, senza audio.
+cfg.illisible|L'archive n'a pas pu être ouverte.|The archive could not be opened.|No se pudo abrir el archivo.|Non è stato possibile aprire l'archivio.
+cfg.programme|Aucun programme Amiga trouvé dans cette archive.|No Amiga program found in this archive.|No hay ningún programa de Amiga en este archivo.|Nessun programma Amiga trovato in questo archivio.
+en.pause|En pause|Paused|En pausa|In pausa
+arreter|Arrêter|Stop|Detener|Interrompi
+rap.prevus|Pas encore essayés : %1|Not tried yet: %1|Aún sin probar: %1|Non ancora provati: %1
+rap.prevus.d|mAMIGA a choisi leur machine d'après leur nom. Chaque analyse en essaie 120 de plus|mAMIGA picked their machine from their name. Each scan tries 120 more|mAMIGA eligió su máquina según el nombre. Cada análisis prueba 120 más|mAMIGA ha scelto la macchina in base al nome. Ogni analisi ne prova altri 120
+rap.copies|Copies regroupées : %1|Copies grouped: %1|Copias agrupadas: %1|Copie raggruppate: %1
+rap.copies.d|Chaque titre n'apparaît qu'une fois ; une autre copie sert si la première ne démarre pas|Each title appears once; another copy is used if the first won't start|Cada título aparece una vez; se usa otra copia si la primera no arranca|Ogni titolo appare una volta; se la prima copia non si avvia, ne viene usata un'altra
+rap.tout|Tout essayer|Try Everything|Probar todo|Prova tutto
+rap.premiers|300 premiers|first 300|primeros 300|primi 300
+copies|Copies|Copies|Copias|Copie
+vue.astuces|Astuces|Tips|Trucos|Trucchi
+ast.filtre|Afficher|Show|Mostrar|Mostra
+ast.miens|Mes jeux|My games|Mis juegos|I miei giochi
+ast.code|Codes et triches|Cheats|Trucos y códigos|Codici e trucchi
+ast.niveaux|Codes de niveaux|Level codes|Códigos de niveles|Codici dei livelli
+ast.conseil|Conseils|Hints|Consejos|Consigli
+ast.solution|Solutions|Walkthroughs|Soluciones|Soluzioni
+ast.chercher|Chercher un jeu ou un mot|Search a game or a word|Buscar un juego o una palabra|Cerca un gioco o una parola
+ast.rien.d|Essaie avec un seul mot du titre.|Try a single word from the title.|Prueba con una sola palabra del título.|Prova con una sola parola del titolo.
+ast.choisir|Choisis un jeu|Pick a game|Elige un juego|Scegli un gioco
+ast.choisir.d|Ses codes et sa solution s'affichent ici.|Its cheats and walkthrough appear here.|Aquí aparecen sus trucos y su solución.|Qui compaiono i trucchi e la soluzione.
+ast.source|Source : CheatCollection 1.9, Dirk Stoecker|Source: CheatCollection 1.9, Dirk Stoecker|Fuente: CheatCollection 1.9, Dirk Stoecker|Fonte: CheatCollection 1.9, Dirk Stoecker
+ast.source.fr|Source : CheatCollection 1.9, Dirk Stoecker. Traduction automatique ; l'original est sous EN.|Source: CheatCollection 1.9, Dirk Stoecker. Machine translation; the original is under EN.|Fuente: CheatCollection 1.9, Dirk Stoecker. Traducción automática; el original está en EN.|Fonte: CheatCollection 1.9, Dirk Stoecker. Traduzione automatica; l'originale è in EN.
+ast.aucune|Pas d'astuce pour ce titre|No tips for this title|No hay trucos para este título|Nessun trucco per questo titolo
+ast.aucune.d|Rien n'est connu sous le nom « %1 ». Cherche-le avec un autre mot.|Nothing is listed under "%1". Try searching with another word.|No hay nada con el nombre «%1». Búscalo con otra palabra.|Non c'è nulla sotto il nome «%1». Cercalo con un'altra parola.
+ast.retour|Revenir à %1|Back to %1|Volver a %1|Torna a %1
+ast.voir|Voir les astuces|View Tips|Ver los trucos|Vedi i trucchi
+aide|Aide|Help|Ayuda|Aiuto
+aide.d|Astuces du jeu en cours (⌘J)|Tips for the current game (⌘J)|Trucos del juego actual (⌘J)|Trucchi del gioco in corso (⌘J)
+menu.aide|Astuces du jeu|Game Tips|Trucos del juego|Trucchi del gioco
+n.jeux|%1 jeux|%1 games|%1 juegos|%1 giochi
+tri|Trier|Sort|Ordenar|Ordina
+tri.recents|Récents|Recent|Recientes|Recenti
+tri.nom|Nom|Name|Nombre|Nome
+tri.annee|Année|Year|Año|Anno
+tri.type|Type|Type|Tipo|Tipo
+tri.etat|État|Status|Estado|Stato
+aff.grandes|Grandes vignettes|Large thumbnails|Miniaturas grandes|Miniature grandi
+aff.petites|Petites vignettes|Small thumbnails|Miniaturas pequeñas|Miniature piccole
+aff.liste|Liste détaillée|Detailed list|Lista detallada|Elenco dettagliato
+type|Type|Type|Tipo|Tipo
+type.tous|Tous les types|All types|Todos los tipos|Tutti i tipi
+type.action|Action|Action|Acción|Azione
+type.plateforme|Plates-formes|Platform|Plataformas|Piattaforme
+type.tir|Tir|Shooter|Disparos|Sparatutto
+type.combat|Combat|Fighting|Lucha|Combattimento
+type.aventure|Aventure|Adventure|Aventura|Avventura
+type.role|Jeu de rôle|Role-playing|Rol|Gioco di ruolo
+type.strategie|Stratégie|Strategy|Estrategia|Strategia
+type.gestion|Gestion|Management|Gestión|Gestionale
+type.simulation|Simulation|Simulation|Simulación|Simulazione
+type.course|Course|Racing|Carreras|Corse
+type.sport|Sport|Sports|Deportes|Sport
+type.reflexion|Réflexion|Puzzle|Ingenio|Rompicapo
+type.flipper|Flipper|Pinball|Pinball|Flipper
+type.deux|À deux|Two-player|Para dos|Per due
+type.educatif|Éducatif|Educational|Educativo|Educativo
+type.complement|Complément|Add-on|Complemento|Espansione
+type.graphisme|Graphisme|Graphics|Gráficos|Grafica
+type.son|Son et musique|Sound and music|Sonido y música|Suono e musica
+type.bureautique|Bureautique|Office|Ofimática|Ufficio
+type.texte|Texte|Text|Texto|Testo
+type.developpement|Développement|Development|Desarrollo|Sviluppo
+type.internet|Internet|Internet|Internet|Internet
+type.disques|Disques|Disks|Discos|Dischi
+type.utilitaires|Utilitaires|Utilities|Utilidades|Utilità
+type.materiel|Matériel|Hardware|Hardware|Hardware
+type.documents|Documents|Documents|Documentos|Documenti
+type.demo|Démo|Demo|Demo|Demo
+type.intro|Intro|Intro|Intro|Intro
+type.cracktro|Cracktro|Cracktro|Cracktro|Cracktro
+type.musicdisk|Disque musical|Music disk|Disco musical|Disco musicale
+type.diaporama|Diaporama|Slideshow|Diapositivas|Presentazione
+type.magazine|Magazine|Magazine|Revista|Rivista
+desc.jeu|Jeu (%1)|Game (%1)|Juego (%1)|Gioco (%1)
+type.?|Non classés|Unsorted|Sin clasificar|Non classificati
+desc.jeu.complet|%1 édité par %2 en %3.|%1 published by %2 in %3.|%1 publicado por %2 en %3.|%1 pubblicato da %2 nel %3.
+desc.jeu.auteur|%1 édité par %2.|%1 published by %2.|%1 publicado por %2.|%1 pubblicato da %2.
+desc.jeu.annee|%1 sorti en %3.|%1 released in %3.|%1 publicado en %3.|%1 uscito nel %3.
+desc.demo.complet|%1 par %2, %3.|%1 by %2, %3.|%1 por %2, %3.|%1 di %2, %3.
+desc.demo.auteur|%1 par %2.|%1 by %2.|%1 por %2.|%1 di %2.
+desc.demo.annee|%1, %3.|%1, %3.|%1, %3.|%1, %3.

@@ -25,6 +25,13 @@ d.add(title(("Catalogue", "Catalogue"), ("Chercher et installer", "Search and in
                          "Discover offers the starter pack, collections and the demos the scene voted highest.")),
       ("Catalogue", "Catalogue"))
 
+d.add(title(("Bibliothèque", "Library"), ("Rangée et réglée toute seule", "Sorted and set up by itself")) +
+      shot("bibliotheque", ("Chaque titre est essayé en arrière-plan. mAMIGA garde la machine qui marche et affiche un rapport.",
+                            "Each title is tried in the background. mAMIGA keeps the machine that works and shows a report.")) +
+      bullets([("Les noms de fichiers deviennent des titres lisibles, avec éditeur, année et type.", "File names become readable titles, with publisher, year and type."),
+               ("Une page Astuces donne codes et solutions pour 1 288 jeux, en anglais et en français.", "A Tips page has cheats and walkthroughs for 1,288 games, in English and French.")]),
+      ("Bibliothèque", "Library"))
+
 d.opener("2", ("Comment ça marche", "How it works"),
          ("Du premier lancement à la première partie.", "From first launch to first game."),
          "how.jpg", ("Fonctionnement", "How it works"), right=True)

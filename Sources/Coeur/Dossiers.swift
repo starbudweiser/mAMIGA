@@ -21,6 +21,14 @@ public struct Dossiers: Sendable {
     public var bibliotheque: URL { donnees.appendingPathComponent("bibliotheque.json") }
     public var index: URL { donnees.appendingPathComponent("index.json") }
     public var machines: URL { donnees.appendingPathComponent("machines.json") }
+    public var rapport: URL { donnees.appendingPathComponent("rapport.json") }
+    /// Essais de la configuration automatique, à l'écart des parties de l'utilisateur.
+    public var essais: URL { donnees.appendingPathComponent("Essais", isDirectory: true) }
+    public func pourEssais() -> Dossiers {
+        let d = Dossiers(donnees: essais)
+        if !FileManager.default.fileExists(atPath: d.aros.path) { try? FileManager.default.createDirectory(at: aros, withIntermediateDirectories: true); try? FileManager.default.createSymbolicLink(at: d.aros, withDestinationURL: aros) }
+        return d
+    }
     public var aros: URL { donnees.appendingPathComponent("AROS", isDirectory: true) }
 
     /// Dossier de travail neuf, à l'abri des noms piégés.
@@ -32,6 +40,7 @@ public struct Dossiers: Sendable {
     /// Vide les restes d'une session interrompue.
     public func nettoyer() {
         for u in (try? FileManager.default.contentsOfDirectory(at: temporaire, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: u) }
+        try? FileManager.default.removeItem(at: essais)
     }
 }
 

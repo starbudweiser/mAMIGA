@@ -20,6 +20,20 @@ d.add(title(("Kickstart", "Kickstart"), ("Trois façons d'avancer", "Three ways 
              ("<b>Ta ROM.</b> Copie celle de ton Amiga avec GrabKick, puis ajoute le fichier.", "<b>Your ROM.</b> Copy it from your Amiga with GrabKick, then add the file.")]),
       ("Kickstart", "Kickstart"))
 
+d.add(title(("Configuration", "Setup"), ("mAMIGA règle tes titres", "mAMIGA sets up your titles")) +
+      shot("rapport", ("Le rapport s'ouvre après une analyse. Il dit ce qui est prêt et ce qui ne démarre pas.",
+                       "The report opens after a scan. It says what is ready and what won't start.")) +
+      bullets([("Chaque nouveau titre est démarré sans son ni fenêtre, sur plusieurs machines si besoin.", "Each new title is started with no sound or window, on several machines if needed."),
+               ("Une analyse essaie 120 titres au plus. Tout essayer les passe tous en revue.", "A scan tries up to 120 titles. Try Everything goes through all of them."),
+               ("Si tu choisis une machine, mAMIGA garde ton choix.", "If you choose a machine, mAMIGA keeps your choice.")]),
+      ("Configuration", "Setup"))
+d.add(title(("Astuces", "Tips"), ("Codes, conseils et solutions", "Cheats, hints and walkthroughs")) +
+      shot("astuces", ("1 288 jeux, en anglais et en français. La recherche porte aussi sur les textes.",
+                       "1,288 games, in English and French. The search covers the texts too.")) +
+      note(("Pendant une partie, <kbd>⌘J</kbd> ouvre les astuces du jeu en cours à côté de l'écran.",
+            "While playing, <kbd>⌘J</kbd> opens the tips for the current game next to the screen.")),
+      ("Astuces", "Tips"))
+
 d.opener("2", ("Jouer", "Play"),
          ("Pause, sauvegardes, rembobinage et manettes.", "Pause, saved games, rewind and controllers."),
          "play.jpg", ("Partie", "Game"), right=True)
@@ -27,7 +41,7 @@ d.add(title(("Partie", "Game"), ("Raccourcis", "Shortcuts")) +
       table((["Action", "Touches"], ["Action", "Keys"]),
             [([a, f"<kbd>{k}</kbd>"], [b, f"<kbd>{k}</kbd>"]) for a, b, k in [
                 ("Pause", "Pause", "⌘P"), ("Sauvegarder", "Save", "⌘S"), ("Rembobiner de 10 s", "Rewind 10 s", "⌘Z"),
-                ("Capturer l'image", "Take a screenshot", "⌘K"), ("Plein écran", "Full screen", "⌃⌘F"),
+                ("Capturer l'image", "Take a screenshot", "⌘K"), ("Astuces du jeu", "Game tips", "⌘J"), ("Plein écran", "Full screen", "⌃⌘F"),
                 ("Quitter la partie", "Quit the game", "⌘."), ("Libérer la souris", "Release the mouse", "⌃⌥")]]) +
       note(("Sans manette, les flèches dirigent et Ctrl tire. La sauvegarde devient possible quand le titre a fini de démarrer.",
             "Without a controller, use the arrow keys to move and Ctrl to fire. Saving becomes available once the title has finished starting.")),

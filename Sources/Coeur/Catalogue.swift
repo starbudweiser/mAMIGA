@@ -8,7 +8,7 @@ private let TEMPORAIRE = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 public final class Catalogue: @unchecked Sendable {
     private var db: OpaquePointer?
     private let file = DispatchQueue(label: "catalogue")
-    public static let version = 4
+    public static let version = 5
 
     public init(_ u: URL) throws {
         if sqlite3_open_v2(u.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil) != SQLITE_OK || !saine() {
@@ -22,7 +22,7 @@ public final class Catalogue: @unchecked Sendable {
         }
         try exec("""
         CREATE TABLE IF NOT EXISTS fiche(n INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, titre TEXT NOT NULL, auteur TEXT NOT NULL, genre TEXT NOT NULL, rubrique TEXT NOT NULL,
-          resume TEXT NOT NULL, source TEXT NOT NULL, octets INTEGER NOT NULL, droit TEXT NOT NULL, url TEXT NOT NULL, page TEXT NOT NULL, image TEXT NOT NULL, annee INTEGER NOT NULL, rang INTEGER NOT NULL);
+          resume TEXT NOT NULL, source TEXT NOT NULL, octets INTEGER NOT NULL, droit TEXT NOT NULL, url TEXT NOT NULL, page TEXT NOT NULL, image TEXT NOT NULL, annee INTEGER NOT NULL, rang INTEGER NOT NULL, type TEXT NOT NULL DEFAULT '');
         CREATE INDEX IF NOT EXISTS i_genre ON fiche(genre, rang DESC, titre COLLATE NOCASE);
         CREATE INDEX IF NOT EXISTS i_rang ON fiche(rang DESC, titre COLLATE NOCASE);
         CREATE INDEX IF NOT EXISTS i_rubrique ON fiche(rubrique, rang DESC, titre COLLATE NOCASE);
@@ -50,10 +50,11 @@ public final class Catalogue: @unchecked Sendable {
     private static func t(_ s: OpaquePointer, _ i: Int32) -> String { sqlite3_column_text(s, i).map { String(cString: $0) } ?? "" }
     private func entier(_ s: String, _ a: [Any] = []) -> Int { requete(s, a) { Int(sqlite3_column_int64($0, 0)) }.first ?? 0 }
     private func texte(_ s: String) -> String { requete(s) { Self.t($0, 0) }.first ?? "" }
-    private static let colonnes = "f.id,f.titre,f.auteur,f.genre,f.rubrique,f.resume,f.source,f.octets,f.droit,f.url,f.page,f.image,f.annee"
+    private static let colonnes = "f.id,f.titre,f.auteur,f.genre,f.rubrique,f.resume,f.source,f.octets,f.droit,f.url,f.page,f.image,f.annee,f.type"
     private static func fiche(_ s: OpaquePointer) -> Fiche {
-        Fiche(id: t(s, 0), titre: t(s, 1), auteur: t(s, 2), genre: Genre(rawValue: t(s, 3)) ?? .programme, rubrique: t(s, 4), resume: t(s, 5), source: t(s, 6),
+        var f = Fiche(id: t(s, 0), titre: t(s, 1), auteur: t(s, 2), genre: Genre(rawValue: t(s, 3)) ?? .programme, rubrique: t(s, 4), resume: t(s, 5), source: t(s, 6),
               octets: sqlite3_column_int64(s, 7), droit: Droit(rawValue: t(s, 8)) ?? .libre, url: t(s, 9), page: t(s, 10), image: t(s, 11), annee: Int(sqlite3_column_int(s, 12)))
+        f.type = t(s, 13); return f
     }
 
     /// Remplace toutes les fiches d'une source, en une transaction : une mise à jour interrompue ne laisse rien à moitié.
@@ -64,7 +65,7 @@ public final class Catalogue: @unchecked Sendable {
                 try exec("DELETE FROM mots WHERE rowid IN (SELECT n FROM fiche WHERE source='\(source.replacingOccurrences(of: "'", with: "''"))')")
                 _ = requete("DELETE FROM fiche WHERE source=?", [source]) { _ in }
                 var a: OpaquePointer?, b: OpaquePointer?
-                guard sqlite3_prepare_v2(db, "INSERT OR IGNORE INTO fiche(id,titre,auteur,genre,rubrique,resume,source,octets,droit,url,page,image,annee,rang) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", -1, &a, nil) == SQLITE_OK,
+                guard sqlite3_prepare_v2(db, "INSERT OR IGNORE INTO fiche(id,titre,auteur,genre,rubrique,resume,source,octets,droit,url,page,image,annee,rang,type) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", -1, &a, nil) == SQLITE_OK,
                       sqlite3_prepare_v2(db, "INSERT INTO mots(rowid,titre,auteur,resume) VALUES(?,?,?,?)", -1, &b, nil) == SQLITE_OK else { throw ErreurAmiga("err.catalogue") }
                 defer { sqlite3_finalize(a); sqlite3_finalize(b) }
                 for f in fiches {
@@ -74,7 +75,7 @@ public final class Catalogue: @unchecked Sendable {
                     for (i, x) in [f.droit.rawValue, f.url, f.page, f.image].enumerated() { sqlite3_bind_text(a, Int32(i + 9), x, -1, TEMPORAIRE) }
                     sqlite3_bind_int(a, 13, Int32(f.annee))
                     let rang = (f.source == "mAMIGA" || f.id.hasPrefix("aros:") || f.id.hasPrefix("shop:") ? 100_000 : 0) + f.votes * 4 + (f.image.isEmpty ? 0 : 20) + (f.url.isEmpty ? 0 : 30) + (f.titre.first?.isLetter == true ? 5 : 0)
-                    sqlite3_bind_int(a, 14, Int32(rang))
+                    sqlite3_bind_int(a, 14, Int32(rang)); sqlite3_bind_text(a, 15, Classement.type(f, Bible.commune), -1, TEMPORAIRE)
                     guard sqlite3_step(a) == SQLITE_DONE else { throw ErreurAmiga("err.catalogue") }
                     if sqlite3_changes(db) == 1 {
                         sqlite3_bind_int64(b, 1, sqlite3_last_insert_rowid(db))
@@ -92,8 +93,8 @@ public final class Catalogue: @unchecked Sendable {
     }
     public func echec(source: String, _ motif: String) { file.sync { _ = requete("UPDATE source SET etat=? WHERE nom=?", [motif, source]) { _ in } } }
 
-    public struct Filtre: Sendable, Equatable { public var genre: Genre?, rubriques: [String], droit: Droit?, texte: String, masquees: [String]
-        public init(genre: Genre? = nil, rubriques: [String] = [], droit: Droit? = nil, texte: String = "", masquees: [String] = []) { self.genre = genre; self.rubriques = rubriques; self.droit = droit; self.texte = texte; self.masquees = masquees } }
+    public struct Filtre: Sendable, Equatable { public var genre: Genre?, rubriques: [String], droit: Droit?, texte: String, masquees: [String], type = ""
+        public init(genre: Genre? = nil, rubriques: [String] = [], droit: Droit? = nil, texte: String = "", masquees: [String] = [], type: String = "") { self.genre = genre; self.rubriques = rubriques; self.droit = droit; self.texte = texte; self.masquees = masquees; self.type = type } }
 
     /// Mots tapés → expression FTS5 sûre : chaque mot devient un préfixe entre guillemets.
     static func expression(_ s: String) -> String {
@@ -105,6 +106,7 @@ public final class Catalogue: @unchecked Sendable {
         if !m.isEmpty { a.append(m) }
         if let g = f.genre { ou.append("f.genre=?"); a.append(g.rawValue) }
         if !f.rubriques.isEmpty { ou.append("f.rubrique IN (" + f.rubriques.map { _ in "?" }.joined(separator: ",") + ")"); a += f.rubriques }
+        if !f.type.isEmpty { ou.append("f.type=?"); a.append(f.type == "?" ? "" : f.type) }
         if let d = f.droit { ou.append("f.droit=?"); a.append(d.rawValue); if d == .libre { ou.append("f.url<>''") } }
         if !f.masquees.isEmpty { ou.append("f.source NOT IN (" + f.masquees.map { _ in "?" }.joined(separator: ",") + ")"); a += f.masquees }
         // Un ou deux caractères : début du titre, la recherche plein texte trierait des dizaines de milliers de lignes.
@@ -117,6 +119,19 @@ public final class Catalogue: @unchecked Sendable {
         return file.sync { requete(sql, a, Self.fiche) }
     }
     public func fiche(_ id: String) -> Fiche? { file.sync { requete("SELECT \(Self.colonnes) FROM fiche f WHERE f.id=?", [id], Self.fiche).first } }
+    /// Fiches d'une source, par nom simplifié, pour reconnaître un titre.
+    public func noms(source: String) -> [String: Fiche] {
+        let l = file.sync { requete("SELECT \(Self.colonnes) FROM fiche f WHERE f.source=? ORDER BY f.rang DESC", [source], Self.fiche) }
+        return Dictionary(l.map { (Noms.cle($0.titre), $0) }, uniquingKeysWith: { a, _ in a })
+    }
+    /// Paquet d'Aminet portant ce nom de fichier, s'il n'y en a qu'un.
+    public func aminet(_ fichier: String) -> Fiche? {
+        let t = (fichier as NSString).deletingPathExtension.replacingOccurrences(of: "_", with: " ")
+        let l = file.sync { requete("SELECT \(Self.colonnes) FROM fiche f WHERE f.titre=? COLLATE NOCASE AND f.source='Aminet' LIMIT 20", [t], Self.fiche) }.filter { ($0.id as NSString).lastPathComponent.caseInsensitiveCompare(fichier) == .orderedSame }
+        return l.count == 1 ? l[0] : nil
+    }
+    /// Nombre de fiches par type.
+    public func types(_ g: Genre) -> [String: Int] { file.sync { Dictionary(requete("SELECT CASE type WHEN '' THEN '?' ELSE type END,COUNT(*) FROM fiche WHERE genre=? GROUP BY type", [g.rawValue]) { (Self.t($0, 0), Int(sqlite3_column_int64($0, 1))) }, uniquingKeysWith: { a, _ in a }) } }
     public func comptes() -> [Genre: Int] {
         file.sync { Dictionary(requete("SELECT genre,COUNT(*) FROM fiche GROUP BY genre") { (Genre(rawValue: Self.t($0, 0)), Int(sqlite3_column_int64($0, 1))) }.compactMap { g, n in g.map { ($0, n) } }, uniquingKeysWith: +) }
     }

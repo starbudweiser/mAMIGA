@@ -14,6 +14,28 @@ Everything goes there: downloads, imports and ROMs. mAMIGA watches this folder a
 
 To change it, open Settings › Folder › Choose.
 
+## Automatic setup
+
+After each scan, mAMIGA starts the new titles one by one, with no sound or window. It watches the screen, tries several machines and Kickstarts, and keeps the first setup that works. A report sums up the result:
+
+- Ready to play: the title started.
+- To check: the program runs, but the screen stays empty or still.
+- Won't start: the report gives the reason and the last setup tried.
+
+Each scan tries up to 120 titles. The others get a machine based on their name; Try Everything goes through all of them. Setup pauses while you play. If you choose a machine yourself, mAMIGA leaves it alone.
+
+## Names, types and views
+
+File names become readable titles: `Basket Manager, The (1990)(Simulmondo).zip` appears as "The Basket Manager", with its publisher and year. Copies of the same title are grouped into one entry.
+
+The library offers large thumbnails, small thumbnails and a detailed list. You can sort by date, name, year, type or status. In Games, Demos and Programs, a menu filters by type: platform, adventure, graphics and so on. The catalogue has the same menu.
+
+## Tips and walkthroughs
+
+The Tips page holds cheats, hints and walkthroughs for 1,288 games, in English and French. The search covers game names and text. My games limits the list to the ones in your library.
+
+While playing, Help (⌘J) opens the tips for the current game next to the screen.
+
 ## Finding and installing
 
 In Catalogue, search for a title or an author, or start from a collection. The label tells you what you need:
@@ -34,7 +56,7 @@ Kickstart is the Amiga's boot ROM, still under copyright. You have three options
 2. Buy a licence from Cloanto (Amiga Forever) or Hyperion (AmigaOS 3.2). The page opens in the app.
 3. Copy the ROM from your own Amiga with GrabKick, then add the file.
 
-A recognised ROM is used automatically by the machine it belongs to.
+A recognised ROM is used automatically by the machine it belongs to. The CD32 needs two ROMs: its Kickstart and its extended ROM.
 
 ## While playing
 
@@ -44,6 +66,7 @@ A recognised ROM is used automatically by the machine it belongs to.
 | Save | ⌘S |
 | Rewind 10 seconds | ⌘Z |
 | Take a screenshot | ⌘K |
+| Game tips | ⌘J |
 | Full screen | ⌃⌘F |
 | Quit the game | ⌘. |
 | Release the mouse | ⌃⌥ |
@@ -52,6 +75,7 @@ Without a controller, use the arrow keys to move and Ctrl to fire. Saving become
 
 ## If a title does not start
 
+- Right-click the title, then choose Set Up Again.
 - Pick another program: an archive often contains several.
 - Change the machine on the title's page. Recent demos often need the Amiga 1200 with a 68060.
 - If the title crashes with AROS, it probably needs an original Kickstart.

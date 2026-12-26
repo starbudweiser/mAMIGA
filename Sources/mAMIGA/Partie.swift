@@ -13,7 +13,8 @@ import SwiftUI
     private(set) var plan: Plan?
     var pause = false
     var vitesse = 1
-    var options = false
+    var options = false { didSet { if options { aide = false } } }
+    var aide = false { didSet { if aide { options = false; appli.entrees.liberer(); appli.entrees.relacher() } } }
     var captive = false
     var info = ""
     var avis = ""

@@ -45,15 +45,15 @@ import SwiftUI
     @objc func apropos() { APropos.montrer() }
     @objc func reglages() { Fenetre.appli.feuille = .reglages("general") }
     @objc func ajouter() { Fenetre.appli.feuille = .ajouter }
-    @objc func analyser() { Fenetre.appli.analyser() }
+    @objc func analyser() { Fenetre.appli.analyser(demande: true) }
     @objc func montrerDossier() { NSWorkspace.shared.open(Fenetre.appli.reglages.dossier) }
-    @objc func biblio() { aller(.biblio) }; @objc func cata() { aller(.cata) }; @objc func mach() { aller(.mach) }
+    @objc func biblio() { aller(.biblio) }; @objc func cata() { aller(.cata) }; @objc func mach() { aller(.mach) }; @objc func astuces() { aller(.astuces) }; @objc func aide() { if let p = Fenetre.appli.partie { p.aide.toggle() } else { astuces() } }
     private func aller(_ v: Vue) { let a = Fenetre.appli!; a.accueil = false; a.web = nil; a.vue = v }
     @objc func pause() { Fenetre.appli.partie?.basculerPause() }; @objc func sauver() { Fenetre.appli.partie?.sauvegarder() }; @objc func reculer() { Fenetre.appli.partie?.rembobiner() }; @objc func capturer() { Fenetre.appli.partie?.capturer() }; @objc func quitterPartie() { Fenetre.appli.partie?.quitter() }
     @objc func agrandir() { zoom(1) }; @objc func reduire() { zoom(-1) }; @objc func reelle() { zoom(0) }
     private func zoom(_ p: Int) { Fenetre.zoomer(InterfaceZoom.next(from: Fenetre.appli.reglages.taille, step: p, in: Fenetre.tailles)) }
     @objc func majs() { UpdateEngine.shared.checkNow() }
-    func validateMenuItem(_ i: NSMenuItem) -> Bool { let p = Fenetre.appli?.partie; switch i.action { case #selector(sauver), #selector(reculer): return p?.session != nil && p?.etats == true; case #selector(pause), #selector(capturer), #selector(quitterPartie): return p?.session != nil; case #selector(biblio), #selector(cata), #selector(mach), #selector(ajouter), #selector(reglages): return p == nil; default: return true } }
+    func validateMenuItem(_ i: NSMenuItem) -> Bool { let p = Fenetre.appli?.partie; switch i.action { case #selector(sauver), #selector(reculer): return p?.session != nil && p?.etats == true; case #selector(pause), #selector(capturer), #selector(quitterPartie): return p?.session != nil; case #selector(biblio), #selector(cata), #selector(mach), #selector(astuces), #selector(ajouter), #selector(reglages): return p == nil; default: return true } }
 }
 @MainActor enum Menus {
     static func poser() {
@@ -63,9 +63,9 @@ import SwiftUI
         _ = menu("mAMIGA", [e("menu.apropos", #selector(Delegue.apropos), cible: d), e("menu.maj", #selector(Delegue.majs), cible: d), .separator(), e("menu.reglages", #selector(Delegue.reglages), ",", cible: d), .separator(), e("menu.masquer", #selector(NSApplication.hide(_:)), "h"), e("menu.autres", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]), .separator(), e("menu.quitter", #selector(NSApplication.terminate(_:)), "q")])
         _ = menu(L("menu.fichier"), [e("ajouter", #selector(Delegue.ajouter), "o", cible: d), e("menu.dossier", #selector(Delegue.montrerDossier), cible: d), e("menu.analyser", #selector(Delegue.analyser), "r", cible: d), .separator(), e("fermer", #selector(NSWindow.performClose(_:)), "w")])
         _ = menu(L("menu.edition"), [e("menu.couper", #selector(NSText.cut(_:)), "x"), e("menu.copier", #selector(NSText.copy(_:)), "c"), e("menu.coller", #selector(NSText.paste(_:)), "v"), e("menu.tout", #selector(NSText.selectAll(_:)), "a")])
-        let p = menu(L("menu.presentation"), [e("vue.biblio", #selector(Delegue.biblio), "1", cible: d), e("vue.cata", #selector(Delegue.cata), "2", cible: d), e("vue.mach", #selector(Delegue.mach), "3", cible: d), .separator()])
+        let p = menu(L("menu.presentation"), [e("vue.biblio", #selector(Delegue.biblio), "1", cible: d), e("vue.cata", #selector(Delegue.cata), "2", cible: d), e("vue.astuces", #selector(Delegue.astuces), "3", cible: d), e("vue.mach", #selector(Delegue.mach), "4", cible: d), .separator()])
         InterfaceZoom.addMenuItems(to: p, titles: (L("menu.agrandir"), L("menu.reduire"), L("menu.reelle")), target: d, actions: (#selector(Delegue.agrandir), #selector(Delegue.reduire), #selector(Delegue.reelle))); p.addItem(.separator()); p.addItem(e("plein.ecran", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]))
-        _ = menu(L("menu.partie"), [e("menu.pause", #selector(Delegue.pause), "p", cible: d), e("sauvegarder", #selector(Delegue.sauver), "s", cible: d), e("rembobiner", #selector(Delegue.reculer), "z", cible: d), e("capturer", #selector(Delegue.capturer), "k", cible: d), .separator(), e("menu.finpartie", #selector(Delegue.quitterPartie), ".", cible: d)])
+        _ = menu(L("menu.partie"), [e("menu.pause", #selector(Delegue.pause), "p", cible: d), e("sauvegarder", #selector(Delegue.sauver), "s", cible: d), e("rembobiner", #selector(Delegue.reculer), "z", cible: d), e("capturer", #selector(Delegue.capturer), "k", cible: d), e("menu.aide", #selector(Delegue.aide), "j", cible: d), .separator(), e("menu.finpartie", #selector(Delegue.quitterPartie), ".", cible: d)])
         NSApp.windowsMenu = menu(L("menu.fenetre"), [e("menu.reduire.fenetre", #selector(NSWindow.performMiniaturize(_:)), "m"), e("menu.zoom", #selector(NSWindow.performZoom(_:)))]); NSApp.mainMenu = b
     }
 }

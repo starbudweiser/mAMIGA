@@ -32,6 +32,18 @@ import SwiftUI
         case "titres": return a.titres.map { "\($0.nom)|\($0.genre.rawValue)|\($0.nature.rawValue)|\($0.id)" }.joined(separator: " ; ")
         case "choisir": if let t = a.titres.first(where: { $0.nom == x }) { a.selectionner(t); return "ok" }; return "absent"
         case "lancer": guard let t = a.titres.first(where: { $0.nom == x || $0.id == x }) else { return "absent" }; if !y.isEmpty { a.poserMachine(t, y) }; a.lancer(a.biblio.titre(t.id)!); return await partie(a)
+        case "configurer": for _ in 0..<(Int(x) ?? 60) * 10 { if a.config.etat == nil && !a.config.actif && a.analyse == nil { break }; try? await Task.sleep(for: .milliseconds(100)) }; let r = a.config.rapport ?? Rapport(); return "actif=\(a.config.actif) roms=\(r.roms)/\(r.romsInconnues) prets=\(r.prets.map { $0.nom + "→" + $0.detail }) incertains=\(r.incertains.map { $0.nom + "→" + $0.motif }) echecs=\(r.echecs.map { $0.nom + "→" + $0.motif }) machines=\(r.machines.map(\.detail)) feuille=\(a.feuille?.id ?? "") bandeau=\(a.config.nouveau)"
+        case "rapport": a.feuille = .rapport; return "ok"
+        case "fermer": a.feuille = nil; return "ok"
+        case "aide": a.partie?.aide = x != "0"; return a.partie?.titre.flatMap { a.astuces.pour($0.nom)?.nom } ?? "aucune"
+        case "astuce": a.vue = .astuces; a.sorteAstuce = y; a.texteAstuce = x; try? await Task.sleep(for: .milliseconds(700)); return "\(a.astuces.toutes.count) → \(a.astuce?.nom ?? "rien")"
+        case "affichage": a.reglages.affichage = Affichage(rawValue: x) ?? .grandes; a.reglages.tri = Tri(rawValue: y) ?? .recents; return "ok"
+        case "type": a.type = x; return "\(a.types) \(a.titresVisibles.count)"
+        case "fiches": return a.titres.map { "\($0.nom)|\($0.type ?? "")|\($0.annee ?? 0)|\($0.auteur)|\($0.description_)" }.joined(separator: " ; ")
+        case "chrono": let d = Date(); for _ in 0..<20 { _ = a.titresVisibles.count }; let v = Date().timeIntervalSince(d) / 20; let e = Date(); a.rafraichir(); let r = Date().timeIntervalSince(e); let g = Date(); a.biblio.enregistrer(); return String(format: "liste %.1f ms, rafraichir %.1f ms, écrire %.0f ms", v * 1000, r * 1000, Date().timeIntervalSince(g) * 1000)
+        case "echantillon": let l = a.titres; return stride(from: 0, to: l.count, by: max(1, l.count / (Int(x) ?? 40))).map { "\(l[$0].nom)|\(l[$0].type ?? "")|\(l[$0].annee ?? 0)|\(l[$0].auteur)|d\(l[$0].disques.count)|c\((l[$0].copies?.count ?? 0) + 1)" }.joined(separator: "\n   ") + "\ntypes=\(a.titres.reduce(into: [String: Int]()) { $0[$1.type ?? "", default: 0] += 1 }) refs=\(a.titres.filter { $0.reference != nil }.count) astuces=\(a.titres.filter { a.astuces.pour($0.nom) != nil }.count)"
+        case "bureau": a.lancerBureau(); return await partie(a)
+        case "kickstart": if var m = a.machines.first(where: { $0.id == x }) { m.kickstart = y; a.enregistrer(m); return "ok" }; return "absente"
         case "machine": a.lancerMachine(a.machines.first { $0.id == x } ?? a.machines[0]); return await partie(a)
         case "reprendre": guard let t = a.partie?.titre ?? a.titre, let s = a.parties.first else { return "aucune" }; a.lancer(t, etat: s); return await partie(a)
         case "etat": guard let p = a.partie, let s = p.session else { return "aucune partie" }; let n = partage_images_total(s.partage), sp = partage_son_ecrit(s.partage); try? await Task.sleep(for: .seconds(1)); return "images/s=\(partage_images_total(s.partage) &- n) son/s=\(partage_son_ecrit(s.partage) &- sp) trous=\(p.trous) perdu=\(partage_son_perdu(s.partage)) retour=\(partage_points_retour(s.partage)) crete=\(p.crete()) avis=\(p.avis) dessinees=\(ecran()?.dessinees ?? -1) visible=\(Fenetre.principale?.occlusionState.contains(.visible) == true)"

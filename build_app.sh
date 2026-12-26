@@ -1,8 +1,9 @@
 #!/bin/bash
 # Compile, signe et installe mAMIGA. DEV=1 : édition de développement dans dev/work/build, sans installer.
 # VERSION=x.y.z pour fixer la version ; INSTALL_DIR pour changer le dossier d'installation.
+# Sans les outils de signature de l'auteur, l'appli reçoit une signature locale (ad hoc), suffisante pour s'en servir sur ce Mac.
 set -euo pipefail
-cd "$(dirname "$0")"; R="$PWD"; T="/Volumes/OWC 6To/TAF/DEV/_TOOLS"; S=/tmp/mamiga-build
+cd "$(dirname "$0")"; R="$PWD"; T="${MAMIGA_OUTILS:-/Volumes/OWC 6To/TAF/DEV/_TOOLS}"; S="${MAMIGA_BUILD:-/tmp/mamiga-build}"
 VERSION="${VERSION:-$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)}"; VERSION="${VERSION:-1.0.0}"
 NUMERO="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 [ -x dev/work/build/mamiga-moteur ] || moteur/compiler.sh
@@ -17,9 +18,15 @@ pose() { cp "$1" "$2.neuf"; mv -f "$2.neuf" "$2"; }
 pose "$S/release/mAMIGA" "$C/MacOS/mAMIGA"; strip -x "$C/MacOS/mAMIGA" 2>/dev/null || true
 pose dev/work/build/mamiga-moteur "$C/Helpers/mamiga-moteur"
 for f in roms.json demozoo.json.gz aminet-index.gz essentiels.json aros-systeme.zip aros-rom.bin aros-ext.bin AtkinsonHyperlegibleNext.ttf OFL.txt; do cp "Resources/$f" "$C/Resources/"; done
-cp Resources/Langues/*.json "$C/Resources/Langues/"; cp assets/AppIcon.icns LICENSE "$C/Resources/"
+cp Resources/Langues/*.json "$C/Resources/Langues/"; cp assets/AppIcon.icns LICENSE THIRD_PARTY.md "$C/Resources/"
 for l in fr en es it; do mkdir -p "$C/Resources/$l.lproj"; printf 'CFBundleName = "%s";\n' "$NOM" > "$C/Resources/$l.lproj/InfoPlist.strings"; done
 sed -e "s/@ID@/$ID/" -e "s/@NOM@/$NOM/" -e "s/@VERSION@/$VERSION/" -e "s/@NUMERO@/$NUMERO/" assets/Info.plist > "$C/Info.plist"; printf 'APPL????' > "$C/PkgInfo"; plutil -lint -s "$C/Info.plist"
-SIGN_RUNTIME=1 SIGN_ENTITLEMENTS="$R/assets/moteur.entitlements" "$T/sign_binary.sh" "$C/Helpers/mamiga-moteur" "$ID.moteur"
-SIGN_RUNTIME=1 SIGN_NO_DEEP=1 "$T/sign_app.sh" "$A"
+if [ -x "$T/sign_app.sh" ]; then
+  SIGN_RUNTIME=1 SIGN_ENTITLEMENTS="$R/assets/moteur.entitlements" "$T/sign_binary.sh" "$C/Helpers/mamiga-moteur" "$ID.moteur"
+  SIGN_RUNTIME=1 SIGN_NO_DEEP=1 "$T/sign_app.sh" "$A"
+else
+  xattr -cr "$A"
+  codesign --force --sign - --identifier "$ID.moteur" --entitlements assets/moteur.entitlements "$C/Helpers/mamiga-moteur"
+  codesign --force --sign - --identifier "$ID" "$A"
+fi
 echo "$A ($VERSION)"

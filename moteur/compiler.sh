@@ -3,7 +3,7 @@
 # Sortie : dev/work/build/mamiga-moteur. Les sources d'Amiberry vont dans dev/work/references/amiberry.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REV=8f525d5; REF=dev/work/references/amiberry; OBJ=/tmp/mamiga-moteur-14; export MACOSX_DEPLOYMENT_TARGET=14.0; SORTIE=dev/work/build/mamiga-moteur
+REV=8f525d5; REF=dev/work/references/amiberry; OBJ="${MAMIGA_OBJ:-/tmp/mamiga-moteur-14}"; export MACOSX_DEPLOYMENT_TARGET=14.0; SORTIE=dev/work/build/mamiga-moteur
 if [ ! -d "$REF" ]; then
   git clone -q https://github.com/BlitterStudio/amiberry "$REF"; git -C "$REF" checkout -q "$REV"; git -C "$REF" submodule update -q --init
 fi

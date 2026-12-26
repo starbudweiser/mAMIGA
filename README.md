@@ -10,6 +10,10 @@ mAMIGA runs Amiga software on a Mac and finds it for you. One app holds the emul
 
 ![mAMIGA catalogue, dark theme](docs/img/catalogue-en.png)
 
+## Download
+
+[Latest release](https://github.com/starbudweiser/mAMIGA/releases/latest): unzip `mAMIGA.zip` and move the app to your Applications folder. It is notarised by Apple and updates itself.
+
 ## Fonctionnalités
 
 - Catalogue : recherche dans environ 144 000 fiches, collections, pack de départ gratuit, navigateur intégré qui range ce qu'il télécharge.
@@ -33,6 +37,12 @@ mAMIGA runs Amiga software on a Mac and finds it for you. One app holds the emul
 ```
 
 Le premier passage télécharge Amiberry (révision figée) et compile le moteur. `DEV=1 ./build_app.sh` fabrique l'édition de développement dans `dev/work/build`.
+
+Il faut Xcode (ou ses outils en ligne de commande), Python 3 et une connexion Internet. Sans certificat Developer ID, l'appli reçoit une signature locale.
+
+## Licences
+
+mAMIGA est sous licence [GPL v3](LICENSE). [THIRD_PARTY.md](THIRD_PARTY.md) indique l'origine, la licence et le code source d'Amiberry, d'AROS et des autres composants. Chaque version publiée contient aussi le code source exact du moteur.
 
 ## Documentation
 

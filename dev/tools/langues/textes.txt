@@ -252,12 +252,15 @@ carte|Carte graphique|Graphics card|Tarjeta gráfica|Scheda grafica
 carte.d|Pour le bureau et les disques durs|For the desktop and hard disks|Para el escritorio y los discos duros|Per la scrivania e i dischi rigidi
 carte.picasso|Sous AROS, le rouge et le bleu sont inversés|Under AROS, red and blue are swapped|Con AROS, el rojo y el azul se invierten|Con AROS, il rosso e il blu sono invertiti
 ecran.court|Définition|Resolution|Resolución|Risoluzione
+carte.scalos|Scalos manque de couleurs sans carte graphique|Scalos runs out of colours without a graphics card|A Scalos le faltan colores sin tarjeta gráfica|A Scalos mancano colori senza scheda grafica
 carte.moderne|Haute définition|High resolution|Alta definición|Alta definizione
 ecran.bureau|Définition du bureau|Desktop resolution|Resolución del escritorio|Risoluzione della scrivania
 ecran.mac|Taille de ton écran|Size of your screen|Tamaño de tu pantalla|Dimensioni del tuo schermo
 bureau|Bureau|Desktop|Escritorio|Scrivania
 bureau.d|Avec le système AROS fourni|With the bundled AROS system|Con el sistema AROS incluido|Con il sistema AROS incluso
 pilote.cours|Téléchargement du pilote de la carte graphique…|Downloading the graphics card driver…|Descargando el controlador de la tarjeta gráfica…|Scaricamento del driver della scheda grafica…
+scalos.cours|Téléchargement de Scalos…|Downloading Scalos…|Descargando Scalos…|Scaricamento di Scalos…
+err.scalos|Scalos n'a pas pu être téléchargé. Vérifie ta connexion, ou choisis un autre bureau.|Scalos could not be downloaded. Check your connection, or choose another desktop.|No se ha podido descargar Scalos. Comprueba tu conexión o elige otro escritorio.|Non è stato possibile scaricare Scalos. Controlla la connessione oppure scegli un'altra scrivania.
 err.pilote|Le pilote de cette carte n'a pas pu être téléchargé. Vérifie ta connexion, ou choisis la carte « Haute définition ».|The driver for this card could not be downloaded. Check your connection, or choose the "High resolution" card.|No se ha podido descargar el controlador de esta tarjeta. Comprueba tu conexión o elige la tarjeta «Alta definición».|Non è stato possibile scaricare il driver di questa scheda. Controlla la connessione oppure scegli la scheda «Alta definizione».
 puces|Puces graphiques|Graphics chips|Chips gráficos|Chip grafici
 vitesse|Vitesse|Speed|Velocidad|Velocità

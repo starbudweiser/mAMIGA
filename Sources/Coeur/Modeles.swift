@@ -136,9 +136,9 @@ public struct Accelerateur: Sendable {
         .init(nom: "SX32 Pro", modele: "CD32", cpu: 68030, memoire: 64)]
 }
 public extension Machine {
-    /// Carte branchée. Automatique : la carte moderne, pour un bureau AROS sur 68030 ou plus.
+    /// Carte branchée. Automatique : la carte moderne, pour un bureau AROS sur 68030 ou plus. Scalos manque de couleurs sans elle.
     func carteBranchee(bureauAros: Bool) -> Carte? {
-        guard let carte, !carte.isEmpty else { return bureauAros && cpu >= 68030 ? Carte.toutes[0] : nil }
+        guard let carte, !carte.isEmpty else { return bureauAros && (cpu >= 68030 || bureau == "scalos") ? Carte.toutes[0] : nil }
         return Carte.toutes.first { $0.id == carte }
     }
     static func definition(_ s: String) -> (Int, Int)? {

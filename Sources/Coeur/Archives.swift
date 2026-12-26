@@ -41,7 +41,7 @@ public enum Archives {
     }
     /// libarchive refuse les LHA de niveau 1 ou 2 dont l'attribut n'est pas 0x20, courants sur Aminet. L'octet et sa somme
     /// de contrôle sont corrigés dans une copie ; l'original n'est jamais touché.
-    /// Il s'arrête aussi sur un membre de niveau 0 sans nom (Picasso96.lha) : ces membres sont retirés de la copie.
+    /// Il s'arrête aussi sur un membre sans nom (niveau 0 dans Picasso96.lha, niveau 1 et vide dans Scalos) : ces membres sont retirés de la copie.
     static func redresse<T>(_ u: URL, _ f: (URL) throws -> T) throws -> T {
         guard !jeu(u).isEmpty, let d = try? Data(contentsOf: u, options: .alwaysMapped) else { return try f(u) }
         var aCorriger: [(Int, [UInt8])] = [], sansNom: [Range<Int>] = [], o = 0; let n = d.count
@@ -50,7 +50,7 @@ public enum Archives {
             let niveau = d[o + 20], paquet = le(o + 7, 4)
                         let saut = niveau <= 1 ? Int(d[o]) + 2 + paquet : niveau == 2 ? le(o, 2) + paquet : 0
             if saut < 21 { break }
-            if niveau == 0, d[o + 21] == 0, o + saut <= n { sansNom.append(o..<o + saut); o += saut; continue }
+            if niveau == 0 || niveau == 1 && le(o + 11, 4) == 0, d[o + 21] == 0, o + saut <= n { sansNom.append(o..<o + saut); o += saut; continue }
             if d[o + 19] != 0x20 {
                 if niveau == 1 { aCorriger.append((o + 1, [d[o + 1] &+ (0x20 &- d[o + 19])])); aCorriger.append((o + 19, [0x20])) }
                 else if niveau == 2, o + le(o, 2) <= n {

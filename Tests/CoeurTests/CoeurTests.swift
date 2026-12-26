@@ -185,13 +185,14 @@ final class CoeurTests: XCTestCase {
         var m = try JSONDecoder().decode(Machine.self, from: Data(j.utf8)); XCTAssertNil(m.carte)
         XCTAssertEqual(m.carteBranchee(bureauAros: true)?.id, "moderne"); XCTAssertNil(m.carteBranchee(bureauAros: false)); XCTAssertNil(Machine.modeles[0].carteBranchee(bureauAros: true))
         m.ecran = "2560x1440"; XCTAssertTrue(m.definition(Carte.toutes[0]) == (2560, 1440)); XCTAssertTrue(m.definition(Carte.toutes[1]) == (800, 600)); m.ecran = "9999x1"; XCTAssertTrue(m.definition(Carte.toutes[0]) == (1280, 720))
+        var a5 = Machine.modeles[0]; a5.bureau = "scalos"; XCTAssertEqual(a5.carteBranchee(bureauAros: true)?.id, "moderne"); a5.carte = "aucune"; XCTAssertNil(a5.carteBranchee(bureauAros: true))
         m.carte = "aucune"; XCTAssertNil(m.carteBranchee(bureauAros: true))
         // Zorro II : aucune mémoire rapide dans le même espace que la carte.
         let a = Preparation.materiel(m, aros: true, programme: true, zorro2: true).args; XCTAssertTrue(a.contains("fastmem_size=0")); XCTAssertTrue(a.contains("mbresmem_size=64"))
         for x in Accelerateur.tous { XCTAssertTrue(Machine.modeles.contains { $0.modele == x.modele }); XCTAssertTrue([8, 32, 64, 128].contains(x.memoire)) }
         // Le bloc géré se remplace sans toucher aux lignes de l'utilisateur, et l'ancienne ligne de pile disparaît.
-        let u = Preparation.demarrage("Stack 400000\nEcho \"moi\"\n", magellan: true); XCTAssertTrue(u.contains("DOpus5:Bureau")); XCTAssertTrue(u.hasSuffix("Echo \"moi\"\n"))
-        XCTAssertEqual(Preparation.demarrage(u, magellan: true), u); let w = Preparation.demarrage(u, magellan: false); XCTAssertFalse(w.contains("DOpus5")); XCTAssertTrue(w.contains("Echo \"moi\"")); XCTAssertEqual(w.components(separatedBy: "Stack 400000").count, 2)
+        let u = Preparation.demarrage("Stack 400000\nEcho \"moi\"\n", bureau: "magellan"); XCTAssertTrue(u.contains("DOpus5:Bureau")); XCTAssertTrue(u.hasSuffix("Echo \"moi\"\n"))
+        XCTAssertEqual(Preparation.demarrage(u, bureau: "magellan"), u); let k = Preparation.demarrage(u, bureau: "scalos"); XCTAssertTrue(k.hasSuffix("fin du bloc\n")); XCTAssertFalse(k.contains("DOpus5")); XCTAssertEqual(Preparation.demarrage(k, bureau: "magellan"), u); let w = Preparation.demarrage(k, bureau: "wanderer"); XCTAssertFalse(w.contains("EndCLI")); XCTAssertFalse(w.contains("DOpus5")); XCTAssertTrue(w.contains("Echo \"moi\"")); XCTAssertEqual(w.components(separatedBy: "Stack 400000").count, 2)
         let e = Preparation.ecranPrefs(1920, 1080, 24); XCTAssertEqual(e.count, 62); XCTAssertEqual(Array(e.suffix(8)), [7, 128, 4, 56, 0, 24, 0, 1])
     }
     /// Un membre LHA sans nom arrête libarchive ; il est ignoré et les suivants sortent.

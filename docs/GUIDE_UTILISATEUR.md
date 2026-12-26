@@ -65,7 +65,7 @@ Démarrer une machine sans titre ouvre le bureau AROS avec Directory Opus 5 Mage
 - Carte accélératrice : le processeur et la mémoire d'une Blizzard, d'une CyberStorm ou d'une autre. La ROM du constructeur n'est pas émulée.
 - Carte graphique : automatique, haute définition, Picasso II ou CyberVision 64. Les deux dernières téléchargent leur pilote depuis Aminet la première fois.
 - Définition du bureau : 1280 × 720, 1920 × 1080, 2560 × 1440 ou la taille de ton écran avec la carte haute définition.
-- Bureau : Magellan, ou Wanderer, celui d'AROS.
+- Bureau : Magellan, Scalos ou Wanderer, celui d'AROS. Scalos est téléchargé la première fois, et mAMIGA lui ajoute une carte graphique si la machine n'en a pas. Sa première fenêtre peut mettre une vingtaine de secondes à s'ouvrir.
 
 Avec la Picasso II, AROS inverse le rouge et le bleu dans les bordures et les boutons. Pour ouvrir le bureau plus vite, mAMIGA lui donne au moins un 68040 et 16 Mo, même sur un Amiga 500.
 

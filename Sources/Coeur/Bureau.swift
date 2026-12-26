@@ -7,29 +7,63 @@ public extension Preparation {
     static let picasso96 = (url: "https://aminet.net/driver/video/Picasso96.lha", miroir: "https://ftp.fau.de/aminet/driver/video/Picasso96.lha", empreinte: "0146d4a2aaadb82ec454dde6ca4fb33a3f646ca4c0daa46e569c025f4d9728af")
     var pilotes: URL { dossiers.moteur.appendingPathComponent("Picasso96", isDirectory: true) }
 
-    func piloteManquant(_ m: Machine, bureau: Bool) -> Bool {
-        guard bureau, let p = m.carteBranchee(bureauAros: true)?.pilote else { return false }
-        return !FileManager.default.fileExists(atPath: pilotes.appendingPathComponent(p + ".card").path)
+    /// Scalos 41.8, surtout sous licence BSD, pris sur SourceForge : une de ses bibliothèques n'y figure que par permission de son auteur.
+    static let scalos = (url: "https://sourceforge.net/projects/scalos/files/41.8-rc1/scalos-amigaos3.lha/download", miroir: "https://downloads.sourceforge.net/project/scalos/41.8-rc1/scalos-amigaos3.lha", empreinte: "b487adca56e5976228a73508b2034c15dc504a9c060c621648ceb6ba9b8c8b85")
+    var paquetScalos: URL { dossiers.moteur.appendingPathComponent("Scalos", isDirectory: true) }
+
+    enum Complement: Sendable { case pilotes, scalos }
+    /// Ce qu'il faut télécharger avant d'ouvrir le bureau de cette machine.
+    func manquants(_ m: Machine) -> [Complement] {
+        var l: [Complement] = []; let fm = FileManager.default
+        if let p = m.carteBranchee(bureauAros: true)?.pilote, !fm.fileExists(atPath: pilotes.appendingPathComponent(p + ".card").path) { l.append(.pilotes) }
+        if m.bureau == "scalos", !fm.fileExists(atPath: paquetScalos.appendingPathComponent("Scalos").path) { l.append(.scalos) }
+        return l
     }
-    func installerPilotes(_ archive: URL) throws {
+    func installer(_ c: Complement, _ archive: URL) throws {
+        let (empreinte, sous, temoin, cible, faute) = c == .pilotes ? (Self.picasso96.empreinte, "Picasso96Install/Libs/Picasso96", "PicassoII.card", pilotes, "err.pilote") : (Self.scalos.empreinte, "ScalosBeta", "Scalos", paquetScalos, "err.scalos")
         let d = try Data(contentsOf: archive), e = SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined()
-        guard e == Self.picasso96.empreinte else { throw ErreurAmiga("err.pilote") }
+        guard e == empreinte else { throw ErreurAmiga(faute) }
         let fm = FileManager.default, t = try dossiers.neuf(); defer { try? fm.removeItem(at: t) }
-        let x = t.appendingPathComponent("x", isDirectory: true); try Archives.extraire(archive, vers: x)
-        let s = x.appendingPathComponent("Picasso96Install/Libs/Picasso96"); guard fm.fileExists(atPath: s.appendingPathComponent("PicassoII.card").path) else { throw ErreurAmiga("err.pilote") }
-        if fm.fileExists(atPath: pilotes.path) { try fm.removeItem(at: pilotes) }
-        try fm.createDirectory(at: dossiers.moteur, withIntermediateDirectories: true); try fm.moveItem(at: s, to: pilotes)
+        // Le nom fourni par le serveur peut manquer d'extension ; les LHA se reconnaissent à la leur.
+        let a = t.appendingPathComponent("paquet.lha"); try fm.copyItem(at: archive, to: a)
+        let x = t.appendingPathComponent("x", isDirectory: true); try Archives.extraire(a, vers: x)
+        let s = x.appendingPathComponent(sous); guard fm.fileExists(atPath: s.appendingPathComponent(temoin).path) else { throw ErreurAmiga(faute) }
+        if fm.fileExists(atPath: cible.path) { try fm.removeItem(at: cible) }
+        try fm.createDirectory(at: dossiers.moteur, withIntermediateDirectories: true); try fm.moveItem(at: s, to: cible)
     }
 
     private static let debut = "; mAMIGA : début du bloc géré par l'appli", fin = "; mAMIGA : fin du bloc"
-    /// Bloc de mAMIGA dans S:User-Startup. Les lignes ajoutées par l'utilisateur sont gardées.
-    static func demarrage(_ ancien: String, magellan: Bool) -> String {
+    /// Blocs de mAMIGA dans S:User-Startup : un en tête, et un en fin si le bureau se lance lui-même. Les lignes de l'utilisateur sont gardées.
+    static func demarrage(_ ancien: String, bureau: String) -> String {
         var l = ancien.components(separatedBy: "\n")
-        if let i = l.firstIndex(of: debut), let j = l.firstIndex(of: fin), i < j { l.removeSubrange(i...j) }
-        l.removeAll { $0 == "Stack 400000" }; while l.first?.isEmpty == true { l.removeFirst() }
-        var b = [debut, "Stack 400000"]
-        if magellan { b += ["Assign DOpus5: SYS:DOpus5", "Path DOpus5:C ADD", "Assign LIBS: DOpus5:Libs ADD", "Assign WANDERER: DOpus5:Bureau"] }
-        return (b + [fin] + l).joined(separator: "\n") + (l.last?.isEmpty == false || l.isEmpty ? "\n" : "")
+        while let i = l.firstIndex(of: debut), let j = l[i...].firstIndex(of: fin) { l.removeSubrange(i...j) }
+        l.removeAll { $0 == "Stack 400000" }; while l.first?.isEmpty == true { l.removeFirst() }; while l.last?.isEmpty == true { l.removeLast() }
+        var tete = [debut, "Stack 400000"], queue: [String] = []
+        switch bureau {
+        case "wanderer": break
+        case "scalos":
+            tete += ["Assign Scalos: SYS:Scalos", "Assign LIBS: Scalos:Libs ADD", "Assign THEME: Scalos:Themes/default"]
+            queue = [debut, "Run <NIL: >NIL: Scalos:Scalos", "EndCLI", fin]
+        default: tete += ["Assign DOpus5: SYS:DOpus5", "Path DOpus5:C ADD", "Assign LIBS: DOpus5:Libs ADD", "Assign WANDERER: DOpus5:Bureau"]
+        }
+        return (tete + [fin] + l + queue).joined(separator: "\n") + "\n"
+    }
+    /// Range Scalos là où il se cherche. Ses réglages ne sont posés que la première fois.
+    private func poserScalos(_ sys: URL) throws {
+        let fm = FileManager.default, p = paquetScalos, d = sys.appendingPathComponent("Scalos", isDirectory: true)
+        guard fm.fileExists(atPath: p.appendingPathComponent("Scalos").path) else { throw ErreurAmiga("err.scalos") }
+        if !fm.fileExists(atPath: d.appendingPathComponent("Scalos").path) {
+            if fm.fileExists(atPath: d.path) { try fm.removeItem(at: d) }
+            let t = try dossiers.neuf(); defer { try? fm.removeItem(at: t) }
+            let n = t.appendingPathComponent("Scalos", isDirectory: true); try fm.createDirectory(at: n, withIntermediateDirectories: true)
+            for (a, b) in [("Scalos", "Scalos"), ("modules", "modules"), ("Plugins", "Plugins"), ("Prefs", "Prefs"), ("Themes", "Themes"), ("libs", "Libs"), ("Icondatatypes", "IconDatatypes"), ("gpl-3.0.txt", "gpl-3.0.txt"), ("lgpl-3.0.txt", "lgpl-3.0.txt")] { try fm.copyItem(at: p.appendingPathComponent(a), to: n.appendingPathComponent(b)) }
+            try fm.moveItem(at: n, to: d)
+        }
+        let env = sys.appendingPathComponent("Prefs/Env-Archive"), r = env.appendingPathComponent("Scalos", isDirectory: true)
+        guard !fm.fileExists(atPath: r.appendingPathComponent("scalos.prefs").path) else { return }
+        try fm.createDirectory(at: r, withIntermediateDirectories: true); let s = p.appendingPathComponent("env-archive/scalos.AROS")
+        func verser(_ de: URL) throws { for f in try fm.contentsOfDirectory(at: de, includingPropertiesForKeys: nil) where !["Deutsch", "English"].contains(f.lastPathComponent) && !f.lastPathComponent.hasPrefix("Fran") { let b = r.appendingPathComponent(f.lastPathComponent); if !fm.fileExists(atPath: b.path) { try fm.copyItem(at: f, to: b) } } }
+        try verser(s); try verser(s.appendingPathComponent("English"))
     }
     /// ScreenMode.prefs au format IFF. Identifiant inconnu : AROS prend le mode de même taille.
     static func ecranPrefs(_ l: Int, _ h: Int, _ bits: Int) -> Data {
@@ -40,14 +74,15 @@ public extension Preparation {
         return Data(Array("FORM".utf8) + u32(UInt32(p.count)) + p)
     }
     internal func preparerBureau(_ sys: URL, _ m: Machine) throws {
-        let fm = FileManager.default, magellan = m.bureau != "wanderer"
+        let fm = FileManager.default, bureau = m.bureau ?? "magellan", magellan = bureau == "magellan"
+        if bureau == "scalos" { try poserScalos(sys) }
         if magellan, !fm.fileExists(atPath: sys.appendingPathComponent("DOpus5/Bureau/Wanderer").path) {
             let t = try dossiers.neuf(); defer { try? fm.removeItem(at: t) }
             let x = t.appendingPathComponent("x", isDirectory: true); try Archives.extraire(ressources.appendingPathComponent("magellan.zip"), vers: x)
             let d = sys.appendingPathComponent("DOpus5"); if fm.fileExists(atPath: d.path) { try fm.removeItem(at: d) }
             try fm.moveItem(at: x.appendingPathComponent("DOpus5"), to: d)
         }
-        let us = sys.appendingPathComponent("S/User-Startup"), ancien = (try? String(contentsOf: us, encoding: .isoLatin1)) ?? "", neuf = Self.demarrage(ancien, magellan: magellan)
+        let us = sys.appendingPathComponent("S/User-Startup"), ancien = (try? String(contentsOf: us, encoding: .isoLatin1)) ?? "", neuf = Self.demarrage(ancien, bureau: bureau)
         if neuf != ancien, let d = neuf.data(using: .isoLatin1) { try d.write(to: us, options: .atomic) }
         let carte = m.carteBranchee(bureauAros: true), prefs = sys.appendingPathComponent("Prefs/Env-Archive/SYS/screenmode.prefs"), moniteurs = sys.appendingPathComponent("Devs/Monitors")
         if let carte { let d = m.definition(carte); try Self.ecranPrefs(d.0, d.1, carte.bits).write(to: prefs, options: .atomic) }

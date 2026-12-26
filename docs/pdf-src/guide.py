@@ -49,7 +49,7 @@ d.add(title(("Partie", "Game"), ("Raccourcis", "Shortcuts")) +
 d.add(title(("Machines", "Machines"), ("Choisir et régler", "Choose and adjust")) +
       shot("machines", ("Cinq modèles d'origine et une version rapide de l'Amiga 1200. Tu peux créer les tiennes.",
                         "Five original models and a fast version of the Amiga 1200. You can create your own.")) +
-      bullets([("Bureau AROS avec Magellan, jusqu'à 2560 × 1440 ou à la taille de ton écran.", "AROS desktop with Magellan, up to 2560 × 1440 or the size of your screen."),
+      bullets([("Bureau AROS avec Magellan ou Scalos, jusqu'à 2560 × 1440 ou à la taille de ton écran.", "AROS desktop with Magellan or Scalos, up to 2560 × 1440 or the size of your screen."),
                ("Cartes graphiques Picasso II et CyberVision 64 : leur pilote est téléchargé la première fois.", "Picasso II and CyberVision 64 graphics cards: their driver is downloaded the first time."),
                ("Cartes accélératrices, jusqu'au 68060.", "Accelerator cards, up to the 68060.")]),
       ("Machines", "Machines"))

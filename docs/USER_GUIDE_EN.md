@@ -65,7 +65,7 @@ Starting a machine without a title opens the AROS desktop with Directory Opus 5 
 - Accelerator card: the processor and memory of a Blizzard, a CyberStorm or another card. The maker's ROM is not emulated.
 - Graphics card: automatic, high resolution, Picasso II or CyberVision 64. The last two download their driver from Aminet the first time.
 - Desktop resolution: 1280 × 720, 1920 × 1080, 2560 × 1440 or the size of your screen with the high-resolution card.
-- Desktop: Magellan, or Wanderer, the one that comes with AROS.
+- Desktop: Magellan, Scalos or Wanderer, the one that comes with AROS. Scalos is downloaded the first time, and mAMIGA adds a graphics card if the machine has none. Its first window can take about twenty seconds to open.
 
 With the Picasso II, AROS swaps red and blue in borders and buttons. To open the desktop faster, mAMIGA gives it at least a 68040 and 16 MB, even on an Amiga 500.
 

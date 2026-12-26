@@ -28,6 +28,10 @@ Directory Opus is a registered trademark of GP Software.
 
 The Picasso II and CyberVision 64 need drivers from Picasso96 2.0 by Tobias Abt and Alexander Kneer. It is shareware that may only be redistributed whole, so mAMIGA does not include it: it downloads the original archive from Aminet when you first use one of these cards.
 
+## Scalos
+
+Scalos 41.8 is mostly under the BSD 2-Clause License, with a few parts under GPL v3 and LGPL v3, and includes popupmenu.library by permission of Henrik Isaksson. mAMIGA does not include it: it downloads the AmigaOS 3 archive from https://sourceforge.net/projects/scalos/ when you first choose this desktop.
+
 ## Catalogue and font
 
 - Demozoo: extract of its public data export, https://demozoo.org/

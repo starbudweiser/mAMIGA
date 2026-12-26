@@ -74,5 +74,9 @@ if __name__ == "__main__":
             if utile(p): tot += len(p); fr += len(p) if b else 0; complet &= b is not None
             s.append((b or p) + sep)
         out.append([n, k, t, "".join(s).strip() if complet else ""])
+    # Relecture humaine : textes que le modèle n'a pas su traduire, et mots égarés.
+    main = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "astuces_main.json"), encoding="utf-8")); par = {x[0]: x for x in out}
+    for n, t in main["textes"].items(): par[n][3] = t
+    for n, x, y in main["corrections"]: assert x in par[n][3], n; par[n][3] = par[n][3].replace(x, y)
     b = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode(); open(os.path.join(RES, "astuces.json.gz"), "wb").write(gzip.compress(b, 9, mtime=0))
     print(len(out), "jeux ;", sum(1 for x in out if x[3]), "en français ;", round(100 * fr / tot), "% du texte ;", os.path.getsize(os.path.join(RES, "astuces.json.gz")) // 1024, "Ko")

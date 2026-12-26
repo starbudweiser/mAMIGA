@@ -115,15 +115,22 @@ struct MachineVue: View {
     @Environment(Appli.self) private var a; @State var m: Machine
     var body: some View {
         let connue = a.machines.contains { $0.id == m.id }, base = Machine.modeles.contains { $0.id == m.id }
-        VStack(spacing: 0) { Titres(t: connue ? m.nom : L("mach.nouvelle"), d: connue ? m.usage : L("mach.nouvelle.d")).padding(.bottom, 0); Groupe {
+        VStack(spacing: 0) { Titres(t: connue ? m.nom : L("mach.nouvelle"), d: connue ? m.usage : L("mach.nouvelle.d")).padding(.bottom, 0); ScrollView { Groupe {
             Ligne(t: L("nom")) { TextField("", text: $m.nom).textFieldStyle(.plain).police().padding(.horizontal, 10).frame(width: 210).frame(minHeight: 28).background(RoundedRectangle(cornerRadius: 7).fill(C.creux)) }
-            Ligne(t: L("modele")) { Choix(actif: m.modele, valeurs: [("A500", "Amiga 500"), ("A600", "Amiga 600"), ("A1200", "Amiga 1200"), ("A4000", "Amiga 4000"), ("CD32", "CD32")]) { v in m.modele = v; if let x = Machine.modeles.first(where: { $0.modele == v }) { m.cpu = x.cpu; m.memoire = x.memoire; m.puces = x.puces; m.exacte = x.exacte } } }
-            Ligne(t: L("processeur")) { Choix(actif: m.cpu, valeurs: [68000, 68020, 68030, 68040, 68060].map { ($0, String($0)) }) { m.cpu = $0; if $0 < 68030 { m.memoire = min(8, m.memoire) } } }
+            Ligne(t: L("modele")) { Choix(actif: m.modele, valeurs: [("A500", "Amiga 500"), ("A600", "Amiga 600"), ("A1200", "Amiga 1200"), ("A4000", "Amiga 4000"), ("CD32", "CD32")]) { v in m.modele = v; if let x = Machine.modeles.first(where: { $0.modele == v }) { m.cpu = x.cpu; m.memoire = x.memoire; m.puces = x.puces; m.exacte = x.exacte; m.accelerateur = nil } } }
+            let acc = Accelerateur.tous.filter { $0.modele == m.modele }
+            Ligne(t: L("accelerateur"), d: L("accelerateur.d")) { Choix(actif: m.accelerateur ?? "", valeurs: [("", L("memoire.0"))] + acc.map { ($0.nom, $0.nom) }) { n in
+                if let x = acc.first(where: { $0.nom == n }) { m.accelerateur = n; m.cpu = x.cpu; m.memoire = x.memoire; m.exacte = false }
+                else { m.accelerateur = nil; if let x = Machine.modeles.first(where: { $0.modele == m.modele }) { m.cpu = x.cpu; m.memoire = x.memoire; m.exacte = x.exacte } } } }
+            Ligne(t: L("processeur")) { Choix(actif: m.cpu, valeurs: [68000, 68020, 68030, 68040, 68060].map { ($0, String($0)) }) { m.cpu = $0; m.accelerateur = nil; if $0 < 68030 { m.memoire = min(8, m.memoire) } } }
             Ligne(t: L("memoire")) { Choix(actif: m.memoire, valeurs: (m.cpu >= 68030 ? [0, 2, 4, 8, 32, 64, 128] : [0, 2, 4, 8]).map { ($0, $0 == 0 ? L("memoire.0") : "\($0) \(Taille.unite("M"))") }) { m.memoire = $0 } }
             Ligne(t: L("puces")) { Choix(actif: m.puces, valeurs: [("ocs", "OCS"), ("ecs", "ECS"), ("aga", "AGA")]) { m.puces = $0 } }
+            Ligne(t: L("carte"), d: L(m.carte == "PicassoII" ? "carte.picasso" : "carte.d")) { Choix(actif: m.carte ?? "", valeurs: [("", L("auto")), ("aucune", L("memoire.0"))] + Carte.toutes.map { ($0.id, $0.pilote == nil ? L("carte.moderne") : $0.nom) }) { v in m.carte = v.isEmpty ? nil : v; if let e = m.ecran, let c = m.carteBranchee(bureauAros: true), c.pilote != nil, !c.ecrans.contains(e) { m.ecran = nil } } }
+            if let c = m.carteBranchee(bureauAros: true) { let l = c.ecrans + (c.pilote == nil ? ["ecran"] : []); Ligne(t: L("ecran.bureau")) { Choix(actif: m.ecran.flatMap { l.contains($0) ? $0 : nil } ?? c.ecrans[0], valeurs: l.map { ($0, $0 == "ecran" ? L("ecran.mac") : $0.replacingOccurrences(of: "x", with: " × ")) }) { m.ecran = $0 } } }
+            Ligne(t: L("bureau"), d: L("bureau.d")) { Choix(actif: m.bureau ?? "", valeurs: [("", "Magellan"), ("wanderer", "Wanderer (AROS)")]) { m.bureau = $0.isEmpty ? nil : $0 } }
             Ligne(t: "Kickstart") { Choix(actif: m.kickstart, valeurs: [("", L("auto")), ("aros", "AROS")] + a.roms.filter { $0.type.hasPrefix("KICK") }.map { (String($0.crc, radix: 16), $0.nom) }) { m.kickstart = $0 } }
             Ligne(t: L("vitesse.origine"), d: L("vitesse.origine.d"), dernier: true) { Interrupteur(nom: L("vitesse.origine"), actif: m.exacte) { m.exacte = $0 } }
-        }.padding(.top, 12)
+        } }.frame(height: 440).scrollIndicators(.automatic).padding(.top, 12)
             HStack { if connue && !base { Button(L("supprimer")) { a.supprimer(m); a.feuille = nil }.buttonStyle(Bouton(fond: C.alerteF)) } else if connue { Button(L("retablir")) { if let x = Machine.modeles.first(where: { $0.id == m.id }) { m = x } }.buttonStyle(Bouton(fond: C.controleH)) }; Spacer(); Button(L("annuler")) { a.feuille = nil }.buttonStyle(Bouton(fond: C.controleH)).keyboardShortcut(.cancelAction); Button(L("enregistrer")) { a.enregistrer(m); a.feuille = nil }.buttonStyle(.principal).disabled(m.nom.trimmingCharacters(in: .whitespaces).isEmpty).keyboardShortcut(.defaultAction) }.padding(.top, 16) }
     }
 }

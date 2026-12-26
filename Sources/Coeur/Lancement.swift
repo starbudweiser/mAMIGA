@@ -179,7 +179,7 @@ public struct Preparation: Sendable {
         let l = d.appendingPathComponent(Self.cle(u.path) + "." + u.pathExtension); try? FileManager.default.removeItem(at: l)
         try FileManager.default.createSymbolicLink(at: l, withDestinationURL: u); return l.path
     }
-    static func materiel(_ m: Machine, aros: Bool, programme: Bool) -> (modele: String, args: [String]) {
+    static func materiel(_ m: Machine, aros: Bool, programme: Bool, zorro2: Bool = false) -> (modele: String, args: [String]) {
         var a: [String] = []
         // Sous AROS, des programmes se figent au hasard avec un 68020 (3 démarrages sur 12) et jamais avec un 68030 (17 sur 17).
         let cpu = aros && programme ? max(68030, m.cpu) : m.cpu
@@ -187,7 +187,10 @@ public struct Preparation: Sendable {
         a += s("chipset=\(m.puces)")
         if m.exacte { a += s("cpu_speed=real") } else { a += s("cpu_speed=max"); if cpu >= 68020 { a += s("cachesize=16384") } }
         var rapide = m.memoire; if aros && programme { rapide = max(rapide, 8) }        // AROS occupe plus de mémoire qu'un Kickstart d'époque
-        if rapide > 8 && cpu >= 68030 { a += s("mbresmem_size=\(min(128, rapide))") + s("fastmem_size=8") } else { a += s("fastmem_size=\([8, 4, 2, 1, 0].first { $0 <= rapide } ?? 0)") }
+        // Une carte graphique Zorro II partage les 8 Mo de cet espace avec la mémoire rapide : avec les deux, l'écran reste noir.
+        if zorro2 && cpu >= 68030 { a += s("mbresmem_size=\([16, 32, 64, 128].first { $0 >= rapide } ?? 128)") + s("fastmem_size=0") }
+        else if zorro2 { a += s("fastmem_size=\([4, 2, 1, 0].first { $0 <= rapide } ?? 0)") }
+        else if rapide > 8 && cpu >= 68030 { a += s("mbresmem_size=\(min(128, rapide))") + s("fastmem_size=8") } else { a += s("fastmem_size=\([8, 4, 2, 1, 0].first { $0 <= rapide } ?? 0)") }
         if m.modele == "A500" { a += s("bogomem_size=2") }
         return (m.modele, a)
     }
@@ -232,12 +235,19 @@ public struct Preparation: Sendable {
         case .rom, .musique, .image: throw ErreurAmiga("err.lancer", t!.nom)
         case nil:
             if aros {
-                a += Self.s("filesystem2=rw,DH0:System:" + (try simple(try systemeAros(bureau: true))) + ",0"); programme = true
-                // Bureau en couleurs et haute définition dès que la machine accepte une carte graphique Zorro III.
-                if m.cpu >= 68030 { a += Self.s("gfxcard_type=ZorroIII") + Self.s("gfxcard_size=16") }
+                let sys = try systemeAros(bureau: true); try preparerBureau(sys, m)
+                a += Self.s("filesystem2=rw,DH0:System:" + (try simple(sys)) + ",0"); programme = true
             }
         }
-        let h = Self.materiel(m, aros: aros, programme: programme || aros)
+        // Carte graphique : pour le bureau et les disques durs. Les jeux sur disquette ne s'en servent pas, et elle empêche les sauvegardes d'état.
+        let carte = t == nil || t?.nature == .disqueDur ? m.carteBranchee(bureauAros: t == nil && aros) : nil
+        if let carte {
+            a += Self.s("gfxcard_type=" + carte.type) + Self.s("gfxcard_size=\(carte.memoire)")
+            let d = m.definition(carte); o.append("modes=" + (carte.ecrans + ["\(d.0)x\(d.1)"]).joined(separator: ","))
+        }
+        // Le bureau AROS s'ouvre en 25 s avec un 68040 et 16 Mo ; il lui faut plus d'une minute à la vitesse d'origine ou avec un 68030.
+        var m = m; if t == nil && aros { m.exacte = false; m.cpu = max(68040, m.cpu); m.memoire = max(16, m.memoire) }
+        let h = Self.materiel(m, aros: aros, programme: programme || aros, zorro2: carte?.zorro2 ?? false)
         o.append("amiberry_model=" + (m.modele == "A500" && m.memoire == 0 ? "A500" : m.modele))
         if let f = fichierRom { o.append("amiberry_kickstart=" + f.path) }
         a = h.args + a

@@ -58,6 +58,17 @@ Kickstart est la ROM de démarrage de l'Amiga, encore protégée par le droit d'
 
 Une ROM reconnue est utilisée automatiquement par la machine qui lui correspond. La CD32 a besoin de deux ROM : son Kickstart et sa ROM étendue.
 
+## Le bureau et les cartes
+
+Démarrer une machine sans titre ouvre le bureau AROS avec Directory Opus 5 Magellan, un gestionnaire de fichiers qui remplace le bureau d'origine. Dans Machines, puis Modifier, tu règles :
+
+- Carte accélératrice : le processeur et la mémoire d'une Blizzard, d'une CyberStorm ou d'une autre. La ROM du constructeur n'est pas émulée.
+- Carte graphique : automatique, haute définition, Picasso II ou CyberVision 64. Les deux dernières téléchargent leur pilote depuis Aminet la première fois.
+- Définition du bureau : 1280 × 720, 1920 × 1080, 2560 × 1440 ou la taille de ton écran avec la carte haute définition.
+- Bureau : Magellan, ou Wanderer, celui d'AROS.
+
+Avec la Picasso II, AROS inverse le rouge et le bleu dans les bordures et les boutons. Pour ouvrir le bureau plus vite, mAMIGA lui donne au moins un 68040 et 16 Mo, même sur un Amiga 500.
+
 ## Pendant une partie
 
 | Action | Raccourci |

@@ -4,7 +4,7 @@ mAMIGA is distributed under the GNU General Public License, version 3 (see `LICE
 
 ## Emulation engine
 
-`mamiga-moteur` contains [Amiberry](https://github.com/BlitterStudio/amiberry) 8.6, itself based on WinUAE, under GPL v3. The revision is `8f525d5de9fab6a4b408a1e61b269172a538874e`, with no source changes. mAMIGA's own part is in `moteur/`, and `moteur/compiler.sh` builds the whole engine.
+`mamiga-moteur` contains [Amiberry](https://github.com/BlitterStudio/amiberry) 8.6, itself based on WinUAE, under GPL v3. The revision is `8f525d5de9fab6a4b408a1e61b269172a538874e`, with no source changes. The build also includes the 86Box code that comes with Amiberry (GPL v2 or later), for the graphics cards. mAMIGA's own part is in `moteur/`, and `moteur/compiler.sh` builds the whole engine.
 
 Each release includes `mAMIGA-<version>-moteur-source.tar.gz`, the exact Amiberry source used for that release, submodules included (libco, libretro-common, nativefiledialog-extended).
 
@@ -15,6 +15,18 @@ The bundled system (`aros-systeme.zip`) is a reduced copy of the AROS m68k night
 AROS is under the AROS Public License 1.1, included in the archive as `LICENSE`. Its source code is at https://github.com/aros-development-team/AROS (last commit before 25 December: `866a0d0a5caa118e8c70d402d4c1c0c7003bc3e0`), and the nightly builds are at https://sourceforge.net/projects/aros/files/nightly2/. Some of its libraries have their own licences, given in the AROS source.
 
 `dev/tools/moteur/systeme_aros.sh` makes the reduced copy.
+
+mAMIGA adds a block to `S/User-Startup`, sets the screen mode and, for the older graphics cards, copies the AROS file `P96` under the name of the card.
+
+## Directory Opus 5 Magellan
+
+`magellan.zip` contains Directory Opus 5.107 for AmigaOS 3, from Aminet (`util/dopus/DOpus5_os3.lha`). It is under the AROS Public License 1.1, included as `DOpus5/COPYING`, with its third-party notices in `DOpus5/Help/THIRD_PARTY_NOTICES.md`. The only addition is `Bureau/Wanderer`, a copy of its own `C/LoadDB`. The source code is at https://github.com/BlitterStudio/dopus5. `dev/tools/moteur/magellan.sh` makes the archive.
+
+Directory Opus is a registered trademark of GP Software.
+
+## Picasso96
+
+The Picasso II and CyberVision 64 need drivers from Picasso96 2.0 by Tobias Abt and Alexander Kneer. It is shareware that may only be redistributed whole, so mAMIGA does not include it: it downloads the original archive from Aminet when you first use one of these cards.
 
 ## Catalogue and font
 

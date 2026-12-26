@@ -82,6 +82,13 @@ Licence : Amiberry est en GPL v3, donc mAMIGA aussi. Diffuser l'appli oblige à 
 - `skipDescendants` sur un simple fichier (`.DS_Store`) saute la fin du dossier parent : 75 éléments sur 100 étaient ignorés dans la 1.0.0.
 - Un « ! » dans un nom est codé U+F021 dans les identifiants, où « ! » sépare l'archive de son contenu.
 - Le moteur préfère tout Kickstart trouvé dans son dossier : AROS a donc le sien (`ROM-AROS`).
+- Cartes graphiques : le moteur est compilé avec `USE_86BOX=1`. Une carte Zorro II demande `fastmem_size=0` sous AROS, sinon l'écran reste noir.
+- Le pilote AROS `Devs/Monitors/P96` charge la carte dont il porte le nom ; `Bureau.swift` en garde une seule copie, à ce nom.
+- Remplissages AROS sur Picasso II, II+, Piccolo et Retina : rouge et bleu inversés ; 1024 x 768 brouillé sur II+ et Piccolo. CyberVision 64/3D : écran bleu. Picasso IV : exige sa ROM. Ces cartes ne sont pas proposées, sauf la Picasso II en 800 x 600.
+- Scalos 41.8-rc1 (AmigaOS 3, SourceForge) : le programme démarre sous AROS 68k, puis s'arrête sur « Couldn't open iconobject.library V39 », même avec ses bibliothèques dans `SYS:Libs` et ses datatypes en place. Ses auteurs ne prévoient AROS que sur i386. Son archive contient un membre LHA de niveau 1 sans nom, que libarchive refuse.
+- PowerPC : AROS sam440 (nightly du 26 décembre 2026) ouvre son bureau en moins de 25 s avec `qemu-system-ppc -M sam460ex -m 512 -cdrom …`, QEMU 11.1. C'est la piste pour AmigaOS 4, à essayer avec un exemplaire acheté.
+- OS4Depot interdit aux robots `/share/` (index et fichiers) : à ouvrir dans le navigateur intégré, pas à aspirer.
+- Le cœur n'annonce qu'un mode, 1920 x 1080 : `moteur/modes.cpp` remplit sa liste avant `retro_init`.
 - Un `Process` retenu par une attente garde ses tubes ouverts : au-delà d'une centaine d'archives, plus rien ne s'ouvrait.
 
 ## Kickstart

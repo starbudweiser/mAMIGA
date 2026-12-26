@@ -9,9 +9,9 @@
 #include <string.h>
 
 #define PARTAGE_MAGIE 0x4D414D49u      /* « MAMI » */
-#define PARTAGE_VERSION 3u
-#define PARTAGE_LARGEUR_MAX 1920
-#define PARTAGE_HAUTEUR_MAX 1280
+#define PARTAGE_VERSION 4u
+#define PARTAGE_LARGEUR_MAX 2560
+#define PARTAGE_HAUTEUR_MAX 1600
 #define PARTAGE_IMAGES 3
 #define PARTAGE_SON 32768u             /* échantillons stéréo, puissance de 2 */
 #define PARTAGE_TOUCHES 512

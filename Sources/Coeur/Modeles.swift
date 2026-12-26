@@ -99,6 +99,11 @@ public struct Machine: Identifiable, Codable, Hashable, Sendable {
     public var puces: String           // ocs, ecs, aga
     public var kickstart: String       // "" : choix automatique ; "aros" ; sinon empreinte de la ROM
     public var exacte: Bool            // vitesse d'origine
+    // Champs ajoutés en 1.1, absents des machines enregistrées avant.
+    public var accelerateur: String?   // nom de la carte accélératrice, qui fixe processeur et mémoire
+    public var carte: String?          // carte graphique : nil = automatique, "aucune", sinon Carte.id
+    public var ecran: String?          // définition du bureau, « 1920x1080 » ou "ecran" ; nil = celle de la carte
+    public var bureau: String?         // nil = Magellan, "wanderer" = bureau d'origine d'AROS
     public init(id: String, nom: String, modele: String, cpu: Int, memoire: Int, puces: String, kickstart: String = "", exacte: Bool) {
         self.id = id; self.nom = nom; self.modele = modele; self.cpu = cpu; self.memoire = memoire; self.puces = puces; self.kickstart = kickstart; self.exacte = exacte
     }
@@ -109,6 +114,42 @@ public struct Machine: Identifiable, Codable, Hashable, Sendable {
         Machine(id: "a4000", nom: "Amiga 4000", modele: "A4000", cpu: 68040, memoire: 64, puces: "aga", exacte: false),
         Machine(id: "cd32", nom: "CD32", modele: "CD32", cpu: 68020, memoire: 8, puces: "aga", exacte: true),
         Machine(id: "a600", nom: "Amiga 600", modele: "A600", cpu: 68000, memoire: 4, puces: "ecs", exacte: true)]
+}
+
+/// Carte graphique émulée. Les cartes d'époque passent par leur pilote Picasso96, téléchargé depuis Aminet.
+public struct Carte: Identifiable, Sendable {
+    public let id: String, nom: String, type: String, memoire: Int, pilote: String?, zorro2: Bool, ecrans: [String]
+    public var bits: Int { pilote == nil ? 24 : 16 }
+    public static let toutes: [Carte] = [
+        Carte(id: "moderne", nom: "uaegfx", type: "ZorroIII", memoire: 32, pilote: nil, zorro2: false, ecrans: ["1280x720", "1920x1080", "2560x1440"]),
+        // La Picasso II+, la Piccolo et la Retina démarrent aussi, mais sans rien de plus et avec le même défaut de couleurs sous AROS.
+        Carte(id: "PicassoII", nom: "Picasso II", type: "PicassoII", memoire: 2, pilote: "PicassoII", zorro2: true, ecrans: ["800x600"]),
+        Carte(id: "CV64", nom: "CyberVision 64", type: "CV64_Z3", memoire: 4, pilote: "CyberVision", zorro2: false, ecrans: ["800x600", "1024x768"])]
+}
+/// Carte accélératrice : mAMIGA reprend son processeur et sa mémoire, sans la ROM du constructeur.
+public struct Accelerateur: Sendable {
+    public let nom: String, modele: String, cpu: Int, memoire: Int
+    public static let tous: [Accelerateur] = [
+        .init(nom: "GVP A530", modele: "A500", cpu: 68030, memoire: 8), .init(nom: "ACA630", modele: "A600", cpu: 68030, memoire: 32),
+        .init(nom: "Blizzard 1230 IV", modele: "A1200", cpu: 68030, memoire: 64), .init(nom: "Apollo 1240", modele: "A1200", cpu: 68040, memoire: 32), .init(nom: "Blizzard 1260", modele: "A1200", cpu: 68060, memoire: 64),
+        .init(nom: "Warp Engine", modele: "A4000", cpu: 68040, memoire: 128), .init(nom: "CyberStorm MK III", modele: "A4000", cpu: 68060, memoire: 128),
+        .init(nom: "SX32 Pro", modele: "CD32", cpu: 68030, memoire: 64)]
+}
+public extension Machine {
+    /// Carte branchée. Automatique : la carte moderne, pour un bureau AROS sur 68030 ou plus.
+    func carteBranchee(bureauAros: Bool) -> Carte? {
+        guard let carte, !carte.isEmpty else { return bureauAros && cpu >= 68030 ? Carte.toutes[0] : nil }
+        return Carte.toutes.first { $0.id == carte }
+    }
+    static func definition(_ s: String) -> (Int, Int)? {
+        let v = s.split(separator: "x").compactMap { Int($0) }; guard v.count == 2, (320...2560).contains(v[0]), (200...1600).contains(v[1]) else { return nil }
+        return (v[0], v[1])
+    }
+    /// Définition proposée par la carte, ou la première qu'elle accepte.
+    func definition(_ c: Carte) -> (Int, Int) {
+        if let ecran, let d = Self.definition(ecran), c.pilote == nil || c.ecrans.contains(ecran) { return d }
+        return Self.definition(c.ecrans[0])!
+    }
 }
 
 public struct ErreurAmiga: LocalizedError, Equatable {

@@ -41,14 +41,16 @@ public enum Archives {
     }
     /// libarchive refuse les LHA de niveau 1 ou 2 dont l'attribut n'est pas 0x20, courants sur Aminet. L'octet et sa somme
     /// de contrôle sont corrigés dans une copie ; l'original n'est jamais touché.
+    /// Il s'arrête aussi sur un membre de niveau 0 sans nom (Picasso96.lha) : ces membres sont retirés de la copie.
     static func redresse<T>(_ u: URL, _ f: (URL) throws -> T) throws -> T {
         guard !jeu(u).isEmpty, let d = try? Data(contentsOf: u, options: .alwaysMapped) else { return try f(u) }
-        var aCorriger: [(Int, [UInt8])] = [], o = 0; let n = d.count
+        var aCorriger: [(Int, [UInt8])] = [], sansNom: [Range<Int>] = [], o = 0; let n = d.count
         while o + 24 < n, d[o + 2] == 0x2d, d[o + 6] == 0x2d, aCorriger.count <= maxMembres {
             func le(_ i: Int, _ k: Int) -> Int { (0..<k).reduce(0) { $0 | Int(d[i + $1]) << (8 * $1) } }
             let niveau = d[o + 20], paquet = le(o + 7, 4)
                         let saut = niveau <= 1 ? Int(d[o]) + 2 + paquet : niveau == 2 ? le(o, 2) + paquet : 0
             if saut < 21 { break }
+            if niveau == 0, d[o + 21] == 0, o + saut <= n { sansNom.append(o..<o + saut); o += saut; continue }
             if d[o + 19] != 0x20 {
                 if niveau == 1 { aCorriger.append((o + 1, [d[o + 1] &+ (0x20 &- d[o + 19])])); aCorriger.append((o + 19, [0x20])) }
                 else if niveau == 2, o + le(o, 2) <= n {
@@ -60,10 +62,15 @@ public enum Archives {
             }
             o += saut
         }
-        if aCorriger.isEmpty { return try f(u) }
+        if aCorriger.isEmpty, sansNom.isEmpty { return try f(u) }
         try placeLibre(Int64(n), pour: FileManager.default.temporaryDirectory)
         let c = FileManager.default.temporaryDirectory.appendingPathComponent("mamiga-" + UUID().uuidString + ".lha"); defer { try? FileManager.default.removeItem(at: c) }
-        try FileManager.default.copyItem(at: u, to: c); try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: c.path)
+        if sansNom.isEmpty { try FileManager.default.copyItem(at: u, to: c) }
+        else {
+            var x = Data(d); for (p, v) in aCorriger { x.replaceSubrange(p..<p + v.count, with: v) }; for r in sansNom.reversed() { x.removeSubrange(r) }
+            try x.write(to: c); return try f(c)
+        }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: c.path)
         let h = try FileHandle(forWritingTo: c); defer { try? h.close() }
         for (p, v) in aCorriger { try h.seek(toOffset: UInt64(p)); try h.write(contentsOf: Data(v)) }
         return try f(c)

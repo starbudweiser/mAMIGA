@@ -1,6 +1,6 @@
 /* mamiga-moteur : fait tourner le cœur d'Amiberry sans fenêtre et parle à mAMIGA par mémoire partagée.
    Usage : mamiga-moteur <partage> <dossier système> <dossier sauvegardes> [option=valeur…] -- [arguments Amiberry…]
-   Option particulière : contenu=<chemin> (liste .m3u, CD, titre WHDLoad…).
+   Option particulière : contenu=<chemin> (liste .m3u, CD, titre WHDLoad…), modes=<LxH,…> (écrans des cartes graphiques).
    Le moteur s'arrête de lui-même si l'appli disparaît. */
 #include <compression.h>
 #include <errno.h>
@@ -16,10 +16,11 @@
 #include <unistd.h>
 #include "Partage.h"
 #include "libretro.h"
+void preparer_modes(const char *liste);
 void amiberry_libretro_set_extra_args(int argc, const char *const *argv);
 
 static Partage *P;
-static const char *dossier_systeme, *dossier_sauves, *contenu;
+static const char *dossier_systeme, *dossier_sauves, *contenu, *modes;
 static struct { const char *cle, *valeur; } options[64];
 static int nb_options, bavard;
 static struct retro_disk_control_ext_callback disques;
@@ -239,6 +240,7 @@ int main(int c, char **v) {
     for (; i < c && strcmp(v[i], "--"); i++) {
         char *e = strchr(v[i], '='); if (!e) continue; *e = 0;
         if (!strcmp(v[i], "contenu")) contenu = e + 1;
+        else if (!strcmp(v[i], "modes")) modes = e + 1;
         else if (nb_options < 64) { options[nb_options].cle = v[i]; options[nb_options++].valeur = e + 1; }
     }
     if (i < c) i++;
@@ -248,6 +250,7 @@ int main(int c, char **v) {
     amiberry_libretro_set_extra_args(c - i, (const char *const *)v + i);
     retro_set_environment(environnement); retro_set_video_refresh(video); retro_set_audio_sample(son_un); retro_set_audio_sample_batch(son_lot);
     retro_set_input_poll(lire_entrees); retro_set_input_state(entree);
+    preparer_modes(modes);
     retro_init();
     struct retro_game_info jeu = {contenu, NULL, 0, NULL};
     if (!retro_load_game(contenu ? &jeu : NULL)) { fin(MOTEUR_ERREUR); return 4; }

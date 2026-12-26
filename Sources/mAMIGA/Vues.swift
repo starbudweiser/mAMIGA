@@ -212,13 +212,20 @@ struct Machines: View {
     @Environment(Appli.self) private var a
     var body: some View { VStack(spacing: 0) {
         Entete(titre: L("vue.mach"), detail: L("mach.d")) { Button(L("mach.nouvelle")) { var m = Machine.modeles[1]; m.id = UUID().uuidString; m.nom = L("mach.mienne"); a.feuille = .machine(m) }.buttonStyle(.principal) }
-        ScrollView { LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) { ForEach(Array(a.machines.enumerated()), id: \.element.id) { i, m in Button { a.machine = m } label: { VStack(alignment: .leading, spacing: 0) { Vignette(cle: "machine:" + m.id, genre: .systeme, titre: Titre(id: "machine:" + m.id, nom: m.nom, genre: .systeme, nature: .rom, disques: [], octets: 0)); Text(m.nom).lineLimit(1).police(13, .semibold).foregroundStyle(C.titre).padding(.top, 7).padding(.horizontal, 3); Text(m.detail).lineLimit(1).secondaire(11.5).padding(.horizontal, 3) }.padding(.init(top: 7, leading: 7, bottom: 9, trailing: 7)) }.buttonStyle(Rangee(choisi: a.machine?.id == m.id)).simultaneousGesture(TapGesture(count: 2).onEnded { a.lancerMachine(m) }).cascade(i, "mach") } }.padding(.horizontal, 16).padding(.bottom, 16) }
+        ScrollView { LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) { ForEach(Array(a.machines.enumerated()), id: \.element.id) { i, m in Button { a.machine = m } label: { VStack(alignment: .leading, spacing: 0) { VignetteMachine(machine: m); Text(m.nom).lineLimit(1).police(13, .semibold).foregroundStyle(C.titre).padding(.top, 7).padding(.horizontal, 3); Text(m.detail).lineLimit(1).secondaire(11.5).padding(.horizontal, 3) }.padding(.init(top: 7, leading: 7, bottom: 9, trailing: 7)) }.buttonStyle(Rangee(choisi: a.machine?.id == m.id)).simultaneousGesture(TapGesture(count: 2).onEnded { a.lancerMachine(m) }).cascade(i, "mach") } }.padding(.horizontal, 16).padding(.bottom, 16) }
     } }
 }
 struct GrilleParties: View { let l: [Sauvegarde], genre: Genre, f: (Sauvegarde) -> Void
     var body: some View { if !l.isEmpty { Text(L("parties")).police(11, .semibold).foregroundStyle(C.second).padding(.top, 14); LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) { ForEach(l.prefix(6)) { s in Button { f(s) } label: { VStack(alignment: .leading, spacing: 3) { Capture(u: s.image, genre: genre); Text(quand(s.date) + ", " + s.date.formatted(date: .omitted, time: .shortened)).lineLimit(1).minimumScaleFactor(0.8).secondaire(11.5) }.padding(4) }.buttonStyle(Rangee(choisi: false)).help(L("reprendre")) } }.padding(.top, 6) } }
 }
-extension Machine { var detail: String { "\(cpu), " + "\(max(1, memoire)) \(Taille.unite("M"))" + ", " + puces.uppercased() } 
+extension Machine {
+    /// Cartes et définition du bureau, pour la fiche.
+    var cartes: [(String, String)] {
+        var l: [(String, String)] = []; if let accelerateur { l.append((L("accelerateur"), accelerateur)) }
+        if let c = carteBranchee(bureauAros: true) { let d = definition(c); l += [(L("carte"), c.pilote == nil ? L("carte.moderne") : c.nom), (L("ecran.court"), ecran == "ecran" && c.pilote == nil ? L("ecran.mac") : "\(d.0) × \(d.1)")] }
+        return l
+    }
+    var detail: String { "\(cpu), " + "\(max(1, memoire)) \(Taille.unite("M"))" + ", " + puces.uppercased() } 
     var usage: String { ["a500", "a1200", "a1200x", "a4000", "cd32", "a600"].contains(id) ? L("mach." + id) : L("mach.perso") } }
 
 struct Detail: View {
@@ -228,7 +235,7 @@ struct Detail: View {
         case .biblio: if let t = a.titre { DetailTitre(t: t) } else { Vide(titre: L("choix.vide"), detail: L("choix.vide.d")) }
         case .cata: if let f = a.fiche { DetailFiche(f: f) } else { Vide(titre: L("choix.vide"), detail: L("choix.vide.d")) }
         case .astuces: EmptyView()
-        case .mach: if let m = a.machine { Fichier { Vignette(cle: "machine:" + m.id, genre: .systeme, titre: Titre(id: "machine:" + m.id, nom: m.nom, genre: .systeme, nature: .rom, disques: [], octets: 0)); titres(m.nom, m.detail); Text(m.usage).fixedSize(horizontal: false, vertical: true).police().padding(.top, 10); infos([("Kickstart", Preparation.kickstart(m, a.roms)?.nom ?? "AROS"), (L("vitesse"), L(m.exacte ? "vitesse.origine" : "vitesse.max"))]); GrilleParties(l: a.partiesMachine, genre: .systeme) { a.lancerMachine(m, etat: $0) } } pied: { Button { a.lancerMachine(m) } label: { Label(L("demarrer"), systemImage: "play.fill") }.buttonStyle(.large); Button(L("modifier")) { a.feuille = .machine(m) }.buttonStyle(Bouton(genre: .simple, minimum: 270)).frame(maxWidth: .infinity) } }
+        case .mach: if let m = a.machine { Fichier { VignetteMachine(machine: m); titres(m.nom, m.detail); Text(m.usage).fixedSize(horizontal: false, vertical: true).police().padding(.top, 10); infos([("Kickstart", Preparation.kickstart(m, a.roms)?.nom ?? "AROS"), (L("vitesse"), L(m.exacte ? "vitesse.origine" : "vitesse.max"))] + m.cartes); GrilleParties(l: a.partiesMachine, genre: .systeme) { a.lancerMachine(m, etat: $0) } } pied: { Button { a.lancerMachine(m) } label: { Label(L("demarrer"), systemImage: "play.fill") }.buttonStyle(.large); Button(L("modifier")) { a.feuille = .machine(m) }.buttonStyle(Bouton(genre: .simple, minimum: 270)).frame(maxWidth: .infinity) } }
         }
     }
 }

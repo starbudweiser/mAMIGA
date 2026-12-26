@@ -374,10 +374,23 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     private func demarrerPartie(titre t: Titre?, machine m: Machine, etat: Sauvegarde?) {
         guard partie == nil else { return }; feuille = nil; accueil = false; reglages.accueilVu = true; config.suspendre()
         let p = Partie(self, titre: t, machine: m); partie = p; let prep = preparation, r = roms, reg = reglages.coeur
-        Task {
-            do { let plan = try await Task.detached(priority: .userInitiated) { try prep.plan(t, machine: m, roms: r, reglages: reg) }.value; guard partie === p else { return }; try p.demarrer(plan, etat: etat) }
+        var m = m; if m.ecran == "ecran" { m.ecran = Self.tailleEcran }
+        Task { [m] in
+            do {
+                if prep.piloteManquant(m, bureau: t == nil && Preparation.kickstart(m, r, pour: nil) == nil) { dire(L("pilote.cours")); try await chercherPilotes() }
+                let plan = try await Task.detached(priority: .userInitiated) { try prep.plan(t, machine: m, roms: r, reglages: reg) }.value; guard partie === p else { return }; try p.demarrer(plan, etat: etat) }
             catch { if partie === p { partie = nil }; dire(error); if (error as? ErreurAmiga)?.cle == "err.programme", let t { feuille = .programme(t) } }
         }
+    }
+    /// Taille de l'écran du Mac en points, arrondie à ce qu'une carte graphique accepte.
+    static var tailleEcran: String { let s = NSScreen.main?.frame.size ?? NSSize(width: 1920, height: 1080), k = min(1, 2560 / s.width, 1600 / s.height); return "\(Int(s.width * k) / 8 * 8)x\(Int(s.height * k) / 2 * 2)" }
+    /// Pilotes Picasso96 des cartes d'époque : pris une fois sur Aminet, ou sur son miroir.
+    private func chercherPilotes() async throws {
+        let prep = preparation; var faute: Error = ErreurAmiga("err.pilote")
+        for u in [Preparation.picasso96.url, Preparation.picasso96.miroir] {
+            do { let (f, _) = try await reseau.fichier(URL(string: u)!, dans: dossiers.temporaire) { _, _ in }; defer { try? FileManager.default.removeItem(at: f) }; try await Task.detached { try prep.installerPilotes(f) }.value; return } catch { faute = error }
+        }
+        throw faute
     }
     func finPartie(_ p: Partie, normale: Bool) {
         guard partie === p else { return }; partie = nil; config.reprendre()

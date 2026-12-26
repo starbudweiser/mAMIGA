@@ -179,4 +179,31 @@ final class CoeurTests: XCTestCase {
         let fr = Langue.lire("fr"); XCTAssertFalse(fr.isEmpty)
         for c in Langue.codes { let t = Langue.lire(c); XCTAssertEqual(Set(t.keys), Set(fr.keys), c); for (k, v) in t { XCTAssertFalse(v.isEmpty, k); for i in 1...3 { XCTAssertEqual(v.contains("%\(i)"), fr[k]!.contains("%\(i)"), "\(c) \(k)") } } }
     }
+    func testCartesEtBureau() throws {
+        // Une machine enregistrée avant la 1.1 se relit sans les nouveaux champs.
+        let j = #"{"id":"x","nom":"X","modele":"A4000","cpu":68040,"memoire":64,"puces":"aga","kickstart":"","exacte":false}"#
+        var m = try JSONDecoder().decode(Machine.self, from: Data(j.utf8)); XCTAssertNil(m.carte)
+        XCTAssertEqual(m.carteBranchee(bureauAros: true)?.id, "moderne"); XCTAssertNil(m.carteBranchee(bureauAros: false)); XCTAssertNil(Machine.modeles[0].carteBranchee(bureauAros: true))
+        m.ecran = "2560x1440"; XCTAssertTrue(m.definition(Carte.toutes[0]) == (2560, 1440)); XCTAssertTrue(m.definition(Carte.toutes[1]) == (800, 600)); m.ecran = "9999x1"; XCTAssertTrue(m.definition(Carte.toutes[0]) == (1280, 720))
+        m.carte = "aucune"; XCTAssertNil(m.carteBranchee(bureauAros: true))
+        // Zorro II : aucune mémoire rapide dans le même espace que la carte.
+        let a = Preparation.materiel(m, aros: true, programme: true, zorro2: true).args; XCTAssertTrue(a.contains("fastmem_size=0")); XCTAssertTrue(a.contains("mbresmem_size=64"))
+        for x in Accelerateur.tous { XCTAssertTrue(Machine.modeles.contains { $0.modele == x.modele }); XCTAssertTrue([8, 32, 64, 128].contains(x.memoire)) }
+        // Le bloc géré se remplace sans toucher aux lignes de l'utilisateur, et l'ancienne ligne de pile disparaît.
+        let u = Preparation.demarrage("Stack 400000\nEcho \"moi\"\n", magellan: true); XCTAssertTrue(u.contains("DOpus5:Bureau")); XCTAssertTrue(u.hasSuffix("Echo \"moi\"\n"))
+        XCTAssertEqual(Preparation.demarrage(u, magellan: true), u); let w = Preparation.demarrage(u, magellan: false); XCTAssertFalse(w.contains("DOpus5")); XCTAssertTrue(w.contains("Echo \"moi\"")); XCTAssertEqual(w.components(separatedBy: "Stack 400000").count, 2)
+        let e = Preparation.ecranPrefs(1920, 1080, 24); XCTAssertEqual(e.count, 62); XCTAssertEqual(Array(e.suffix(8)), [7, 128, 4, 56, 0, 24, 0, 1])
+    }
+    /// Un membre LHA sans nom arrête libarchive ; il est ignoré et les suivants sortent.
+    func testLhaMembreSansNom() throws {
+        func membre(_ nom: String, _ c: String) -> [UInt8] {
+            let d = Array(c.utf8), n = Array(nom.utf8), t = [UInt8(d.count), 0, 0, 0], v = Archives.crc16(d)
+            let h: [UInt8] = Array("-lh0-".utf8) + t + t + [0, 0, 0x21, 0x28, 0x20, 0, UInt8(n.count)] + n + [UInt8(v & 255), UInt8(v >> 8)]
+            return [UInt8(h.count), h.reduce(0, &+)] + h + d
+        }
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".lha"), x = u.deletingPathExtension(); defer { try? FileManager.default.removeItem(at: u); try? FileManager.default.removeItem(at: x) }
+        try Data(membre("un.txt", "un") + membre("", "fantome") + membre("deux.txt", "deux") + [0]).write(to: u)
+        XCTAssertEqual(try Archives.membres(u).map(\.nom), ["un.txt", "deux.txt"]); try Archives.extraire(u, vers: x)
+        XCTAssertEqual(try String(contentsOf: x.appendingPathComponent("deux.txt"), encoding: .utf8), "deux")
+    }
 }

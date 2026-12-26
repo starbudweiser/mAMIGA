@@ -14,7 +14,7 @@ Licence : Amiberry est en GPL v3, donc mAMIGA aussi. Diffuser l'appli oblige à 
 
 | Dossier | Rôle |
 |---|---|
-| `moteur/` | `moteur.c` pilote le cœur libretro ; `volumes.cpp` dit si une sauvegarde est possible ; `compiler.sh` |
+| `moteur/` | `moteur.c` pilote le cœur libretro ; `ppc.c` pilote QEMU et `compiler-ppc.sh` le compile ; `volumes.cpp` dit si une sauvegarde est possible ; `compiler.sh` |
 | `Sources/Partage` | Mémoire partagée entre l'appli et le moteur ; lecteur de modules ProTracker |
 | `Sources/Coeur` | Archives, analyse du dossier, bibliothèque, catalogue SQLite FTS5, réseau, préparation d'une partie |
 | `Sources/mAMIGA` | Interface SwiftUI, Metal, Core Audio, manettes, navigateur WebKit |
@@ -87,7 +87,9 @@ Licence : Amiberry est en GPL v3, donc mAMIGA aussi. Diffuser l'appli oblige à 
 - Remplissages AROS sur Picasso II, II+, Piccolo et Retina : rouge et bleu inversés ; 1024 x 768 brouillé sur II+ et Piccolo. CyberVision 64/3D : écran bleu. Picasso IV : exige sa ROM. Ces cartes ne sont pas proposées, sauf la Picasso II en 800 x 600.
 - Scalos 41.8-rc1 (AmigaOS 3) tourne sous AROS 68k si ses datatypes sont dans `Scalos:IconDatatypes/Datatypes` ; ailleurs, il s'arrête sur « Couldn't open iconobject.library V39 ». Lancé par `Run`, puis `EndCLI`, il remplace Wanderer.
 - AmigaOS 4.1 : QEMU émule `pegasos2`, `sam460ex` et `amigaone`, pas la Sam440ep. Hyperion vend en téléchargement les éditions Pegasos 2 et AmigaOne 500/Sam460.
-- PowerPC : AROS sam440 (nightly du 26 décembre 2026) ouvre son bureau en moins de 25 s avec `qemu-system-ppc -M sam460ex -m 512 -cdrom …`, QEMU 11.1. C'est la piste pour AmigaOS 4, à essayer avec un exemplaire acheté.
+- PowerPC : `mamiga-ppc` lance `mamiga-qemu` (`-M sam460ex`) et parle le même protocole de mémoire partagée que `mamiga-moteur`. Image, clavier et souris par VNC, pause et redémarrage par QMP, sur deux prises locales supprimées dès la connexion. Un processus gardien arrête QEMU si le pont est tué. QEMU joue le son lui-même.
+- AROS sam440 ne pilote pas l'USB 2 de la Sam460ex : clavier et souris sont sur un contrôleur `pci-ohci` ajouté.
+- `ConfigAuto` ignore les CD PowerPC. Un disque dur de plus de 16 Mo occupés est tenu pour installé.
 - OS4Depot interdit aux robots `/share/` (index et fichiers) : à ouvrir dans le navigateur intégré, pas à aspirer.
 - Le cœur n'annonce qu'un mode, 1920 x 1080 : `moteur/modes.cpp` remplit sa liste avant `retro_init`.
 - Un `Process` retenu par une attente garde ses tubes ouverts : au-delà d'une centaine d'archives, plus rien ne s'ouvrait.

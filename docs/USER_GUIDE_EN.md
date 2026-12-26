@@ -69,6 +69,17 @@ Starting a machine without a title opens the AROS desktop with Directory Opus 5 
 
 With the Picasso II, AROS swaps red and blue in borders and buttons. To open the desktop faster, mAMIGA gives it at least a 68040 and 16 MB, even on an Amiga 500.
 
+## The PowerPC machine
+
+In Machines, Sam460 PowerPC starts AROS PowerPC. mAMIGA downloads its CD the first time, about 160 MB. The 8 GB hard disk starts empty: use the InstallAROS icon on the desktop to install it. Until something is installed there, the machine starts from the CD.
+
+For AmigaOS 4.1, you need the "AmigaOne 500/Sam460" edition sold by Hyperion. Put its ISO image in your Amiga folder and start it. This edition has not been tried with mAMIGA yet, and editions for other boards do not start.
+
+- Shut the system down before you quit, as on a real machine: an interrupted write can damage its disk.
+- There are no saved states and no rewind.
+- mAMIGA's volume setting does not affect this machine. Use the Mac's.
+- Download PowerPC programs, such as those on OS4Depot, from the machine itself.
+
 ## While playing
 
 | Action | Shortcut |

@@ -28,7 +28,7 @@ import SwiftUI
     @ObservationIgnored private var fin = false
     @ObservationIgnored private var effacer: Task<Void, Never>?
     /// Le bureau avec carte graphique écrit sur son disque : ni sauvegarde d'état, ni rembobinage.
-    var etats: Bool { !(plan?.arguments.contains { $0.contains("gfxcard_size=") } ?? false) }
+    var etats: Bool { plan?.ppc != true && !(plan?.arguments.contains { $0.contains("gfxcard_size=") } ?? false) }
     var nom: String { titre?.nom ?? machine.nom }
     var secondes: Int { max(0, Int(Date().timeIntervalSince(debut))) }
 
@@ -36,7 +36,7 @@ import SwiftUI
 
     func demarrer(_ p: Plan, etat: Sauvegarde?) throws {
         plan = p
-        let m = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/mamiga-moteur")
+        let m = Bundle.main.bundleURL.appendingPathComponent(p.ppc ? "Contents/Helpers/mamiga-ppc" : "Contents/Helpers/mamiga-moteur")
         let s = try Session(plan: p, moteur: m, dossiers: appli.dossiers)
         s.surFin = { [weak self] ok in Task { @MainActor in self?.terminer(ok) } }
         session = s; debut = Date(); son.volume = Float(appli.reglages.volume); son.demarrer(s.partage)

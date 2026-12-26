@@ -1,6 +1,6 @@
 /* Joue le rôle de l'appli : lance le moteur, envoie des événements, capture des images.
    Usage : piloter <moteur> <systeme> <sauvegardes> <préfixe images> "<scénario>" [arguments du moteur…]
-   Scénario, séparé par des espaces : a<ms> attendre, i image, k<code> touche, b<n> bouton souris, B<n> bouton tenu, m<dx>,<dy>, j<bits> manette 1 port,
+   Scénario, séparé par des espaces : a<ms> attendre, i image, k<code> touche, K/L<code> touche enfoncée/relâchée, R redémarrer, b<n> bouton souris, B<n> bouton tenu, m<dx>,<dy>, j<bits> manette 1 port,
    s<chemin> sauver, c<chemin> charger, r<s> rembobiner, d<n> disque, v<n> vitesse, p pause/reprise */
 #include <fcntl.h>
 #include <spawn.h>
@@ -27,6 +27,9 @@ int main(int c, char **v) {
         switch (*m) {
         case 'a': dormir(x); break;
         case 'k': partage_touche(P, x, 1); dormir(120); partage_touche(P, x, 0); dormir(80); break;
+        case 'K': partage_touche(P, x, 1); dormir(60); break;
+        case 'L': partage_touche(P, x, 0); dormir(60); break;
+        case 'R': ordre(ORDRE_REDEMARRER, 0, ""); break;
         case 'b': atomic_store(&P->souris_boutons, x); dormir(120); atomic_store(&P->souris_boutons, 0); dormir(80); break;
         case 'B': atomic_store(&P->souris_boutons, x); break;
         case 'm': partage_souris(P, x, y); break;

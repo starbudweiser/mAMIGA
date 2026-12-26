@@ -207,4 +207,15 @@ final class CoeurTests: XCTestCase {
         XCTAssertEqual(try Archives.membres(u).map(\.nom), ["un.txt", "deux.txt"]); try Archives.extraire(u, vers: x)
         XCTAssertEqual(try String(contentsOf: x.appendingPathComponent("deux.txt"), encoding: .utf8), "deux")
     }
+    func testPowerPC() throws {
+        let f = "<item>/nightly2/20261225/Binaries/AROS-20261225-sam440-ppc-boot-iso.zip</item><item>/nightly2/20261226/Binaries/AROS-20261226-sam440-ppc-boot-iso.zip.md5</item><item>/nightly2/20261227/Binaries/AROS-20261227-pc-x86_64-boot-iso.zip</item>"
+        let d = Preparation.dernierCdPPC(f); XCTAssertEqual(d?.cd.absoluteString, "https://sourceforge.net/projects/aros/files/nightly2/20261226/Binaries/AROS-20261226-sam440-ppc-boot-iso.zip/download"); XCTAssertNil(Preparation.dernierCdPPC("rien"))
+        func t(_ n: String) -> Titre { Titre(id: n, nom: n, genre: .systeme, nature: .cd, disques: [], octets: 1) }
+        for n in ["amigaos41-sam440ep.iso", "AmigaOS 4.1 FE Sam460.iso", "aros-sam440-ppc.iso"] { XCTAssertEqual(Preparation.machine(t(n)), "sam460", n) }
+        XCTAssertEqual(Preparation.machine(t("Jeu CD32.iso")), "cd32"); XCTAssertEqual(Preparation.machine(t("AROS-amiga-m68k.iso")), "a4000")
+        XCTAssertTrue(Preparation.carteEtrangere(t("amigaos41-sam440ep.iso"))); XCTAssertFalse(Preparation.carteEtrangere(t("aros-sam440-ppc.iso"))); XCTAssertFalse(Preparation.carteEtrangere(t("AmigaOS41-Sam460.iso")))
+        let m = Machine.modeles.first { $0.ppc }!; XCTAssertNil(m.carteBranchee(bureauAros: true)); XCTAssertFalse(ConfigAuto.concerne(t("AmigaOS 4.1 FE Sam460.iso")))
+        let b = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString); try FileManager.default.createDirectory(at: b, withIntermediateDirectories: true); defer { try? FileManager.default.removeItem(at: b) }
+        let x = b.appendingPathComponent("x"); try Data("abc".utf8).write(to: x); XCTAssertEqual(try Preparation.md5(x), "900150983cd24fb0d6963f7d28e17f72")
+    }
 }

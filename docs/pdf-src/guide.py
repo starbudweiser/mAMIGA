@@ -47,11 +47,12 @@ d.add(title(("Partie", "Game"), ("Raccourcis", "Shortcuts")) +
             "Without a controller, use the arrow keys to move and Ctrl to fire. Saving becomes available once the title has finished starting.")),
       ("Partie", "Game"))
 d.add(title(("Machines", "Machines"), ("Choisir et régler", "Choose and adjust")) +
-      shot("machines", ("Cinq modèles d'origine et une version rapide de l'Amiga 1200. Tu peux créer les tiennes.",
-                        "Five original models and a fast version of the Amiga 1200. You can create your own.")) +
+      shot("machines", ("Cinq modèles d'origine, un Amiga 1200 rapide et une machine PowerPC. Tu peux créer les tiennes.",
+                        "Five original models, a fast Amiga 1200 and a PowerPC machine. You can create your own.")) +
       bullets([("Bureau AROS avec Magellan ou Scalos, jusqu'à 2560 × 1440 ou à la taille de ton écran.", "AROS desktop with Magellan or Scalos, up to 2560 × 1440 or the size of your screen."),
                ("Cartes graphiques Picasso II et CyberVision 64 : leur pilote est téléchargé la première fois.", "Picasso II and CyberVision 64 graphics cards: their driver is downloaded the first time."),
-               ("Cartes accélératrices, jusqu'au 68060.", "Accelerator cards, up to the 68060.")]),
+               ("Cartes accélératrices, jusqu'au 68060.", "Accelerator cards, up to the 68060."),
+               ("Une machine PowerPC, avec AROS téléchargé au premier démarrage.", "A PowerPC machine, with AROS downloaded the first time you start it.")]),
       ("Machines", "Machines"))
 d.add(title(("Dépannage", "Troubleshooting"), ("Si un titre ne démarre pas", "If a title does not start")) +
       bullets([("Choisis un autre programme : une archive en contient souvent plusieurs.", "Pick another program: an archive often contains several."),

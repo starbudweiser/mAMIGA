@@ -84,7 +84,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         romsConnues = (try? JSONDecoder().decode([RomConnue].self, from: Data(contentsOf: ressources.appendingPathComponent("roms.json")))) ?? []
         Bible.commune = Bible(ressources.appendingPathComponent("bible.json.gz")); astuces = Astuces(ressources.appendingPathComponent("astuces.json.gz"))
         catalogue = try? Catalogue(dossiers.catalogue)
-        if let d = try? Data(contentsOf: dossiers.machines), let m = try? JSONDecoder().decode([Machine].self, from: d), !m.isEmpty { machines = m }
+        if let d = try? Data(contentsOf: dossiers.machines), let m = try? JSONDecoder().decode([Machine].self, from: d), !m.isEmpty { machines = m + Machine.modeles.filter { n in n.ppc && !m.contains { $0.id == n.id } } }
         rafraichir(); accueil = !reglages.accueilVu; selectionInitiale()
     }
     func demarrer() {
@@ -377,13 +377,22 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         var m = m; if m.ecran == "ecran" { m.ecran = Self.tailleEcran }
         Task { [m] in
             do {
-                if t == nil, Preparation.kickstart(m, r, pour: nil) == nil { for c in prep.manquants(m) { dire(L(c == .pilotes ? "pilote.cours" : "scalos.cours")); try await chercher(c) } }
+                if prep.cdManquant(t, m) { try await chercherCdPPC() }
+                if !m.ppc, t == nil, Preparation.kickstart(m, r, pour: nil) == nil { for c in prep.manquants(m) { dire(L(c == .pilotes ? "pilote.cours" : "scalos.cours")); try await chercher(c) } }
                 let plan = try await Task.detached(priority: .userInitiated) { try prep.plan(t, machine: m, roms: r, reglages: reg) }.value; guard partie === p else { return }; try p.demarrer(plan, etat: etat) }
             catch { if partie === p { partie = nil }; dire(error); if (error as? ErreurAmiga)?.cle == "err.programme", let t { feuille = .programme(t) } }
         }
     }
     /// Taille de l'écran du Mac en points, arrondie à ce qu'une carte graphique accepte.
     static var tailleEcran: String { let s = NSScreen.main?.frame.size ?? NSSize(width: 1920, height: 1080), k = min(1, 2560 / s.width, 1600 / s.height); return "\(Int(s.width * k) / 8 * 8)x\(Int(s.height * k) / 2 * 2)" }
+    /// Dernier CD d'AROS PowerPC, environ 160 Mo, vérifié avec l'empreinte publiée à côté.
+    private func chercherCdPPC() async throws {
+        let prep = preparation; dire(L("ppc.cours", 0))
+        guard let d = Preparation.dernierCdPPC(String(decoding: try await reseau.lire(Preparation.fluxPPC), as: UTF8.self)) else { throw ErreurAmiga("err.ppc.cd") }
+        let md5 = String(decoding: try await reseau.lire(d.empreinte, max: 4096), as: UTF8.self).split(separator: " ").first.map(String.init) ?? ""
+        let (f, _) = try await reseau.fichier(d.cd, dans: dossiers.temporaire) { [weak self] p, _ in let n = Int(p * 100); if n % 5 == 0 { Task { @MainActor [weak self] in if self?.partie != nil { self?.dire(L("ppc.cours", n)) } } } }
+        defer { try? FileManager.default.removeItem(at: f) }; try await Task.detached { try prep.installerCdPPC(f, md5: md5) }.value
+    }
     /// Pilotes Picasso96 ou Scalos : pris une seule fois, sur le site d'origine ou sur son miroir.
     private func chercher(_ c: Preparation.Complement) async throws {
         let prep = preparation, s = c == .pilotes ? Preparation.picasso96 : Preparation.scalos; var faute: Error = ErreurAmiga(c == .pilotes ? "err.pilote" : "err.scalos")

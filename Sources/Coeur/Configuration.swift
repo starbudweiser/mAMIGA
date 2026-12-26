@@ -21,7 +21,7 @@ public enum ConfigAuto {
     }
     /// Titres à essayer dans l'émulateur. La musique et les images se lisent directement, le CD d'AROS ouvre le bureau livré.
     public static func concerne(_ t: Titre) -> Bool {
-        ![.musique, .image, .rom].contains(t.nature) && ![.musique, .image, .rom].contains(t.genre) && !cdAros(t)
+        ![.musique, .image, .rom].contains(t.nature) && ![.musique, .image, .rom].contains(t.genre) && !cdAros(t) && Preparation.machine(t) != "sam460"
     }
     public static func cdAros(_ t: Titre) -> Bool { (t.genre == .systeme || t.nature == .cd) && t.id.range(of: #"(?i)aros[^!]*m68k"#, options: .regularExpression) != nil }
     /// Faut-il (ré)essayer ce titre ? Un succès reste acquis tant que les règles ne changent pas.

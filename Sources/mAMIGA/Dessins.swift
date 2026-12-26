@@ -44,6 +44,7 @@ private struct Pinceau {
         case "A1200": ecran(108, 14, 184, rapide ? .cube : .plasma); clavierIntegre(Self.blanche, demi: 168, pave: true, rapide: rapide)
         case "A4000": a4000(rapide)
         case "CD32": cd32()
+        case "SAM460": tour()
         default: ecran(108, 14, 184, .balle); clavierIntegre(Self.beige, demi: 170, pave: true, rapide: rapide)
         }
     }
@@ -135,6 +136,34 @@ private struct Pinceau {
         rangee(k, [[-1, 0.51, -1.2, -1.2, -1.2, -1.2, 0.51, -1.2, -1.2, -1.2, -1.2, 0.51, 0.51, 1.51, -1, -1, -1, -1], [-1.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1.6, 0.51, 1, 1, 1, -1], [-1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2.1, 0.51, 1, 1, 1, -1], [-2.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2.6, 0.51, 1, 1, 1, -1], [-1.4, -1.3, 7.6, -1.3, -1.4, -1, 0.51, 2, 1, -1]], m, total: 18.5)
         ombre(326, 266, 34, 14); g.stroke(Path { p in p.move(to: CGPoint(x: 342, y: 238)); p.addCurve(to: CGPoint(x: 334, y: 196), control1: CGPoint(x: 342, y: 222), control2: CGPoint(x: 356, y: 206)) }, with: .color(m.face), lineWidth: 2)
         g.fill(rr(326, 236, 32, 40, 10), with: degrade(m.haut, m.bas, 236, 276)); g.fill(rr(329, 239, 12, 14, 4), with: .color(m.touche)); g.fill(rr(343, 239, 12, 14, 4), with: .color(m.touche))
+    }
+    /// Tour noire, écran plat et clavier : la machine PowerPC.
+    func tour() {
+        ombre(40, 236, 320, 24)
+        // Écran plat
+        g.fill(rr(116, 188, 76, 7, 3.5), with: .color(c(0x3a3d45))); g.fill(rr(146, 164, 16, 28, 2), with: .color(c(0x2c2e34)))
+        g.fill(rr(52, 42, 204, 128, 9), with: degrade(c(0x3e4149), c(0x24262b), 42, 170)); g.stroke(rr(52.5, 42.5, 203, 127, 8.5), with: .color(.white.opacity(0.2)), lineWidth: 1)
+        let d = CGRect(x: 59, y: 49, width: 190, height: 110), v = rr(d.minX, d.minY, d.width, d.height, 3); var e = g; e.clip(to: v)
+        e.fill(v, with: .linearGradient(Gradient(colors: [c(0x5d7787), c(0x8fa6ab), c(0xbccac4)]), startPoint: CGPoint(x: d.maxX, y: d.minY), endPoint: CGPoint(x: d.minX, y: d.maxY)))
+        for (k, a) in [0.16, 0.12, 0.1].enumerated() { let r = 150.0 + Double(k) * 46; e.fill(Path(ellipseIn: CGRect(x: d.maxX - 30 - r * 0.2, y: d.maxY - r * 0.55, width: r * 1.6, height: r * 1.6)), with: .color(c(0x35505e, a * 2))) }
+        e.fill(Path(CGRect(x: d.minX, y: d.minY, width: d.width, height: 7)), with: .color(c(0xf2f2f2))); e.fill(rr(d.minX + 5, d.minY + 2.4, 34, 2.4, 1), with: .color(c(0x20242c)))
+        for k in 0..<3 { let y = d.minY + 15 + Double(k) * 24; e.fill(rr(d.minX + 8, y, 15, 12, 3), with: .color(c([0xe8e4da, 0xb9a6ff, 0x98e8ac][k]))); e.fill(rr(d.minX + 6, y + 14.5, 19, 2, 1), with: .color(.white.opacity(0.85))) }
+        let x = d.minX + 62, y = d.minY + 22; e.fill(rr(x + 2, y + 2, 104, 64, 3), with: .color(.black.opacity(0.25))); e.fill(rr(x, y, 104, 64, 3), with: .color(c(0xeef0f3))); e.fill(rr(x, y, 104, 9, 3), with: .color(c(0x4b77c4)))
+        for k in 0..<4 { for j in 0..<2 { e.fill(rr(x + 9 + Double(k) * 24, y + 17 + Double(j) * 23, 14, 12, 2.5), with: .color(c([0xffcf84, 0x84c2ff, 0xffa29c, 0x98e8ac, 0xaeaef2, 0xffcf84, 0x84c2ff, 0xffa29c][k + 4 * j]))) } }
+        g.fill(Path(ellipseIn: CGRect(x: 244, y: 162.5, width: 3.6, height: 3.6)), with: .color(c(0x84c2ff)))
+        // Tour
+        g.fill(rr(276, 62, 78, 184, 8), with: degrade(c(0x4a4d55), c(0x25272c), 62, 246)); g.stroke(rr(276.5, 62.5, 77, 183, 7.5), with: .color(.white.opacity(0.2)), lineWidth: 1)
+        g.fill(rr(284, 72, 62, 17, 3), with: .color(c(0x1b1d21))); g.fill(rr(290, 79, 50, 2.4, 1.2), with: .color(c(0x5c6069)))
+        g.fill(rr(284, 94, 62, 17, 3), with: .color(c(0x1b1d21))); g.fill(rr(290, 101, 34, 2.4, 1.2), with: .color(c(0x5c6069)))
+        g.fill(Path(ellipseIn: CGRect(x: 306, y: 122, width: 18, height: 18)), with: .color(c(0x17181c))); g.stroke(Path(ellipseIn: CGRect(x: 306, y: 122, width: 18, height: 18)), with: .color(c(0x84c2ff)), lineWidth: 1.8)
+        g.fill(rr(290, 128, 7, 5, 1), with: .color(c(0x17181c))); g.fill(rr(333, 128, 7, 5, 1), with: .color(c(0x17181c)))
+        for k in 0..<10 { g.fill(rr(288, 156 + Double(k) * 8, 54, 3.2, 1.6), with: .color(.black.opacity(0.45))) }
+        // Clavier et souris
+        let q = Plan(xh: 58, lh: 186, yh: 212, xb: 46, lb: 208, yb: 256); let m = Coque(haut: c(0x4a4d55), bas: c(0x34363d), face: c(0x1d1f23), touche: c(0x6c717c), grise: c(0x565a64))
+        ombre(40, 250, 222, 18); doux(quad(q, 0, 0.99, 1, 1.09), .color(m.face), 4); doux(quad(q, 0, 0, 1, 1), degrade(m.haut, m.bas, 212, 256), 6)
+        let k = Plan(xh: q.p(0.03, 0.12).x, lh: q.p(0.97, 0.12).x - q.p(0.03, 0.12).x, yh: q.p(0, 0.12).y, xb: q.p(0.03, 0.92).x, lb: q.p(0.97, 0.92).x - q.p(0.03, 0.92).x, yb: q.p(0, 0.92).y)
+        rangee(k, [[-1.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1.6, 0.51, 1, 1, 1, -1], [-1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2.1, 0.51, 1, 1, 1, -1], [-2.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2.6, 0.51, 1, 1, 1, -1], [-1.4, -1.3, 7.6, -1.3, -1.4, -1, 0.51, 2, 1, -1]], m, total: 18.5)
+        g.fill(rr(266, 254, 24, 16, 8), with: degrade(c(0x5a5e68), c(0x34363d), 254, 270))
     }
     func cd32() {
         let a = c(0x4a4d55), b = c(0x2c2e34); ombre(56, 196, 288, 40)

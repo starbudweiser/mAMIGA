@@ -113,7 +113,8 @@ public struct Machine: Identifiable, Codable, Hashable, Sendable {
         Machine(id: "a1200x", nom: "Amiga 1200, 68060", modele: "A1200", cpu: 68060, memoire: 128, puces: "aga", exacte: false),
         Machine(id: "a4000", nom: "Amiga 4000", modele: "A4000", cpu: 68040, memoire: 64, puces: "aga", exacte: false),
         Machine(id: "cd32", nom: "CD32", modele: "CD32", cpu: 68020, memoire: 8, puces: "aga", exacte: true),
-        Machine(id: "a600", nom: "Amiga 600", modele: "A600", cpu: 68000, memoire: 4, puces: "ecs", exacte: true)]
+        Machine(id: "a600", nom: "Amiga 600", modele: "A600", cpu: 68000, memoire: 4, puces: "ecs", exacte: true),
+        Machine(id: "sam460", nom: "Sam460 PowerPC", modele: "SAM460", cpu: 460, memoire: 512, puces: "ppc", exacte: false)]
 }
 
 /// Carte graphique émulée. Les cartes d'époque passent par leur pilote Picasso96, téléchargé depuis Aminet.
@@ -138,6 +139,7 @@ public struct Accelerateur: Sendable {
 public extension Machine {
     /// Carte branchée. Automatique : la carte moderne, pour un bureau AROS sur 68030 ou plus. Scalos manque de couleurs sans elle.
     func carteBranchee(bureauAros: Bool) -> Carte? {
+        if modele == "SAM460" { return nil }
         guard let carte, !carte.isEmpty else { return bureauAros && (cpu >= 68030 || bureau == "scalos") ? Carte.toutes[0] : nil }
         return Carte.toutes.first { $0.id == carte }
     }

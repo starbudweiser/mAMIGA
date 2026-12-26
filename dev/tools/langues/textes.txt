@@ -218,6 +218,7 @@ kick.aros|Le remplaçant libre, fourni avec l'appli|The free replacement, includ
 kick.value|Amiga Forever Value Edition, chez Cloanto|Amiga Forever Value Edition, from Cloanto|Amiga Forever Value Edition, de Cloanto|Amiga Forever Value Edition, di Cloanto
 kick.plus|Amiga Forever Plus Edition, chez Cloanto|Amiga Forever Plus Edition, from Cloanto|Amiga Forever Plus Edition, de Cloanto|Amiga Forever Plus Edition, di Cloanto
 kick.32|AmigaOS 3.2, chez Hyperion|AmigaOS 3.2, from Hyperion|AmigaOS 3.2, de Hyperion|AmigaOS 3.2, di Hyperion
+kick.41|Édition AmigaOne 500/Sam460, pour la machine PowerPC|AmigaOne 500/Sam460 edition, for the PowerPC machine|Edición AmigaOne 500/Sam460, para la máquina PowerPC|Edizione AmigaOne 500/Sam460, per la macchina PowerPC
 kick.sien|La ROM de ton Amiga|The ROM from your own Amiga|La ROM de tu Amiga|La ROM del tuo Amiga
 kick.sien.d|Copie-la avec GrabKick, puis ajoute le fichier ici|Copy it with GrabKick, then add the file here|Cópiala con GrabKick y añade aquí el archivo|Copiala con GrabKick, poi aggiungi qui il file
 kick.reconnu|Les ROM trouvées dans ton dossier|ROMs found in your folder|Las ROM encontradas en tu carpeta|Le ROM trovate nella tua cartella
@@ -236,6 +237,17 @@ mach.a600|Le petit modèle à puces ECS|The small model with ECS chips|El modelo
 mach.a1200|Les jeux et démos AGA|AGA games and demos|Los juegos y demos AGA|I giochi e le demo AGA
 mach.a1200x|AGA avec un processeur rapide|AGA with a fast processor|AGA con un procesador rápido|AGA con un processore veloce
 mach.a4000|Le bureau et les gros programmes|The desktop and large programs|El escritorio y los programas grandes|La scrivania e i programmi grandi
+mach.sam460|AROS PowerPC et AmigaOS 4.1 pour Sam460|AROS PowerPC and AmigaOS 4.1 for Sam460|AROS PowerPC y AmigaOS 4.1 para Sam460|AROS PowerPC e AmigaOS 4.1 per Sam460
+systeme|Système|System|Sistema|Sistema
+memoire.vive|Mémoire|Memory|Memoria|Memoria
+ppc.d|Son disque dur fait 8 Go et ne prend que la place utilisée|Its 8 GB hard disk only takes the space it uses|Su disco duro de 8 GB solo ocupa lo que usa|Il suo disco rigido da 8 GB occupa solo lo spazio usato
+ppc.disque|Installé sur le disque dur|Installed on the hard disk|Instalado en el disco duro|Installato sul disco rigido
+ppc.cd|CD d'AROS PowerPC|AROS PowerPC CD|CD de AROS PowerPC|CD di AROS PowerPC
+ppc.cours|Téléchargement d'AROS PowerPC : %1 %|Downloading AROS PowerPC: %1%|Descargando AROS PowerPC: %1 %|Scaricamento di AROS PowerPC: %1%
+err.ppc.cd|Le CD d'AROS PowerPC n'a pas pu être téléchargé. Vérifie ta connexion, puis réessaie.|The AROS PowerPC CD could not be downloaded. Check your connection, then try again.|No se ha podido descargar el CD de AROS PowerPC. Comprueba tu conexión e inténtalo de nuevo.|Non è stato possibile scaricare il CD di AROS PowerPC. Controlla la connessione e riprova.
+err.ppc.disque|Le disque dur de cette machine n'a pas pu être créé.|This machine's hard disk could not be created.|No se ha podido crear el disco duro de esta máquina.|Non è stato possibile creare il disco rigido di questa macchina.
+err.ppc.titre|La machine PowerPC démarre seulement sur un CD : %1 n'en est pas un.|The PowerPC machine only starts from a CD: %1 is not one.|La máquina PowerPC solo arranca desde un CD: %1 no lo es.|La macchina PowerPC si avvia solo da un CD: %1 non lo è.
+err.ppc.carte|%1 est fait pour une autre carte. Il faut l'édition « AmigaOne 500/Sam460 » d'AmigaOS 4.1.|%1 is made for another board. You need the "AmigaOne 500/Sam460" edition of AmigaOS 4.1.|%1 está hecho para otra placa. Necesitas la edición «AmigaOne 500/Sam460» de AmigaOS 4.1.|%1 è fatto per un'altra scheda. Serve l'edizione «AmigaOne 500/Sam460» di AmigaOS 4.1.
 mach.cd32|La console à CD-ROM|The CD-ROM console|La consola de CD-ROM|La console a CD-ROM
 mach.perso|Machine personnelle|Custom machine|Máquina personalizada|Macchina personalizzata
 mach.mienne|Ma machine|My machine|Mi máquina|La mia macchina

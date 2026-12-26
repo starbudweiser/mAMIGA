@@ -7,6 +7,7 @@ public struct Plan: Sendable, Equatable {
     public var roms: URL               // dossier système vu par le moteur
     public var sauvegardes: URL
     public var aros: Bool              // Kickstart libre utilisé
+    public var ppc = false             // moteur PowerPC (QEMU) au lieu d'Amiberry
 }
 
 /// Prépare un titre (extraction, copie des disquettes, script de démarrage) puis écrit les arguments du moteur.
@@ -150,7 +151,10 @@ public struct Preparation: Sendable {
     /// Machine conseillée pour un titre, d'après sa rubrique et sa description.
     public static func machine(_ t: Titre) -> String {
         let s = (t.resume + " " + t.nom + " " + (t.fiche ?? "") + " " + t.id).lowercased()
-        if t.nature == .cd { return s.contains("aros") ? "a4000" : "cd32" }
+        if t.nature == .cd {
+            if s.range(of: #"amiga ?os[ ._-]*4|sam4[46]0|pegasos|aros.*ppc"#, options: .regularExpression) != nil { return "sam460" }
+            return s.contains("aros") ? "a4000" : "cd32"
+        }
         if s.range(of: #"0[46]0\b|68060|68040|\bwos\b|warp"#, options: .regularExpression) != nil { return "a1200x" }
         // Les démos AGA livrées en archive visent en général un 68060 et beaucoup de mémoire.
         if t.genre == .demo, t.nature.archive, s.contains("aga") { return "a1200x" }
@@ -199,6 +203,7 @@ public struct Preparation: Sendable {
         public init(stereo: Int = 7, filtre: String = "emulated", lecteur: Bool = false, recadrage: Bool = true) { self.stereo = stereo; self.filtre = filtre; self.lecteur = lecteur; self.recadrage = recadrage } }
 
     public func plan(_ t: Titre?, machine m: Machine, roms l: [RomTrouvee], reglages r: Reglages = Reglages()) throws -> Plan {
+        if m.ppc { return try planPPC(t, m) }
         let kick = Self.kickstart(m, l, pour: t), (dossierRom, fichierRom) = try roms(kick, etendue: m.modele == "CD32" ? l.first { $0.type == "EXTCD32" } : nil), aros = kick == nil
         let garde = parties(t?.id ?? "machine:" + m.id); try FileManager.default.createDirectory(at: garde, withIntermediateDirectories: true)
         // joyport_order=12 : la manette 2 du frontal va au port 2 de l'Amiga ; la valeur « auto » la débranche.

@@ -18,7 +18,7 @@ import WebKit
     @ObservationIgnored private var fichiers: [ObjectIdentifier: (URL, String)] = [:]
     @ObservationIgnored private var observations: [NSKeyValueObservation] = []
     @ObservationIgnored private var courant: WKDownload?
-    static let sites: [(String, String)] = [("Aminet", "https://aminet.net/"), ("WHDLoad", "https://www.whdload.de/"), ("Demozoo", "https://demozoo.org/productions/?platform=5"), ("scene.org", "https://files.scene.org/browse/demos/"), ("itch.io", "https://itch.io/games/tag-amiga"), ("AROS", "https://aros.sourceforge.io/"), ("Cloanto", "https://www.amigaforever.com/"), ("Hyperion", "https://www.hyperion-entertainment.com/")]
+    static let sites: [(String, String)] = [("Aminet", "https://aminet.net/"), ("WHDLoad", "https://www.whdload.de/"), ("Demozoo", "https://demozoo.org/productions/?platform=5"), ("OS4Depot", "https://os4depot.net/"), ("scene.org", "https://files.scene.org/browse/demos/"), ("itch.io", "https://itch.io/games/tag-amiga"), ("AROS", "https://aros.sourceforge.io/"), ("Cloanto", "https://www.amigaforever.com/"), ("Hyperion", "https://www.hyperion-entertainment.com/")]
     static let extensions: Set<String> = ["lha", "lzh", "lzx", "zip", "7z", "rar", "adf", "adz", "dms", "ipf", "hdf", "hdz", "iso", "cue", "chd", "rom", "gz", "mod", "msi", "exe", "bin", "rp9"]
 
     init(_ a: Appli, _ u: URL) {

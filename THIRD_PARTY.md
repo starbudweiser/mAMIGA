@@ -18,6 +18,14 @@ AROS is under the AROS Public License 1.1, included in the archive as `LICENSE`.
 
 mAMIGA adds a block to `S/User-Startup`, sets the screen mode and, for the older graphics cards, copies the AROS file `P96` under the name of the card.
 
+## QEMU
+
+`mamiga-qemu` is QEMU 11.1.0, PowerPC target only, with no source changes. QEMU as a whole is under GPL v2; see https://www.qemu.org/. It is statically linked with GLib 2.86.5 (LGPL 2.1 or later, with PCRE2, libffi and proxy-libintl), pixman 0.46.4 (MIT) and libslirp 4.9.1 (BSD). The firmware files in `Resources/ppc` come with QEMU: U-Boot for the Sam460ex (GPL v2), VOF (GPL v2 or later) and the ATI VGA BIOS (LGPL).
+
+`mamiga-ppc`, in `moteur/ppc.c`, connects it to the app, and `moteur/compiler-ppc.sh` builds everything. Each release includes `mAMIGA-<version>-ppc-source.tar`, the exact source archives used.
+
+AROS PowerPC is not included. mAMIGA downloads the latest nightly CD from the AROS project on SourceForge.
+
 ## Directory Opus 5 Magellan
 
 `magellan.zip` contains Directory Opus 5.107 for AmigaOS 3, from Aminet (`util/dopus/DOpus5_os3.lha`). It is under the AROS Public License 1.1, included as `DOpus5/COPYING`, with its third-party notices in `DOpus5/Help/THIRD_PARTY_NOTICES.md`. The only addition is `Bureau/Wanderer`, a copy of its own `C/LoadDB`. The source code is at https://github.com/BlitterStudio/dopus5. `dev/tools/moteur/magellan.sh` makes the archive.

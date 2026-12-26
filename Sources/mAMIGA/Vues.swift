@@ -33,7 +33,7 @@ struct Bandeau: View {
             Color.clear.contentShape(Rectangle()).background(WindowDragArea())
             if let p = a.partie {
                 // Pendant une partie, le titre joué prend la place des onglets, au centre de la barre.
-                VStack(spacing: 0) { Text(p.nom).lineLimit(1).truncationMode(.middle).police(13, .semibold).foregroundStyle(C.titre); Text(([p.titre == nil ? nil : p.machine.nom, p.session == nil ? L("prepare") : p.pause ? L("en.pause") : L("images.s", p.images)] as [String?]).compactMap { $0 }.joined(separator: " · ")).lineLimit(1).secondaire(11.5).monospacedDigit() }.frame(maxWidth: 460).allowsHitTesting(false).accessibilityElement(children: .combine)
+                VStack(spacing: 0) { Text(p.nom).lineLimit(1).truncationMode(.middle).police(13, .semibold).foregroundStyle(C.titre); Text(([p.titre == nil ? nil : p.machine.nom, p.session == nil ? L("prepare") : p.pause ? L("en.pause") : p.plan?.ppc == true ? nil : L("images.s", p.images)] as [String?]).compactMap { $0 }.joined(separator: " · ")).lineLimit(1).secondaire(11.5).monospacedDigit() }.frame(maxWidth: 460).allowsHitTesting(false).accessibilityElement(children: .combine)
             } else { Segments(choix: Vue.allCases.map { ($0, L("vue." + $0.rawValue)) }, actif: a.vue) { v in a.web = nil; a.accueil = false; a.reglages.accueilVu = true; a.vue = v } }
             HStack { Text(Socle.branded("mAMIGA")).font(.system(size: 17, weight: .bold)).foregroundStyle(C.titre).padding(.leading, 104).allowsHitTesting(false); Spacer()
                 Button(L("reglages")) { a.feuille = .reglages("general") }.buttonStyle(.simple) }.padding(.trailing, 12)
@@ -200,6 +200,7 @@ struct Kickstarts: View {
                 ligne("Kickstart 1.1, 1.2, 1.3", L("kick.value"), Pilule("19,95 $", C.pageF, C.pageT), nil, L("acheter")) { a.ouvrirWeb("https://www.amigaforever.com/value/") }
                 ligne("Kickstart 1.0 – 3.1", L("kick.plus"), Pilule("39,95 $", C.pageF, C.pageT), nil, L("acheter")) { a.ouvrirWeb("https://www.amigaforever.com/plus/") }
                 ligne("Kickstart 3.2", L("kick.32"), Pilule(L("prix.site"), C.pageF, C.pageT), nil, L("acheter")) { a.ouvrirWeb("https://www.hyperion-entertainment.com/index.php/where-to-buy/direct-downloads") }
+                ligne("AmigaOS 4.1", L("kick.41"), Pilule(L("prix.site"), C.pageF, C.pageT), nil, L("acheter")) { a.ouvrirWeb("https://www.hyperion-entertainment.com/index.php/where-to-buy/direct-downloads/326-amigaos-41-final-edition-for-amigaone500-sam460") }
                 ligne(L("kick.sien"), L("kick.sien.d"), Pilule(L("gratuit"), C.libreF, C.libreT), nil, L("mode.emploi")) { a.ouvrirWeb("https://aminet.net/package/util/misc/GrabKick") }
             }.padding(.horizontal, 8).padding(.bottom, 12) }
         }
@@ -225,8 +226,8 @@ extension Machine {
         if let c = carteBranchee(bureauAros: true) { let d = definition(c); l += [(L("carte"), c.pilote == nil ? L("carte.moderne") : c.nom), (L("ecran.court"), ecran == "ecran" && c.pilote == nil ? L("ecran.mac") : "\(d.0) × \(d.1)")] }
         return l
     }
-    var detail: String { "\(cpu), " + "\(max(1, memoire)) \(Taille.unite("M"))" + ", " + puces.uppercased() } 
-    var usage: String { ["a500", "a1200", "a1200x", "a4000", "cd32", "a600"].contains(id) ? L("mach." + id) : L("mach.perso") } }
+    var detail: String { ppc ? "PowerPC 460EX, \(memoire) \(Taille.unite("M"))" : "\(cpu), " + "\(max(1, memoire)) \(Taille.unite("M"))" + ", " + puces.uppercased() } 
+    var usage: String { ["a500", "a1200", "a1200x", "a4000", "cd32", "a600", "sam460"].contains(id) ? L("mach." + id) : L("mach.perso") } }
 
 struct Detail: View {
     @Environment(Appli.self) private var a
@@ -235,7 +236,7 @@ struct Detail: View {
         case .biblio: if let t = a.titre { DetailTitre(t: t) } else { Vide(titre: L("choix.vide"), detail: L("choix.vide.d")) }
         case .cata: if let f = a.fiche { DetailFiche(f: f) } else { Vide(titre: L("choix.vide"), detail: L("choix.vide.d")) }
         case .astuces: EmptyView()
-        case .mach: if let m = a.machine { Fichier { VignetteMachine(machine: m); titres(m.nom, m.detail); Text(m.usage).fixedSize(horizontal: false, vertical: true).police().padding(.top, 10); infos([("Kickstart", Preparation.kickstart(m, a.roms)?.nom ?? "AROS"), (L("vitesse"), L(m.exacte ? "vitesse.origine" : "vitesse.max"))] + m.cartes); GrilleParties(l: a.partiesMachine, genre: .systeme) { a.lancerMachine(m, etat: $0) } } pied: { Button { a.lancerMachine(m) } label: { Label(L("demarrer"), systemImage: "play.fill") }.buttonStyle(.large); Button(L("modifier")) { a.feuille = .machine(m) }.buttonStyle(Bouton(genre: .simple, minimum: 270)).frame(maxWidth: .infinity) } }
+        case .mach: if let m = a.machine { Fichier { VignetteMachine(machine: m); titres(m.nom, m.detail); Text(m.usage).fixedSize(horizontal: false, vertical: true).police().padding(.top, 10); infos(m.ppc ? [(L("systeme"), L(a.preparation.disqueInstalle(m) ? "ppc.disque" : "ppc.cd"))] : [("Kickstart", Preparation.kickstart(m, a.roms)?.nom ?? "AROS"), (L("vitesse"), L(m.exacte ? "vitesse.origine" : "vitesse.max"))] + m.cartes); GrilleParties(l: a.partiesMachine, genre: .systeme) { a.lancerMachine(m, etat: $0) } } pied: { Button { a.lancerMachine(m) } label: { Label(L("demarrer"), systemImage: "play.fill") }.buttonStyle(.large); Button(L("modifier")) { a.feuille = .machine(m) }.buttonStyle(Bouton(genre: .simple, minimum: 270)).frame(maxWidth: .infinity) } }
         }
     }
 }
@@ -325,7 +326,7 @@ struct OptionsPartie: View {
             l("volume") { Slider(value: Binding(get: { a.reglages.volume }, set: { p.volume($0) }), in: 0...1).frame(width: 150).tint(C.accent) }
             l("port2") { Choix(actif: a.reglages.port2, valeurs: Commande.allCases.map { ($0, L("port." + $0.rawValue)) }, largeur: 150, fond: C.controleH) { a.reglages.port2 = $0; a.entrees.port2 = $0 } }
             if p.nbDisques > 1 { l("disquette") { Choix(actif: p.disque, valeurs: (0..<p.nbDisques).map { ($0, L("disque.n", $0 + 1)) }, largeur: 150, fond: C.controleH) { p.changerDisque($0) } } }
-            l("vitesse") { Choix(actif: p.vitesse, valeurs: [(1, L("vit.1")), (2, L("vit.2")), (4, L("vit.4")), (0, L("vit.0"))], largeur: 150, fond: C.controleH) { p.poserVitesse($0) } }
+            if p.plan?.ppc != true { l("vitesse") { Choix(actif: p.vitesse, valeurs: [(1, L("vit.1")), (2, L("vit.2")), (4, L("vit.4")), (0, L("vit.0"))], largeur: 150, fond: C.controleH) { p.poserVitesse($0) } } }
             HStack(spacing: 8) { Button(L("capturer")) { p.capturer() }.buttonStyle(Bouton(largeur: 132, fond: C.controleH)); Button(L("redemarrer")) { p.redemarrer() }.buttonStyle(Bouton(largeur: 132, fond: C.controleH)) }.padding(.top, 10)
         }.padding(.horizontal, 14).padding(.top, 6).padding(.bottom, 14).frame(width: 300).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(C.flottant).shadow(color: .black.opacity(0.35), radius: 16, y: 8)).overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(C.filet))
     }

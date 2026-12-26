@@ -64,14 +64,14 @@ Démarrer une machine sans titre ouvre le bureau AROS avec Directory Opus 5 Mage
 
 - Carte accélératrice : le processeur et la mémoire d'une Blizzard, d'une CyberStorm ou d'une autre. La ROM du constructeur n'est pas émulée.
 - Carte graphique : automatique, haute définition, Picasso II ou CyberVision 64. Les deux dernières téléchargent leur pilote depuis Aminet la première fois.
-- Définition du bureau : 1280 × 720, 1920 × 1080, 2560 × 1440 ou la taille de ton écran avec la carte haute définition.
-- Bureau : Magellan, Scalos ou Wanderer, celui d'AROS. Scalos est téléchargé la première fois, et mAMIGA lui ajoute une carte graphique si la machine n'en a pas. Sa première fenêtre peut mettre une vingtaine de secondes à s'ouvrir.
+- Définition du bureau : de 1024 × 768 à 2560 × 1440, ou la taille de ton écran. Elle se règle aussi sur la page de la machine, sans ouvrir Modifier. mAMIGA branche la carte graphique qu'il faut. « D'origine » garde l'écran de la machine, sans carte.
+- Bureau : Magellan, Magellan style BeOS, Scalos ou Wanderer, celui d'AROS. Le style BeOS a ses propres réglages : tu retrouves ton Magellan habituel en changeant de bureau. Scalos est téléchargé la première fois, et mAMIGA lui ajoute une carte graphique si la machine n'en a pas. Sa première fenêtre peut mettre une vingtaine de secondes à s'ouvrir.
 
 Avec la Picasso II, AROS inverse le rouge et le bleu dans les bordures et les boutons. Pour ouvrir le bureau plus vite, mAMIGA lui donne au moins un 68040 et 16 Mo, même sur un Amiga 500.
 
 ## La machine PowerPC
 
-Dans Machines, Sam460 PowerPC démarre AROS PowerPC. mAMIGA télécharge son CD la première fois, environ 160 Mo. Le disque dur de 8 Go est vide au départ : l'icône InstallAROS du bureau sert à l'installer. Tant que rien n'y est installé, la machine redémarre sur le CD.
+Dans Machines, Sam460 PowerPC démarre AROS PowerPC. mAMIGA télécharge son CD la première fois, environ 160 Mo. Le disque dur de 8 Go est vide au départ : l'icône InstallAROS du bureau sert à l'installer. Tant que rien n'y est installé, la machine redémarre sur le CD. Sa définition se choisit sur la page de la machine, de 640 × 480 à 2560 × 1440.
 
 Pour AmigaOS 4.1, il faut l'édition « AmigaOne 500/Sam460 » vendue par Hyperion. Range son image ISO dans ton dossier Amiga et lance-la. Cette édition n'a pas encore été essayée avec mAMIGA, et les éditions pour d'autres cartes ne démarrent pas.
 

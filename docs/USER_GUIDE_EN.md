@@ -64,14 +64,14 @@ Starting a machine without a title opens the AROS desktop with Directory Opus 5 
 
 - Accelerator card: the processor and memory of a Blizzard, a CyberStorm or another card. The maker's ROM is not emulated.
 - Graphics card: automatic, high resolution, Picasso II or CyberVision 64. The last two download their driver from Aminet the first time.
-- Desktop resolution: 1280 × 720, 1920 × 1080, 2560 × 1440 or the size of your screen with the high-resolution card.
-- Desktop: Magellan, Scalos or Wanderer, the one that comes with AROS. Scalos is downloaded the first time, and mAMIGA adds a graphics card if the machine has none. Its first window can take about twenty seconds to open.
+- Desktop resolution: from 1024 × 768 to 2560 × 1440, or the size of your screen. You can also set it on the machine's page without opening Edit. mAMIGA plugs in the graphics card it needs. "Original" keeps the machine's own display, with no card.
+- Desktop: Magellan, Magellan with a BeOS look, Scalos or Wanderer, the one that comes with AROS. The BeOS look keeps its own settings, so your usual Magellan is unchanged when you switch back. Scalos is downloaded the first time, and mAMIGA adds a graphics card if the machine has none. Its first window can take about twenty seconds to open.
 
 With the Picasso II, AROS swaps red and blue in borders and buttons. To open the desktop faster, mAMIGA gives it at least a 68040 and 16 MB, even on an Amiga 500.
 
 ## The PowerPC machine
 
-In Machines, Sam460 PowerPC starts AROS PowerPC. mAMIGA downloads its CD the first time, about 160 MB. The 8 GB hard disk starts empty: use the InstallAROS icon on the desktop to install it. Until something is installed there, the machine starts from the CD.
+In Machines, Sam460 PowerPC starts AROS PowerPC. mAMIGA downloads its CD the first time, about 160 MB. The 8 GB hard disk starts empty: use the InstallAROS icon on the desktop to install it. Until something is installed there, the machine starts from the CD. Choose its resolution on the machine's page, from 640 × 480 to 2560 × 1440.
 
 For AmigaOS 4.1, you need the "AmigaOne 500/Sam460" edition sold by Hyperion. Put its ISO image in your Amiga folder and start it. This edition has not been tried with mAMIGA yet, and editions for other boards do not start.
 

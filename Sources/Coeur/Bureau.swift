@@ -44,7 +44,9 @@ public extension Preparation {
         case "scalos":
             tete += ["Assign Scalos: SYS:Scalos", "Assign LIBS: Scalos:Libs ADD", "Assign THEME: Scalos:Themes/default"]
             queue = [debut, "Run <NIL: >NIL: Scalos:Scalos", "EndCLI", fin]
-        default: tete += ["Assign DOpus5: SYS:DOpus5", "Path DOpus5:C ADD", "Assign LIBS: DOpus5:Libs ADD", "Assign WANDERER: DOpus5:Bureau"]
+        default:
+            tete += ["Assign DOpus5: SYS:" + (bureau == "beos" ? "BeOS/DOpus5" : "DOpus5"), "Path DOpus5:C ADD", "Assign LIBS: DOpus5:Libs ADD", "Assign WANDERER: DOpus5:Bureau"]
+            if bureau == "beos" { tete += ["Copy >NIL: SYS:BeOS/Icones/#? ENV:SYS", "Copy >NIL: SYS:BeOS/Icones/def_RAM.info RAM:Disk.info"] }
         }
         return (tete + [fin] + l + queue).joined(separator: "\n") + "\n"
     }
@@ -65,6 +67,57 @@ public extension Preparation {
         func verser(_ de: URL) throws { for f in try fm.contentsOfDirectory(at: de, includingPropertiesForKeys: nil) where !["Deutsch", "English"].contains(f.lastPathComponent) && !f.lastPathComponent.hasPrefix("Fran") { let b = r.appendingPathComponent(f.lastPathComponent); if !fm.fileExists(atPath: b.path) { try fm.copyItem(at: f, to: b) } } }
         try verser(s); try verser(s.appendingPathComponent("English"))
     }
+    /// Style façon BeOS : sa propre copie de Magellan, réglée une seule fois. Le menu reste contre le bord droit quand la définition change.
+    private func poserBeos(_ sys: URL, largeur: Int) throws {
+        let fm = FileManager.default, d = sys.appendingPathComponent("BeOS", isDirectory: true), temoin = d.appendingPathComponent("largeur")
+        if !fm.fileExists(atPath: temoin.path) {
+            let t = try dossiers.neuf(); defer { try? fm.removeItem(at: t) }
+            let n = t.appendingPathComponent("BeOS", isDirectory: true), x = t.appendingPathComponent("x", isDirectory: true); try fm.createDirectory(at: n, withIntermediateDirectories: true)
+            try Archives.extraire(ressources.appendingPathComponent("magellan.zip"), vers: n); try Archives.extraire(ressources.appendingPathComponent("bureau.zip"), vers: x)
+            for s in ["Environment", "Buttons", "Images"] { let de = x.appendingPathComponent("DOpus5/" + s); for f in try fm.contentsOfDirectory(atPath: de.path) { let b = n.appendingPathComponent("DOpus5/\(s)/\(f)"); try? fm.removeItem(at: b); try fm.moveItem(at: de.appendingPathComponent(f), to: b) } }
+            for (a, b) in [("Icones", "Icones"), ("palette.prefs", "palette.prefs")] { try fm.moveItem(at: x.appendingPathComponent(a), to: n.appendingPathComponent(b)) }
+            let themes = sys.appendingPathComponent("Prefs/Presets/Themes", isDirectory: true), th = themes.appendingPathComponent("BeOS"); try fm.createDirectory(at: themes, withIntermediateDirectories: true)
+            if fm.fileExists(atPath: th.path) { try fm.removeItem(at: th) }; try fm.moveItem(at: x.appendingPathComponent("Theme"), to: th)
+            try Data("1280".utf8).write(to: n.appendingPathComponent("largeur"))
+            if fm.fileExists(atPath: d.path) { try fm.removeItem(at: d) }; try fm.moveItem(at: n, to: d)
+        }
+        if let avant = (try? String(contentsOf: temoin, encoding: .utf8)).flatMap({ Int($0) }), avant != largeur {
+            // La place du menu est notée dans l'environnement et dans le menu lui-même.
+            for f in ["Environment/default", "Environment/workbench", "Buttons/Deskbar"] { let u = d.appendingPathComponent("DOpus5/" + f); if let e = try? Data(contentsOf: u) { try Self.decaler(e, de: largeur - avant, ecran: largeur).write(to: u, options: .atomic) } }
+            try Data(String(largeur).utf8).write(to: temoin)
+        }
+    }
+    /// Décale les menus Démarrer d'un environnement ou d'un menu de Magellan, sans les sortir de l'écran.
+    static func decaler(_ e: Data, de: Int, ecran: Int) -> Data {
+        var b = [UInt8](e), o = 12
+        while o + 8 <= b.count {
+            let n = b[o + 4..<o + 8].reduce(0) { $0 << 8 | Int($1) }; guard n >= 0, o + 8 + n <= b.count else { return e }
+            if let p = [Array("STRT".utf8): 20, Array("BTNW".utf8): 32][Array(b[o..<o + 4])], n >= p + 8, n < 300 { let k = o + 8 + p, l = Int(b[k + 4]) << 8 | Int(b[k + 5]), x = max(0, min(ecran - l, (Int(b[k]) << 8 | Int(b[k + 1])) + de)); b[k] = UInt8(x >> 8 & 255); b[k + 1] = UInt8(x & 255) }
+            o += 8 + n + (n & 1)
+        }
+        return Data(b)
+    }
+    /// Réglages d'AROS prêtés au style BeOS : l'original est mis de côté, puis rendu avec les autres bureaux.
+    private func preter(_ nom: String, _ contenu: Data?, _ sys: URL) throws {
+        let fm = FileManager.default, f = sys.appendingPathComponent("Prefs/Env-Archive/SYS/" + nom), garde = sys.appendingPathComponent("BeOS/prets", isDirectory: true), marque = garde.appendingPathComponent(nom), avant = garde.appendingPathComponent(nom + ".avant"), prete = fm.fileExists(atPath: marque.path)
+        if let contenu, !prete {
+            try fm.createDirectory(at: garde, withIntermediateDirectories: true); try? fm.removeItem(at: avant)
+            if fm.fileExists(atPath: f.path) { try fm.moveItem(at: f, to: avant) }
+            try contenu.write(to: f, options: .atomic); try Data().write(to: marque)
+        } else if contenu == nil, prete {
+            try? fm.removeItem(at: f); if fm.fileExists(atPath: avant.path) { try fm.moveItem(at: avant, to: f) }; try fm.removeItem(at: marque)
+        }
+    }
+    /// Pointeurs sans ombre translucide, à la place de ceux d'origine seulement.
+    private func poserPointeurs(_ sys: URL) throws {
+        let fm = FileManager.default, f = sys.appendingPathComponent("Prefs/Env-Archive/SYS/pointer.prefs")
+        guard let d = try? Data(contentsOf: f), d.range(of: Data("Images:Pointers/Normal/white.png".utf8)) != nil else { return }
+        let t = try dossiers.neuf(), x = t.appendingPathComponent("x", isDirectory: true); defer { try? fm.removeItem(at: t) }
+        try Archives.extraire(ressources.appendingPathComponent("bureau.zip"), vers: x)
+        let p = sys.appendingPathComponent("Prefs/Presets/Pointers", isDirectory: true), n = p.appendingPathComponent("mAMIGA"); try fm.createDirectory(at: p, withIntermediateDirectories: true)
+        if fm.fileExists(atPath: n.path) { try fm.removeItem(at: n) }; try fm.moveItem(at: x.appendingPathComponent("Pointeurs"), to: n)
+        try Data(contentsOf: x.appendingPathComponent("pointer.prefs")).write(to: f, options: .atomic)
+    }
     /// ScreenMode.prefs au format IFF. Identifiant inconnu : AROS prend le mode de même taille.
     static func ecranPrefs(_ l: Int, _ h: Int, _ bits: Int) -> Data {
         func u32(_ v: UInt32) -> [UInt8] { withUnsafeBytes(of: v.bigEndian, Array.init) }
@@ -74,8 +127,11 @@ public extension Preparation {
         return Data(Array("FORM".utf8) + u32(UInt32(p.count)) + p)
     }
     internal func preparerBureau(_ sys: URL, _ m: Machine) throws {
-        let fm = FileManager.default, bureau = m.bureau ?? "magellan", magellan = bureau == "magellan"
+        let fm = FileManager.default, bureau = m.bureau.flatMap { $0.isEmpty ? nil : $0 } ?? "magellan", magellan = bureau == "magellan"
         if bureau == "scalos" { try poserScalos(sys) }
+        let beos = bureau == "beos"; if beos { try poserBeos(sys, largeur: m.carteBranchee(bureauAros: true).map { m.definition($0).0 } ?? 640) }
+        try preter("theme.var", beos ? Data("THEMES:BeOS".utf8) : nil, sys); try preter("palette.prefs", beos ? try Data(contentsOf: sys.appendingPathComponent("BeOS/palette.prefs")) : nil, sys)
+        try poserPointeurs(sys)
         if magellan, !fm.fileExists(atPath: sys.appendingPathComponent("DOpus5/Bureau/Wanderer").path) {
             let t = try dossiers.neuf(); defer { try? fm.removeItem(at: t) }
             let x = t.appendingPathComponent("x", isDirectory: true); try Archives.extraire(ressources.appendingPathComponent("magellan.zip"), vers: x)

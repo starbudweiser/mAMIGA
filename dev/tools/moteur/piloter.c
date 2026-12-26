@@ -1,7 +1,8 @@
 /* Joue le rôle de l'appli : lance le moteur, envoie des événements, capture des images.
    Usage : piloter <moteur> <systeme> <sauvegardes> <préfixe images> "<scénario>" [arguments du moteur…]
    Scénario, séparé par des espaces : a<ms> attendre, i image, k<code> touche, K/L<code> touche enfoncée/relâchée, R redémarrer, b<n> bouton souris, B<n> bouton tenu, m<dx>,<dy>, j<bits> manette 1 port,
-   s<chemin> sauver, c<chemin> charger, r<s> rembobiner, d<n> disque, v<n> vitesse, p pause/reprise */
+   s<chemin> sauver, c<chemin> charger, r<s> rembobiner, d<n> disque, v<n> vitesse, p pause/reprise,
+   T<n> délai entre un mouvement de souris après un repos et l'image qui le montre, S<ms> trous d'affichage pendant un mouvement continu, H<ms> même mesure avec élans, arrêts et clics */
 #include <fcntl.h>
 #include <spawn.h>
 #include <stdio.h>
@@ -16,6 +17,37 @@ static void son(void) { uint32_t e = atomic_load(&P->son_ecrit); for (; lu != e;
 static void dormir(int ms) { for (int i = 0; i < ms / 5; i++) { usleep(5000); son(); } }
 static uint64_t now(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 static void ordre(int t, int v, const char *c) { uint64_t d = now(); uint32_t k = partage_ordre(P, t, v, c); for (int i = 0; i < 1000 && atomic_load(&P->ordre_fait) != k; i++) { usleep(2000); son(); } printf("ordre %d : %s en %.0f ms\n", t, atomic_load(&P->ordre_fait) != k ? "SANS REPONSE" : atomic_load(&P->ordre_ok) ? "ok" : "REFUSE", (now() - d) / 1e6); }
+/* Vrai quand une image au contenu différent de la dernière vue est prête. */
+static bool nouvelle(void) {
+    static uint32_t vu, *avant; static size_t taille; uint32_t i = atomic_load(&P->image_prete); if (i == vu) return false;
+    vu = i; size_t t = (size_t)partage_largeur(P, i) * partage_hauteur(P, i) * 4; const uint32_t *z = partage_image(P, i);
+    if (!avant) avant = calloc(PARTAGE_LARGEUR_MAX * PARTAGE_HAUTEUR_MAX, 4);
+    bool d = t != taille || memcmp(avant, z, t); if (d) { memcpy(avant, z, t); taille = t; } return d;
+}
+static int cmp(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
+static void bilan(const char *nom, double *d, int k) { double s = 0; qsort(d, k, sizeof *d, cmp); for (int i = 0; i < k; i++) s += d[i]; if (k) printf("%s : %d mesures, moyenne %.0f ms, mediane %.0f, 95 %% %.0f, maximum %.0f\n", nom, k, s / k, d[k / 2], d[k * 95 / 100], d[k - 1]); else printf("%s : AUCUNE IMAGE\n", nom); }
+static void repos(int fois) {
+    double *d = calloc(fois, sizeof *d); srand(7);
+    for (int i = 0; i < fois; i++) { dormir(700 + rand() % 2800); nouvelle(); uint64_t t = now(); int s = i % 2 ? -1 : 1; partage_souris(P, 30 * s, 20 * s); while (!nouvelle() && now() - t < 5000000000ull) { usleep(1000); son(); } d[i] = (now() - t) / 1e6; }
+    bilan("reprise apres repos", d, fois); free(d);
+}
+static void balayer(int ms) {
+    double *d = calloc(ms, sizeof *d); int k = 0; uint64_t t0 = now(), t = t0, m = t0; int pas = 0; nouvelle();
+    while (now() - t0 < ms * 1000000ull) { if (now() - m >= 8000000) { m += 8000000; int s = (pas++ / 60) % 2 ? -1 : 1; partage_souris(P, 4 * s, 2 * s); } if (nouvelle()) { uint64_t x = now(); if (k < ms) d[k++] = (x - t) / 1e6; if (x - t > 120000000ull) printf("  gel de %.0f ms a %.1f s\n", (x - t) / 1e6, (t - t0) / 1e9); t = x; } usleep(500); son(); }
+    bilan("mouvement continu", d, k); free(d);
+}
+/* Main humaine : élans courts et rapides, arrêts, clics de temps en temps. Chaque élan revient d'où il part. */
+static void main_humaine(int ms) {
+    double *d = calloc(ms, sizeof *d), *g = calloc(ms, sizeof *g); int k = 0, j = 0; uint64_t t0 = now(); srand(11);
+    while (now() - t0 < ms * 1000000ull) {
+        dormir(30 + rand() % 1200); nouvelle(); int pas = 10 + rand() % 40, vx = rand() % 17 - 8, vy = rand() % 13 - 6; if (abs(vx) + abs(vy) < 3) vx = 5; bool vu = false; uint64_t t = now(), m = t;
+        for (int i = 0; i < 2 * pas;) { if (now() - m >= 8000000) { m += 8000000; int s = i++ < pas ? 1 : -1; partage_souris(P, s * vx, s * vy); }
+            if (nouvelle()) { uint64_t x = now(); double e = (x - t) / 1e6; if (vu) g[j++] = e; else d[k++] = e; vu = true; if (e > 150) printf("  gel de %.0f ms a %.1f s\n", e, (t - t0) / 1e9); t = x; } usleep(500); son(); }
+        if (!vu) printf("  ELAN INVISIBLE de %d ms a %.1f s\n", 16 * pas, (t - t0) / 1e9);
+        if (rand() % 5 == 0) { atomic_store(&P->souris_boutons, 1); dormir(60 + rand() % 60); atomic_store(&P->souris_boutons, 0); }
+    }
+    bilan("depart des elans", d, k); bilan("pendant les elans", g, j); free(d); free(g);
+}
 int main(int c, char **v) {
     char f[] = "/tmp/mamiga-essai-XXXXXX"; int fd = mkstemp(f); ftruncate(fd, sizeof(Partage)); P = mmap(0, sizeof(Partage), 3, MAP_SHARED, fd, 0); partage_preparer(P);
     char *a[128] = {v[1], f, v[2], v[3]}; int k = 4; for (int i = 6; i < c; i++) a[k++] = v[i];
@@ -33,6 +65,9 @@ int main(int c, char **v) {
         case 'b': atomic_store(&P->souris_boutons, x); dormir(120); atomic_store(&P->souris_boutons, 0); dormir(80); break;
         case 'B': atomic_store(&P->souris_boutons, x); break;
         case 'm': partage_souris(P, x, y); break;
+        case 'H': main_humaine(x); break;
+        case 'T': repos(x); break;
+        case 'S': balayer(x); break;
         case 'j': partage_manette(P, 1, x); break;
         case 's': ordre(ORDRE_SAUVER, 0, m + 1); break;
         case 'c': ordre(ORDRE_CHARGER, 0, m + 1); break;

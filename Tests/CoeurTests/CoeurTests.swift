@@ -195,6 +195,22 @@ final class CoeurTests: XCTestCase {
         XCTAssertEqual(Preparation.demarrage(u, bureau: "magellan"), u); let k = Preparation.demarrage(u, bureau: "scalos"); XCTAssertTrue(k.hasSuffix("fin du bloc\n")); XCTAssertFalse(k.contains("DOpus5")); XCTAssertEqual(Preparation.demarrage(k, bureau: "magellan"), u); let w = Preparation.demarrage(k, bureau: "wanderer"); XCTAssertFalse(w.contains("EndCLI")); XCTAssertFalse(w.contains("DOpus5")); XCTAssertTrue(w.contains("Echo \"moi\"")); XCTAssertEqual(w.components(separatedBy: "Stack 400000").count, 2)
         let e = Preparation.ecranPrefs(1920, 1080, 24); XCTAssertEqual(e.count, 62); XCTAssertEqual(Array(e.suffix(8)), [7, 128, 4, 56, 0, 24, 0, 1])
     }
+    func testDefinitions() {
+        var a5 = Machine.modeles[0]; XCTAssertEqual(a5.definitionChoisie, ""); XCTAssertEqual(a5.definitions.first, "")
+        a5.poserDefinition("1920x1080"); XCTAssertEqual(a5.carteBranchee(bureauAros: true)?.id, "moderne"); XCTAssertNil(a5.carteBranchee(bureauAros: false)); XCTAssertEqual(a5.definitionChoisie, "1920x1080")
+        a5.poserDefinition(""); XCTAssertNil(a5.carteBranchee(bureauAros: true)); a5.bureau = "beos"; XCTAssertEqual(a5.definitionChoisie, "1280x720"); XCTAssertFalse(a5.definitions.contains(""))
+        var a4 = Machine.modeles[3]; a4.carte = "aucune"; XCTAssertEqual(a4.definitionChoisie, ""); a4.poserDefinition("1440x900"); XCTAssertNil(a4.carte); XCTAssertTrue(a4.definition(Carte.toutes[0]) == (1440, 900))
+        a4.carte = "PicassoII"; XCTAssertEqual(a4.definitions, ["800x600"]); XCTAssertEqual(a4.definitionChoisie, "800x600")
+        var p = Machine.modeles.first { $0.ppc }!; XCTAssertEqual(p.ecranPPC, "1280x720"); p.ecran = "1512x982"; XCTAssertEqual(p.ecranPPC, "1504x982"); p.ecran = "640x480"; XCTAssertEqual(p.ecranPPC, "640x480")
+        for d in p.definitions where d != "ecran" { p.ecran = d; XCTAssertEqual(p.ecranPPC, d) }
+    }
+    func testBeOS() throws {
+        XCTAssertTrue(Preparation.demarrage("", bureau: "beos").contains("Assign DOpus5: SYS:BeOS/DOpus5\n")); XCTAssertEqual(Preparation.demarrage(Preparation.demarrage("", bureau: "beos"), bureau: "magellan"), Preparation.demarrage("", bureau: "magellan"))
+        let c: [UInt8] = Array(repeating: 0, count: 20) + [4, 152, 0, 20, 0, 104, 0, 26] + Array("x\0".utf8), e = Data(Array("FORM".utf8) + [0, 0, 0, 42] + Array("EPUSSTRT".utf8) + [0, 0, 0, UInt8(c.count)] + c)
+        func x(_ d: Data) -> Int { Int(d[40]) << 8 | Int(d[41]) }
+        XCTAssertEqual(x(e), 1176); XCTAssertEqual(x(Preparation.decaler(e, de: 640, ecran: 1920)), 1816); XCTAssertEqual(x(Preparation.decaler(e, de: -5000, ecran: 640)), 0); XCTAssertEqual(x(Preparation.decaler(e, de: 0, ecran: 640)), 536)
+        let w: [UInt8] = Array(repeating: 0, count: 32) + [4, 152, 0, 20, 0, 104, 0, 26] + Array(repeating: 0, count: 92), b = Data(Array("FORM".utf8) + [0, 0, 0, 144] + Array("EPUSBTNW".utf8) + [0, 0, 0, 132] + w), r = Preparation.decaler(b, de: 640, ecran: 1920); XCTAssertEqual(Int(r[52]) << 8 | Int(r[53]), 1816); XCTAssertEqual(r.count, b.count)
+    }
     /// Un membre LHA sans nom arrête libarchive ; il est ignoré et les suivants sortent.
     func testLhaMembreSansNom() throws {
         func membre(_ nom: String, _ c: String) -> [UInt8] {

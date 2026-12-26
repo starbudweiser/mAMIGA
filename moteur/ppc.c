@@ -1,5 +1,5 @@
 /* mamiga-ppc : fait tourner QEMU PowerPC sans fenêtre et le présente à mAMIGA comme un moteur ordinaire.
-   Usage : mamiga-ppc <partage> <dossier des micrologiciels> <dossier de travail> [options] -- [arguments de QEMU…]
+   Usage : mamiga-ppc <partage> <dossier des micrologiciels> <dossier de travail> [ecran=<largeur>x<hauteur>] -- [arguments de QEMU…]
    L'image, le clavier et la souris passent par VNC, les commandes par QMP, sur deux prises locales d'un dossier privé.
    QEMU joue le son lui-même. Le programme s'arrête avec l'appli, et QEMU avec lui. */
 #include <errno.h>
@@ -194,7 +194,7 @@ int main(int c, char **v) {
     char ici[1024], prog[1200], av[200], aq[220]; uint32_t n = sizeof ici; if (_NSGetExecutablePath(ici, &n)) return 3;
     *strrchr(ici, '/') = 0; snprintf(prog, sizeof prog, "%s/mamiga-qemu", ici);
     snprintf(av, sizeof av, "unix:%s,share=ignore", prise_vnc); snprintf(aq, sizeof aq, "unix:%s,server=on,wait=off", prise_qmp);
-    char *a[c + 16]; int k = 0, i = 4; while (i < c && strcmp(v[i], "--")) i++;
+    char *a[c + 16]; int k = 0, i = 4; while (i < c && strcmp(v[i], "--")) { if (!strncmp(v[i], "ecran=", 6)) setenv("MAMIGA_ECRAN", v[i] + 6, 1); i++; }
     a[k++] = prog; a[k++] = "-L"; a[k++] = v[2]; a[k++] = "-nographic"; a[k++] = "-vnc"; a[k++] = av; a[k++] = "-qmp"; a[k++] = aq; a[k++] = "-monitor"; a[k++] = "none";
     for (i++; i < c; i++) a[k++] = v[i];
     a[k] = NULL;

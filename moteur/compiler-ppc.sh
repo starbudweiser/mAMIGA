@@ -21,6 +21,11 @@ if [ ! -x "$O/$QEMU/build/qemu-system-ppc-unsigned" ]; then
     nice ninja -C build qemu-system-ppc-unsigned ) >> "$J" 2>&1
   trap - ERR
 fi
+# Correctifs de mAMIGA, reposés sur les fichiers d'origine dès que le correctif change.
+if ! cmp -s moteur/qemu-mamiga.patch "$O/$QEMU/mamiga.patch"; then
+  tar -xf "$S/$QEMU.tar.xz" -C "$O" $(sed -n "s#^+++ b/#$QEMU/#p" moteur/qemu-mamiga.patch); patch -s -p1 -d "$O/$QEMU" < moteur/qemu-mamiga.patch; cp moteur/qemu-mamiga.patch "$O/$QEMU/mamiga.patch"
+fi
+nice ninja -C "$O/$QEMU/build" qemu-system-ppc-unsigned > "$O/ninja.txt" 2>&1 || { tail -20 "$O/ninja.txt" >&2; exit 1; }
 if otool -L "$O/$QEMU/build/qemu-system-ppc-unsigned" | grep -q -E "homebrew|/usr/local|$O/pfx"; then echo "QEMU dépend d'une bibliothèque externe" >&2; exit 1; fi
 cp "$O/$QEMU/build/qemu-system-ppc-unsigned" "$B/mamiga-qemu"; strip -x "$B/mamiga-qemu" 2>/dev/null; codesign --force --sign - --entitlements assets/moteur.entitlements "$B/mamiga-qemu" 2>/dev/null
 cp "$O/$QEMU"/pc-bios/{u-boot-sam460.bin,vof.bin,vof-nvram.bin,vgabios-ati.bin} "$B/ppc/"; cp "$O/$QEMU/pc-bios/keymaps/en-us" "$B/ppc/keymaps/"

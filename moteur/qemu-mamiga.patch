@@ -1,0 +1,57 @@
+Correctifs de mAMIGA pour QEMU 11.1.0, sous la licence de QEMU (GPL v2).
+1. Le serveur VNC regarde ecran 100 fois par seconde au lieu de 33, et 33 fois au repos au lieu d une fois toutes les 3 secondes.
+2. La carte video de la Sam460ex presente a AROS la definition choisie dans mAMIGA.
+--- a/ui/vnc.c
++++ b/ui/vnc.c
+@@ -58,9 +58,9 @@
+ #include "io/dns-resolver.h"
+ #include "monitor/monitor.h"
+ 
+-#define VNC_REFRESH_INTERVAL_BASE GUI_REFRESH_INTERVAL_DEFAULT
+-#define VNC_REFRESH_INTERVAL_INC  50
+-#define VNC_REFRESH_INTERVAL_MAX  GUI_REFRESH_INTERVAL_IDLE
++#define VNC_REFRESH_INTERVAL_BASE 10
++#define VNC_REFRESH_INTERVAL_INC  5
++#define VNC_REFRESH_INTERVAL_MAX  30
+ static const struct timeval VNC_REFRESH_STATS = { 0, 500000 };
+ static const struct timeval VNC_REFRESH_LOSSY = { 2, 0 };
+ 
+--- a/hw/display/sm501.c
++++ b/hw/display/sm501.c
+@@ -1238,6 +1238,28 @@
+     s->do_full_update = true;
+ }
+ 
++/*
++ * mAMIGA: AROS keeps the panel size set by U-Boot, always 640x480. When its
++ * driver first asks for it, give the size chosen by the user instead.
++ * MAMIGA_ECRAN is "1280x720"; the width must be a multiple of 32 pixels.
++ */
++static void sm501_mamiga_size(SM501State *s)
++{
++    const char *e = getenv("MAMIGA_ECRAN");
++    unsigned w, h, bpp = get_bpp(s, 0);
++
++    if (!e || sscanf(e, "%ux%u", &w, &h) != 2 || w < 640 || w > 2560 ||
++        h < 400 || h > 1600 || w % 32 || w * h * 4 > get_local_mem_size(s) ||
++        get_width(s, 0) != 640 || get_height(s, 0) != 480) {
++        return;
++    }
++    s->dc_panel_h_total = (s->dc_panel_h_total & 0x0FFF0000) | (w - 1);
++    s->dc_panel_v_total = (s->dc_panel_v_total & 0x0FFF0000) | (h - 1);
++    s->dc_panel_fb_offset = (w * bpp) << 16 | (w * bpp);
++    s->dc_panel_fb_width = w << 16;
++    s->dc_panel_fb_height = h << 16;
++}
++
+ static uint64_t sm501_disp_ctrl_read(void *opaque, hwaddr addr,
+                                      unsigned size)
+ {
+@@ -1259,6 +1281,7 @@
+         ret = s->dc_panel_fb_addr;
+         break;
+     case SM501_DC_PANEL_FB_OFFSET:
++        sm501_mamiga_size(s);
+         ret = s->dc_panel_fb_offset;
+         break;
+     case SM501_DC_PANEL_FB_WIDTH:

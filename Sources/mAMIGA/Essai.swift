@@ -62,6 +62,21 @@ import SwiftUI
             e(.control); try? await Task.sleep(for: .milliseconds(Int(x) ?? 150)); e([]); return "ok"
         case "manette": if let p = a.partie?.session?.partage { partage_manette(p, 1, UInt32(x) ?? 0); try? await Task.sleep(for: .milliseconds(Int(y) ?? 120)); partage_manette(p, 1, 0) }; return "ok"
         case "souris": if let p = a.partie?.session?.partage { if x == "clic" { partage_poser_souris_boutons(p, UInt32(y) ?? 1); try? await Task.sleep(for: .milliseconds(120)); partage_poser_souris_boutons(p, 0) } else { partage_souris(p, Int32(x) ?? 0, Int32(y) ?? 0) } }; return "ok"
+        case "fluide": // secondes, pas en points (fractions comprises) : trous d'affichage et du fil principal pendant un mouvement continu
+            guard let s = a.partie?.session else { return "aucune partie" }; let duree = Double(x) ?? 5, pas = Double(y) ?? 3.4
+            let mesure = Task.detached { () -> [Double] in
+                var d: [Double] = [], vu: UInt32 = 0, avant = Data(), t0 = DispatchTime.now().uptimeNanoseconds; let fin = t0 + UInt64(duree * 1e9)
+                while DispatchTime.now().uptimeNanoseconds < fin {
+                    let n = partage_image_prete(s.partage); if n != vu, let q = partage_image(s.partage, n) { vu = n; let k = Data(bytes: q, count: Int(partage_largeur(s.partage, n) * partage_hauteur(s.partage, n)) * 4); if k != avant { avant = k; let t = DispatchTime.now().uptimeNanoseconds; d.append(Double(t - t0) / 1e6); t0 = t } }
+                    usleep(1000)
+                }
+                return d.sorted()
+            }
+            var principal = 0.0, dernier = DispatchTime.now().uptimeNanoseconds, i = 0
+            let h = Timer(timeInterval: 0.008, repeats: true) { _ in MainActor.assumeIsolated { let t = DispatchTime.now().uptimeNanoseconds; principal = max(principal, Double(t - dernier) / 1e6); dernier = t; let v = (i / 60) % 2 == 0 ? pas : -pas; i += 1; a.entrees.glisser(v, v / 2) } }; RunLoop.main.add(h, forMode: .common)
+            let d = await mesure.value; h.invalidate(); guard !d.isEmpty else { return "AUCUN MOUVEMENT" }
+            return String(format: "%d images, médiane %.0f ms, 95 %% %.0f, maximum %.0f ; fil principal au pire %.0f ms", d.count, d[d.count / 2], d[d.count * 95 / 100], d.last!, principal)
+        case "bouton": if let p = a.partie?.session?.partage { partage_poser_souris_boutons(p, UInt32(x) ?? 0) }; return "ok"
         case "rendu": a.reglages.rendu = Rendu(rawValue: x) ?? .net; return "ok"
         case "quitter": a.partie?.quitter(); for _ in 0..<100 where a.partie != nil { try? await Task.sleep(for: .milliseconds(50)) }; return "\(a.partie == nil)"
         case "web": a.vue = .cata; a.ouvrirWeb(x); try? await Task.sleep(for: .seconds(4)); return (a.web?.titrePage ?? "") + " " + (a.web?.erreur ?? "")

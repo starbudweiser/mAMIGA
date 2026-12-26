@@ -12,7 +12,7 @@ enum Commande: String, CaseIterable { case auto, manette, fleches, souris }
     var port2: Commande = .auto { didSet { relacher() } }
     var rafale = false
     private var fleches: UInt32 = 0, horloge: Timer?, alterne = false, enfoncees = Set<UInt16>(), boutons: UInt32 = 0
-    private var suite: () -> Void = {}
+    private var suite: () -> Void = {}, reste = CGPoint.zero
     var surRembobiner: () -> Void { get { suite } set { suite = newValue } }
     // Bits RETRO_DEVICE_ID_JOYPAD : B 0, Y 1, Select 2, Start 3, haut 4, bas 5, gauche 6, droite 7, A 8, X 9, L 10, R 11
     private static let sens: [UInt16: UInt32] = [126: 1 << 4, 125: 1 << 5, 123: 1 << 6, 124: 1 << 7]
@@ -59,7 +59,13 @@ enum Commande: String, CaseIterable { case auto, manette, fleches, souris }
         CGWarpMouseCursorPosition(CGPoint(x: r.midX, y: h - r.midY)); CGAssociateMouseAndMouseCursorPosition(0); NSCursor.hide(); surCapture(true)
     }
     func liberer() { guard captive else { return }; captive = false; CGAssociateMouseAndMouseCursorPosition(1); NSCursor.unhide(); bouton(1, false); bouton(2, false); surCapture(false) }
-    func bouger(_ e: NSEvent) { if captive, let p = session?.partage { partage_souris(p, Int32(e.deltaX.rounded()), Int32(e.deltaY.rounded())) } }
+    func bouger(_ e: NSEvent) { if captive { glisser(e.deltaX, e.deltaY) } }
+    /// Les fractions de point s'ajoutent d'un événement au suivant : un geste lent n'est plus perdu.
+    func glisser(_ x: CGFloat, _ y: CGFloat) {
+        guard let p = session?.partage else { return }
+        reste.x += x; reste.y += y; let dx = reste.x.rounded(.towardZero), dy = reste.y.rounded(.towardZero); reste.x -= dx; reste.y -= dy
+        if dx != 0 || dy != 0 { partage_souris(p, Int32(clamping: Int(dx)), Int32(clamping: Int(dy))) }
+    }
     func bouton(_ b: UInt32, _ bas: Bool) { if bas { boutons |= b } else { boutons &= ~b }; if let p = session?.partage { partage_poser_souris_boutons(p, boutons) } }
 
     private func manettes() {

@@ -19,7 +19,7 @@ C="$A/Contents"; mkdir -p "$C/MacOS" "$C/Helpers" "$C/Resources/Langues"
 pose() { cp "$1" "$2.neuf"; mv -f "$2.neuf" "$2"; }
 pose "$S/release/mAMIGA" "$C/MacOS/mAMIGA"; strip -x "$C/MacOS/mAMIGA" 2>/dev/null || true
 for f in mamiga-moteur mamiga-ppc mamiga-qemu; do pose dev/work/build/$f "$C/Helpers/$f"; done; mkdir -p "$C/Resources/ppc"; cp -R dev/work/build/ppc/ "$C/Resources/ppc/"
-for f in roms.json bible.json.gz astuces.json.gz demozoo.json.gz aminet-index.gz essentiels.json aros-systeme.zip magellan.zip aros-rom.bin aros-ext.bin AtkinsonHyperlegibleNext.ttf OFL.txt; do cp "Resources/$f" "$C/Resources/"; done
+for f in roms.json bible.json.gz astuces.json.gz demozoo.json.gz aminet-index.gz essentiels.json aros-systeme.zip magellan.zip bureau.zip aros-rom.bin aros-ext.bin AtkinsonHyperlegibleNext.ttf OFL.txt; do cp "Resources/$f" "$C/Resources/"; done
 cp Resources/Langues/*.json "$C/Resources/Langues/"; cp assets/AppIcon.icns LICENSE THIRD_PARTY.md "$C/Resources/"
 for l in fr en es it; do mkdir -p "$C/Resources/$l.lproj"; printf 'CFBundleName = "%s";\n' "$NOM" > "$C/Resources/$l.lproj/InfoPlist.strings"; done
 sed -e "s/@ID@/$ID/" -e "s/@NOM@/$NOM/" -e "s/@VERSION@/$VERSION/" -e "s/@NUMERO@/$NUMERO/" assets/Info.plist > "$C/Info.plist"; printf 'APPL????' > "$C/PkgInfo"; plutil -lint -s "$C/Info.plist"

@@ -68,6 +68,6 @@ public extension Preparation {
         // Le noyau AROS ne pilote pas l'USB 2 de la carte : clavier et souris passent par un contrôleur USB 1 ajouté.
         a += ["-device", "pci-ohci,id=usb1", "-device", "usb-kbd,bus=usb1.0", "-device", "usb-mouse,bus=usb1.0",
               "-audiodev", "coreaudio,id=son", "-device", "ES1370,audiodev=son", "-nic", "user,model=rtl8139"]
-        return Plan(options: [], arguments: a, roms: ressources.appendingPathComponent("ppc", isDirectory: true), sauvegardes: garde, aros: false, ppc: true)
+        return Plan(options: ["ecran=" + m.ecranPPC], arguments: a, roms: ressources.appendingPathComponent("ppc", isDirectory: true), sauvegardes: garde, aros: false, ppc: true)
     }
 }

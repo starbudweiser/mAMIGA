@@ -103,7 +103,7 @@ public struct Machine: Identifiable, Codable, Hashable, Sendable {
     public var accelerateur: String?   // nom de la carte accélératrice, qui fixe processeur et mémoire
     public var carte: String?          // carte graphique : nil = automatique, "aucune", sinon Carte.id
     public var ecran: String?          // définition du bureau, « 1920x1080 » ou "ecran" ; nil = celle de la carte
-    public var bureau: String?         // nil = Magellan, "wanderer" = bureau d'origine d'AROS
+    public var bureau: String?         // nil = Magellan, "beos" = Magellan façon BeOS, "scalos", "wanderer" = bureau d'origine d'AROS
     public init(id: String, nom: String, modele: String, cpu: Int, memoire: Int, puces: String, kickstart: String = "", exacte: Bool) {
         self.id = id; self.nom = nom; self.modele = modele; self.cpu = cpu; self.memoire = memoire; self.puces = puces; self.kickstart = kickstart; self.exacte = exacte
     }
@@ -121,8 +121,11 @@ public struct Machine: Identifiable, Codable, Hashable, Sendable {
 public struct Carte: Identifiable, Sendable {
     public let id: String, nom: String, type: String, memoire: Int, pilote: String?, zorro2: Bool, ecrans: [String]
     public var bits: Int { pilote == nil ? 24 : 16 }
+    /// Définition choisie d'office.
+    public var defaut: String { pilote == nil ? "1280x720" : ecrans[0] }
+    public static let modernes = ["1024x768", "1280x720", "1440x900", "1600x900", "1920x1080", "1920x1200", "2560x1440"]
     public static let toutes: [Carte] = [
-        Carte(id: "moderne", nom: "uaegfx", type: "ZorroIII", memoire: 32, pilote: nil, zorro2: false, ecrans: ["1280x720", "1920x1080", "2560x1440"]),
+        Carte(id: "moderne", nom: "uaegfx", type: "ZorroIII", memoire: 32, pilote: nil, zorro2: false, ecrans: modernes),
         // La Picasso II+, la Piccolo et la Retina démarrent aussi, mais sans rien de plus et avec le même défaut de couleurs sous AROS.
         Carte(id: "PicassoII", nom: "Picasso II", type: "PicassoII", memoire: 2, pilote: "PicassoII", zorro2: true, ecrans: ["800x600"]),
         Carte(id: "CV64", nom: "CyberVision 64", type: "CV64_Z3", memoire: 4, pilote: "CyberVision", zorro2: false, ecrans: ["800x600", "1024x768"])]
@@ -137,10 +140,12 @@ public struct Accelerateur: Sendable {
         .init(nom: "SX32 Pro", modele: "CD32", cpu: 68030, memoire: 64)]
 }
 public extension Machine {
-    /// Carte branchée. Automatique : la carte moderne, pour un bureau AROS sur 68030 ou plus. Scalos manque de couleurs sans elle.
+    /// Ces bureaux manquent de couleurs sans carte graphique.
+    var bureauColore: Bool { bureau == "scalos" || bureau == "beos" }
+    /// Carte branchée. Automatique : la carte moderne, pour un bureau AROS sur 68030 ou plus, un bureau en couleurs ou une définition choisie.
     func carteBranchee(bureauAros: Bool) -> Carte? {
         if modele == "SAM460" { return nil }
-        guard let carte, !carte.isEmpty else { return bureauAros && (cpu >= 68030 || bureau == "scalos") ? Carte.toutes[0] : nil }
+        guard let carte, !carte.isEmpty else { return bureauAros && (cpu >= 68030 || bureauColore || ecran != nil) ? Carte.toutes[0] : nil }
         return Carte.toutes.first { $0.id == carte }
     }
     static func definition(_ s: String) -> (Int, Int)? {
@@ -150,8 +155,23 @@ public extension Machine {
     /// Définition proposée par la carte, ou la première qu'elle accepte.
     func definition(_ c: Carte) -> (Int, Int) {
         if let ecran, let d = Self.definition(ecran), c.pilote == nil || c.ecrans.contains(ecran) { return d }
-        return Self.definition(c.ecrans[0])!
+        return Self.definition(c.defaut)!
     }
+    /// Définitions proposées pour le bureau ; "" est l'écran d'origine, sans carte graphique, et "ecran" celui du Mac.
+    var definitions: [String] {
+        if ppc { return ["640x480"] + Carte.modernes + ["ecran"] }
+        if let c = Carte.toutes.first(where: { $0.id == carte }), c.pilote != nil { return c.ecrans }
+        return (carte == "aucune" || cpu < 68030 && !bureauColore ? [""] : []) + Carte.modernes + ["ecran"]
+    }
+    var definitionChoisie: String {
+        if ppc { return ecran ?? "1280x720" }
+        guard let c = carteBranchee(bureauAros: true) else { return "" }
+        return ecran.flatMap { definitions.contains($0) ? $0 : nil } ?? c.defaut
+    }
+    /// Une définition moderne branche la carte qu'il lui faut.
+    mutating func poserDefinition(_ d: String) { ecran = d.isEmpty ? nil : d; if !d.isEmpty, carte == "aucune" { carte = nil } }
+    /// La Sam460 demande une largeur multiple de 32.
+    var ecranPPC: String { let d = Self.definition(definitionChoisie) ?? (1280, 720); return "\(max(640, d.0 / 32 * 32))x\(max(480, d.1))" }
 }
 
 public struct ErreurAmiga: LocalizedError, Equatable {

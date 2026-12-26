@@ -20,8 +20,8 @@ NOTARIZE_ONLY=1 DIST="$DIST" "$T/notarize_app.sh" "$DIST/app/mAMIGA.app"
 S="$(mktemp -d)/amiberry"; mkdir -p "$S"; git -C "$REF" archive HEAD | tar -x -C "$S"
 for m in $(git -C "$REF" submodule --quiet foreach 'echo $sm_path'); do mkdir -p "$S/$m"; git -C "$REF/$m" archive HEAD | tar -x -C "$S/$m"; done
 tar -czf "$DIST/mAMIGA-$VERSION-moteur-source.tar.gz" -C "$(dirname "$S")" amiberry
-# Même chose pour QEMU et ses trois bibliothèques, liées en statique.
-tar -cf "$DIST/mAMIGA-$VERSION-ppc-source.tar" -C dev/work/references qemu
+# Même chose pour QEMU, son correctif et ses trois bibliothèques, liées en statique.
+tar -cf "$DIST/mAMIGA-$VERSION-ppc-source.tar" -C dev/work/references qemu -C "$PWD/moteur" qemu-mamiga.patch compiler-ppc.sh
 (cd "$DIST" && shasum -a 256 mAMIGA.zip > mAMIGA.zip.sha256)
 python3 "$T/release_notes.py" mAMIGA "$VERSION" --sha "$DIST/mAMIGA.zip.sha256" -o "$DIST/notes.md" >/dev/null
 gh release create "$TAG" "$DIST/mAMIGA.zip" "$DIST/mAMIGA.zip.sha256" "$DIST/mAMIGA-$VERSION-moteur-source.tar.gz" "$DIST/mAMIGA-$VERSION-ppc-source.tar" -R "$DEPOT" --target main --title "mAMIGA $VERSION" --notes-file "$DIST/notes.md"

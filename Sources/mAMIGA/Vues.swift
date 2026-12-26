@@ -223,11 +223,24 @@ extension Machine {
     /// Cartes et définition du bureau, pour la fiche.
     var cartes: [(String, String)] {
         var l: [(String, String)] = []; if let accelerateur { l.append((L("accelerateur"), accelerateur)) }
-        if let c = carteBranchee(bureauAros: true) { let d = definition(c); l += [(L("carte"), c.pilote == nil ? L("carte.moderne") : c.nom), (L("ecran.court"), ecran == "ecran" && c.pilote == nil ? L("ecran.mac") : "\(d.0) × \(d.1)")] }
+        if let c = carteBranchee(bureauAros: true) { l += [(L("carte"), c.pilote == nil ? L("carte.moderne") : c.nom)] }
         return l
     }
     var detail: String { ppc ? "PowerPC 460EX, \(memoire) \(Taille.unite("M"))" : "\(cpu), " + "\(max(1, memoire)) \(Taille.unite("M"))" + ", " + puces.uppercased() } 
     var usage: String { ["a500", "a1200", "a1200x", "a4000", "cd32", "a600", "sam460"].contains(id) ? L("mach." + id) : L("mach.perso") } }
+
+/// Définition et bureau, réglables sans ouvrir la feuille.
+struct ReglagesBureau: View {
+    @Environment(Appli.self) private var a; let m: Machine
+    var body: some View { VStack(spacing: 6) {
+        HStack { Text(L("ecran.court")).secondaire(); Spacer(); ChoixDefinition(m: m, largeur: 176) { a.enregistrer($0) } }
+        if !m.ppc { HStack { Text(L("bureau")).secondaire(); Spacer(); ChoixBureau(m: m, largeur: 176) { a.enregistrer($0) } } }
+    } }
+}
+struct ChoixDefinition: View { let m: Machine; var largeur: CGFloat = 210; let poser: (Machine) -> Void
+    var body: some View { Choix(actif: m.definitionChoisie, valeurs: m.definitions.map { ($0, $0.isEmpty ? L("ecran.origine") : $0 == "ecran" ? L("ecran.mac") : $0.replacingOccurrences(of: "x", with: " × ")) }, largeur: largeur) { var n = m; n.poserDefinition($0); poser(n) } } }
+struct ChoixBureau: View { let m: Machine; var largeur: CGFloat = 210; let poser: (Machine) -> Void
+    var body: some View { Choix(actif: m.bureau ?? "", valeurs: [("", "Magellan"), ("beos", L("bureau.beos")), ("scalos", "Scalos"), ("wanderer", "Wanderer (AROS)")], largeur: largeur) { var n = m; n.bureau = $0.isEmpty ? nil : $0; if n.bureauColore, n.carte == "aucune" { n.carte = nil }; poser(n) } } }
 
 struct Detail: View {
     @Environment(Appli.self) private var a
@@ -236,7 +249,7 @@ struct Detail: View {
         case .biblio: if let t = a.titre { DetailTitre(t: t) } else { Vide(titre: L("choix.vide"), detail: L("choix.vide.d")) }
         case .cata: if let f = a.fiche { DetailFiche(f: f) } else { Vide(titre: L("choix.vide"), detail: L("choix.vide.d")) }
         case .astuces: EmptyView()
-        case .mach: if let m = a.machine { Fichier { VignetteMachine(machine: m); titres(m.nom, m.detail); Text(m.usage).fixedSize(horizontal: false, vertical: true).police().padding(.top, 10); infos(m.ppc ? [(L("systeme"), L(a.preparation.disqueInstalle(m) ? "ppc.disque" : "ppc.cd"))] : [("Kickstart", Preparation.kickstart(m, a.roms)?.nom ?? "AROS"), (L("vitesse"), L(m.exacte ? "vitesse.origine" : "vitesse.max"))] + m.cartes); GrilleParties(l: a.partiesMachine, genre: .systeme) { a.lancerMachine(m, etat: $0) } } pied: { Button { a.lancerMachine(m) } label: { Label(L("demarrer"), systemImage: "play.fill") }.buttonStyle(.large); Button(L("modifier")) { a.feuille = .machine(m) }.buttonStyle(Bouton(genre: .simple, minimum: 270)).frame(maxWidth: .infinity) } }
+        case .mach: if let m = a.machine { Fichier { VignetteMachine(machine: m); titres(m.nom, m.detail); Text(m.usage).fixedSize(horizontal: false, vertical: true).police().padding(.top, 10); infos(m.ppc ? [(L("systeme"), L(a.preparation.disqueInstalle(m) ? "ppc.disque" : "ppc.cd"))] : [("Kickstart", Preparation.kickstart(m, a.roms)?.nom ?? "AROS"), (L("vitesse"), L(m.exacte ? "vitesse.origine" : "vitesse.max"))] + m.cartes); ReglagesBureau(m: m).padding(.top, 12); GrilleParties(l: a.partiesMachine, genre: .systeme) { a.lancerMachine(m, etat: $0) } } pied: { Button { a.lancerMachine(m) } label: { Label(L("demarrer"), systemImage: "play.fill") }.buttonStyle(.large); Button(L("modifier")) { a.feuille = .machine(m) }.buttonStyle(Bouton(genre: .simple, minimum: 270)).frame(maxWidth: .infinity) } }
         }
     }
 }

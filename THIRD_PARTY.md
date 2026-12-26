@@ -20,7 +20,7 @@ mAMIGA adds a block to `S/User-Startup`, sets the screen mode and, for the older
 
 ## QEMU
 
-`mamiga-qemu` is QEMU 11.1.0, PowerPC target only, with no source changes. QEMU as a whole is under GPL v2; see https://www.qemu.org/. It is statically linked with GLib 2.86.5 (LGPL 2.1 or later, with PCRE2, libffi and proxy-libintl), pixman 0.46.4 (MIT) and libslirp 4.9.1 (BSD). The firmware files in `Resources/ppc` come with QEMU: U-Boot for the Sam460ex (GPL v2), VOF (GPL v2 or later) and the ATI VGA BIOS (LGPL).
+`mamiga-qemu` is QEMU 11.1.0, PowerPC target only, with the changes in `moteur/qemu-mamiga.patch` (screen refresh rate, screen size of the Sam460ex). QEMU as a whole is under GPL v2; see https://www.qemu.org/. It is statically linked with GLib 2.86.5 (LGPL 2.1 or later, with PCRE2, libffi and proxy-libintl), pixman 0.46.4 (MIT) and libslirp 4.9.1 (BSD). The firmware files in `Resources/ppc` come with QEMU: U-Boot for the Sam460ex (GPL v2), VOF (GPL v2 or later) and the ATI VGA BIOS (LGPL).
 
 `mamiga-ppc`, in `moteur/ppc.c`, connects it to the app, and `moteur/compiler-ppc.sh` builds everything. Each release includes `mAMIGA-<version>-ppc-source.tar`, the exact source archives used.
 
@@ -35,6 +35,10 @@ Directory Opus is a registered trademark of GP Software.
 ## Picasso96
 
 The Picasso II and CyberVision 64 need drivers from Picasso96 2.0 by Tobias Abt and Alexander Kneer. It is shareware that may only be redistributed whole, so mAMIGA does not include it: it downloads the original archive from Aminet when you first use one of these cards.
+
+## BeOS look
+
+The theme, icons, pointers and menu in `Resources/bureau.zip` are drawn by `dev/tools/moteur/beos.py`; no image comes from BeOS. The remaining theme parts come from the AROSDefault theme (AROS Public License). BeOS is a trademark of its owner, who has no link with mAMIGA.
 
 ## Scalos
 

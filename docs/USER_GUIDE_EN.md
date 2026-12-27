@@ -12,6 +12,13 @@ Choose your Amiga folder, or keep the suggested one (`Amiga` in your home folder
 
 Everything goes there: downloads, imports and ROMs. mAMIGA watches this folder and looks for titles in every subfolder and inside archives. It never changes the files it reads. If the folder is on an external disk that is unplugged, a banner tells you, and the library comes back with the disk.
 
+mAMIGA recognises:
+
+- floppies (ADF, ADZ, DMS, IPF), hard disks (HDF) and CDs (ISO, CUE, CCD, CHD);
+- the ZIP, 7z, LHA, RAR and GZ archives that hold them. A CD in an archive is unpacked when you start it, and its OGG audio tracks are converted. Only the last six CDs you played stay on your Mac's disk;
+- games installed with WHDLoad. The app downloads WHDLoad the first time; you need an original Kickstart 3.1;
+- music, pictures, videos (MP4, MOV) and PDF documents, which open in the app.
+
 To change it, open Settings › Folder › Choose.
 
 ## Automatic setup
@@ -56,13 +63,15 @@ Kickstart is the Amiga's boot ROM, still under copyright. You have three options
 2. Buy a licence from Cloanto (Amiga Forever) or Hyperion (AmigaOS 3.2). The page opens in the app.
 3. Copy the ROM from your own Amiga with GrabKick, then add the file.
 
-A recognised ROM is used automatically by the machine it belongs to. The CD32 needs two ROMs: its Kickstart and its extended ROM.
+A recognised ROM is used automatically by the machine it belongs to. The CD32 needs two ROMs: its Kickstart and its extended ROM. So does the CDTV: Kickstart 1.3 and the CDTV extended ROM. Some compilations need more memory than the original console: use the "CD32 Plus" machine for them.
 
 ## The desktop and the cards
 
 Starting a machine without a title opens the AROS desktop with Directory Opus 5 Magellan, a file manager that replaces the original desktop. This desktop opens even when your folder holds original Kickstarts, which are used for floppies.
 
-Start with, on the machine's page, changes that. You can pick the original Kickstart, which then waits for a disk, or a Workbench found in your folder. The CD32 opens its welcome screen if both its ROMs are there.
+Start with, on the machine's page, changes that. You can pick the original Kickstart, which then waits for a disk, or a Workbench found in your folder. The CD32 and the CDTV open their welcome screen if both their ROMs are there.
+
+The disks of one Workbench are grouped into a single title, which starts from the right disk. Each machine only offers the versions it can run, and uses a Kickstart of the same generation: 1.x, 2.x or 3.x.
 
 In Machines, then Edit, you can set:
 

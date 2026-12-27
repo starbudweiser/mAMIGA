@@ -37,6 +37,8 @@ public enum Reconnaissance {
         if (n == 901_120 || n == 1_802_240 || (n > 901_120 && n < 1_100_000 && n % 11_264 == 0)), a("DOS") || e == "adf" { return .disquette }
         if a("DOS"), n > 1_802_240 { return .disqueDur }
         if e == "hdf" && n > 512 { return .disqueDur }
+        if a("%PDF-") { return .document }
+        if ["mp4", "m4v", "mov"].contains(e), a("ftyp", 4) { return .video }
         if a("AMIROMTYPE1") { return .rom }
         if [262_144, 524_288, 1_048_576].contains(n), o([0x11, 0x11]) || o([0x11, 0x14]) || o([0x11, 0x16]) || ["rom", "a500", "a600", "a1200", "a3000", "a4000", "cd32", "bin"].contains(e) { return .rom }
         if o([0, 0, 3, 0xf3]) { return .programme }
@@ -77,7 +79,7 @@ public enum Reconnaissance {
 
 /// Parcourt le dossier Amiga, sous-dossiers et archives comprises. Lecture seule : rien n'est déplacé, renommé ni supprimé.
 public final class Analyseur: @unchecked Sendable {
-    public struct Trouvaille: Codable, Sendable, Hashable { var chemin: String, nature: Nature, octets: Int64, crc: UInt32 }
+    public struct Trouvaille: Codable, Sendable, Hashable { var chemin: String, nature: Nature, octets: Int64, crc: UInt32, support: String? = nil, donnees: String? = nil }
     struct Vu: Codable, Sendable { var octets: Int64, date: Double, trouvailles: [Trouvaille], roms: [RomTrouvee], ecartes: [Ecarte] }
     public struct Bilan: Sendable { public var titres: [Titre] = [], roms: [RomTrouvee] = [], ecartes: [Ecarte] = [], lus = 0, relus = 0 }
     let racine: URL, dossiers: Dossiers, roms: [UInt32: RomConnue], archives: Bool
@@ -86,7 +88,7 @@ public final class Analyseur: @unchecked Sendable {
     private var arret = false
 
     /// À changer quand la reconnaissance change : tout est alors relu.
-    private static let regles = "#4"
+    private static let regles = "#7"
     public init(racine: URL, dossiers: Dossiers, roms: [RomConnue], archives: Bool = true) {
         self.racine = racine; self.dossiers = dossiers; self.archives = archives
         self.roms = Dictionary(roms.map { ($0.crc, $0) }, uniquingKeysWith: { a, _ in a })
@@ -160,7 +162,9 @@ public final class Analyseur: @unchecked Sendable {
         guard nature.archive else {
             if n == 262_144 || n == 524_288, let r = roms[crc()] { v.roms.append(rom(rel, r)); return }
             // Un programme isolé ne devient un titre que s'il est rangé comme tel ; la musique et les images, toujours.
-            v.trouvailles.append(Trouvaille(chemin: rel, nature: nature, octets: n, crc: crc())); return
+            var x = Trouvaille(chemin: rel, nature: nature, octets: n, crc: crc())
+            if nature == .cd, nom.lowercased().hasSuffix(".cue"), let f = Pistes.fichiers(u).first { x.donnees = (rel as NSString).deletingLastPathComponent.isEmpty ? Chemin.coder(f) : (rel as NSString).deletingLastPathComponent + "/" + Chemin.coder(f) }
+            v.trouvailles.append(x); return
         }
         guard archives else { return }
         if prof >= Archives.profondeur { v.ecartes.append(Ecarte(chemin: rel, motif: "imbrique")); return }
@@ -177,7 +181,13 @@ public final class Analyseur: @unchecked Sendable {
             if m.isEmpty { return }
             // Archive de titre : programme installé ou WHDLoad. On la garde entière.
             let ext = m.map { ($0.nom as NSString).pathExtension.lowercased() }
-            if ext.contains("slave") { v.trouvailles.append(Trouvaille(chemin: rel, nature: .lha, octets: n, crc: crc())); return }
+            if ext.contains("slave") { v.trouvailles.append(Trouvaille(chemin: rel, nature: .lha, octets: n, crc: crc(), support: "WHDLoad")); return }
+            // Image de CD : la liste et les premiers secteurs suffisent. Déplier des centaines de Mo ne dirait rien de plus.
+            if let p = Pistes.principal(m) {
+                let d = m.filter { ["iso", "bin", "img"].contains(($0.nom as NSString).pathExtension.lowercased()) }.max { $0.octets < $1.octets } ?? p
+                let t = (try? Archives.tete(d.nom, de: u, octets: Reconnaissance.tete)) ?? Data()
+                v.trouvailles.append(Trouvaille(chemin: rel + "!" + Chemin.coder(p.nom), nature: .cd, octets: m.reduce(0) { $0 + $1.octets }, crc: t.isEmpty ? 0 : t.empreinte ^ UInt32(truncatingIfNeeded: d.octets))); return
+            }
             let interessants = m.enumerated().filter { ["adf", "adz", "dms", "ipf", "hdf", "hdz", "rom", "iso", "cue", "chd", "zip", "lha", "lzh", "7z", "rar", "gz", "bin", "a500", "a600", "a1200", "a4000"].contains(ext[$0.offset]) || [262_144, 524_288].contains($0.element.octets) }
             let disquettes = interessants.filter { ["adf", "adz", "dms", "ipf", "hdf", "hdz", "rom", "iso", "cue", "chd", "a500", "a600", "a1200", "a4000"].contains(ext[$0.offset]) || [262_144, 524_288].contains($0.element.octets) && ["", "bin"].contains(ext[$0.offset]) }
             let imbriquees = interessants.filter { ["zip", "lha", "lzh", "7z", "rar", "gz"].contains(ext[$0.offset]) }
@@ -220,10 +230,16 @@ public final class Analyseur: @unchecked Sendable {
     /// Réunit les disquettes d'un même titre, copie par copie, et écarte les doublons exacts.
     static func grouper(_ l: [Trouvaille], dates: [String: Double]) -> [Titre] {
         var vus: [UInt64: String] = [:], groupes: [String: [String: [Int: Trouvaille]]] = [:], ordre: [String] = []
-        for t in l {
+        // La feuille .cue représente son CD : le fichier de données ne fait pas un second titre.
+        let lies = Dictionary(l.compactMap { t in t.donnees.map { ($0.lowercased(), t.chemin) } }, uniquingKeysWith: { a, _ in a }), parDonnees = Dictionary(l.filter { $0.nature == .cd }.map { ($0.chemin.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        for var t in l {
+            if t.nature == .cd, lies[t.chemin.lowercased()] != nil { continue }
+            if let d = t.donnees.flatMap({ parDonnees[$0.lowercased()] }) { t.octets += d.octets; t.crc = d.crc }
             let nom = (Chemin.membre(t.chemin) as NSString).lastPathComponent
             var k = "x|" + t.chemin, copie = "", num = 1, plusieurs = false
-            if t.nature == .disquette {
+            if t.nature == .disquette, let w = DisqueSysteme(nom) {
+                num = w.role; plusieurs = true; copie = nom.lowercased().components(separatedBy: "[").dropFirst().map { "[" + $0 }.joined() + (nom.lowercased().hasPrefix("amiga-os") ? "[x]" : ""); k = "s|" + w.nom
+            } else if t.nature == .disquette {
                 let d = Reconnaissance.disque(nom); num = d.numero; plusieurs = d.marque
                 copie = d.copie; k = "d|" + (t.chemin.components(separatedBy: "!").first! as NSString).deletingLastPathComponent + "|" + d.cle
             } else if t.nature == .cd, (nom as NSString).pathExtension.lowercased() == "iso" || nom.lowercased().hasSuffix(".cue") {
@@ -231,7 +247,7 @@ public final class Analyseur: @unchecked Sendable {
             }
             // Un doublon exact disparaît, sauf une disquette d'un lot : deux copies d'un titre partagent souvent leur seconde disquette.
             let empreinte = UInt64(t.crc) << 32 | UInt64(truncatingIfNeeded: t.octets & 0xffff_ffff)
-            if t.crc != 0 { if vus[empreinte] != nil, !(plusieurs && groupes[k] != nil) { continue }; vus[empreinte] = k }
+            if t.crc != 0 { if vus[empreinte] != nil, !(plusieurs && (groupes[k] != nil || k.hasPrefix("s|"))) { continue }; vus[empreinte] = k }
             if groupes[k] == nil { ordre.append(k); groupes[k] = [:] }
             while groupes[k]![copie]?[num] != nil { copie += "+" }
             groupes[k]![copie, default: [:]][num] = t
@@ -243,13 +259,20 @@ public final class Analyseur: @unchecked Sendable {
             var jeux: [[Trouvaille]] = []
             for c in tri { let j = (1...max(1, total)).compactMap { n in g[c]![n] ?? tri.lazy.compactMap { g[$0]![n] }.first }; if !jeux.contains(j) { jeux.append(j) } }
             let j = jeux[0], p = j[0], externe = Chemin.fichier(p.chemin), fichier = (Chemin.membre(p.chemin) as NSString).lastPathComponent
-            let generique = fichier.hasPrefix("disque.") || fichier.count < 5
+            let generique = fichier.hasPrefix("disque.") || fichier.count < 5 || p.nature == .cd && p.chemin.contains("!")
             let nomFichier = generique ? (externe as NSString).lastPathComponent : fichier
             var nom = p.nature == .disquette ? Reconnaissance.disque(nomFichier).titre : Reconnaissance.propre((nomFichier as NSString).deletingPathExtension)
             if p.nature == .musique, nomFichier.lowercased().hasPrefix("mod.") { nom = Reconnaissance.propre(String(nomFichier.dropFirst(4))) }
-            let genre = externe.components(separatedBy: "/").dropLast().lazy.compactMap { Genre.depuis(dossier: $0) }.first { $0 != .rom }
+            let w = p.nature == .disquette || p.nature == .disqueDur ? DisqueSysteme(fichier) : nil; if let w { nom = w.nom }
+            if p.nature == .video || p.nature == .document {
+                nom = nom.replacingOccurrences(of: #"^\d{1,3}[\s._-]+(?=\D)"#, with: "", options: .regularExpression)
+                // « manual.pdf » ne dit rien sans le dossier qui le contient.
+                let d = externe.components(separatedBy: "/").dropLast(); if d.count > 1, let q = d.last, !Pistes.vagues.contains(q.lowercased()) || d.count > 2 { nom = Noms.propre(nom) + " (" + Reconnaissance.propre(Pistes.vagues.contains(q.lowercased()) ? d[d.count - 2] : q) + ")" }
+            }
+            let genre = p.nature == .video ? .video : p.nature == .document ? .document : w != nil ? .systeme : p.support == "WHDLoad" ? .jeu : externe.components(separatedBy: "/").dropLast().lazy.compactMap { Genre.depuis(dossier: $0) }.first { $0 != .rom }
                 ?? { switch p.nature { case .disqueDur: return .disque; case .musique: return .musique; case .image: return .image; case .cd, .disquette: return .jeu; default: return .programme } }()
             var t = Titre(id: p.chemin, nom: nom, genre: genre, nature: p.nature, disques: j.map(\.chemin), octets: j.reduce(0) { $0 + $1.octets }, ajoute: Date(timeIntervalSince1970: dates[externe] ?? 0))
+            t.support = p.support
             if jeux.count > 1 { t.copies = jeux.dropFirst().map { $0.map(\.chemin) } }
             return t
         }

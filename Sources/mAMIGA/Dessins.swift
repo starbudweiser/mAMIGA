@@ -43,6 +43,7 @@ private struct Pinceau {
         case "A600": ecran(118, 40, 164, .barres); clavierIntegre(Self.blanche, demi: 118, pave: false, rapide: rapide)
         case "A1200": ecran(108, 14, 184, rapide ? .cube : .plasma); clavierIntegre(Self.blanche, demi: 168, pave: true, rapide: rapide)
         case "A4000": a4000(rapide)
+        case "CDTV": cdtv()
         case "CD32": cd32()
         case "SAM460": tour()
         default: ecran(108, 14, 184, .balle); clavierIntegre(Self.beige, demi: 170, pave: true, rapide: rapide)
@@ -164,6 +165,26 @@ private struct Pinceau {
         let k = Plan(xh: q.p(0.03, 0.12).x, lh: q.p(0.97, 0.12).x - q.p(0.03, 0.12).x, yh: q.p(0, 0.12).y, xb: q.p(0.03, 0.92).x, lb: q.p(0.97, 0.92).x - q.p(0.03, 0.92).x, yb: q.p(0, 0.92).y)
         rangee(k, [[-1.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1.6, 0.51, 1, 1, 1, -1], [-1.9, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2.1, 0.51, 1, 1, 1, -1], [-2.4, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2.6, 0.51, 1, 1, 1, -1], [-1.4, -1.3, 7.6, -1.3, -1.4, -1, 0.51, 2, 1, -1]], m, total: 18.5)
         g.fill(rr(266, 254, 24, 16, 8), with: degrade(c(0x5a5e68), c(0x34363d), 254, 270))
+    }
+    /// CDTV : un boîtier noir de chaîne hi-fi, son tiroir à disque et sa télécommande.
+    func cdtv() {
+        ecran(116, 6, 168, .balle, pied: true); ombre(44, 212, 312, 24)
+        let y = 146.0, h = 74.0; g.fill(rr(48, y, 304, h, 6), with: degrade(c(0x3b3d44), c(0x1d1e23), y, y + h)); g.stroke(rr(48.6, y + 0.6, 302.8, h - 1.2, 5.5), with: .color(.white.opacity(0.2)), lineWidth: 1.2)
+        g.fill(rr(60, y + h - 2, 34, 6, 2), with: .color(c(0x101114))); g.fill(rr(306, y + h - 2, 34, 6, 2), with: .color(c(0x101114)))
+        // Tiroir, disque à moitié sorti.
+        g.fill(rr(62, y + 12, 128, 24, 3), with: .color(c(0x15161a))); g.stroke(rr(62, y + 12, 128, 24, 3), with: .color(.white.opacity(0.16)), lineWidth: 1)
+        g.fill(rr(70, y + 22, 112, 4, 2), with: .linearGradient(Gradient(colors: [c(0xb9a6ff), c(0x84c2ff), c(0x98e8ac), c(0xffe08a), c(0xffa29c)]), startPoint: CGPoint(x: 70, y: 0), endPoint: CGPoint(x: 182, y: 0)))
+        // Afficheur bleu-vert.
+        g.fill(rr(204, y + 12, 134, 24, 3), with: .color(c(0x0c1a1c))); g.stroke(rr(204, y + 12, 134, 24, 3), with: .color(.white.opacity(0.14)), lineWidth: 1)
+        for k in 0..<4 { g.fill(rr(212 + Double(k) * 13 + (k > 1 ? 5 : 0), y + 17, 9, 14, 1.5), with: .color(c(0x4fe0cf, 0.9))) }
+        for k in 0..<10 { g.fill(rr(276 + Double(k) * 5.6, y + 18, 3.4, 5, 1), with: .color(c(0x4fe0cf, k < 7 ? 0.9 : 0.25))); g.fill(rr(276 + Double(k) * 5.6, y + 25, 3.4, 5, 1), with: .color(c(0x4fe0cf, k < 5 ? 0.9 : 0.25))) }
+        for k in 0..<7 { g.fill(rr(64 + Double(k) * 24, y + 48, 18, 9, 2.5), with: .color(c(0x5a5e68))) }
+        g.fill(rr(240, y + 48, 44, 9, 2.5), with: .color(c(0x15161a))); g.fill(Path(ellipseIn: CGRect(x: 298, y: y + 50, width: 6, height: 6)), with: .color(c(0x5fe07a))); g.fill(rr(314, y + 47, 24, 11, 3), with: .color(c(0x8d2f36)))
+        // Télécommande.
+        ombre(110, 278, 180, 14); g.fill(rr(112, 240, 176, 40, 9), with: degrade(c(0x44474f), c(0x26282d), 240, 280)); g.stroke(rr(112.5, 240.5, 175, 39, 8.5), with: .color(.white.opacity(0.18)), lineWidth: 1)
+        g.fill(Path(ellipseIn: CGRect(x: 122, y: 246, width: 28, height: 28)), with: .color(c(0x17181c))); g.fill(rr(133.5, 250, 5, 20, 2), with: .color(c(0x5c6069))); g.fill(rr(126, 257.5, 20, 5, 2), with: .color(c(0x5c6069)))
+        for i in 0..<3 { for j in 0..<6 { g.fill(rr(164 + Double(j) * 13, 247 + Double(i) * 10, 9, 6, 1.6), with: .color(c(j == 5 ? 0x84c2ff : 0x8d95a5))) } }
+        g.fill(rr(252, 248, 26, 9, 4), with: .color(c(0xe2503f))); g.fill(rr(252, 264, 26, 9, 4), with: .color(c(0x3f8cff)))
     }
     func cd32() {
         let a = c(0x4a4d55), b = c(0x2c2e34); ombre(56, 196, 288, 40)

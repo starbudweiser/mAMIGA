@@ -45,7 +45,7 @@ struct Lateral: View {
     var body: some View {
         ScrollView { VStack(alignment: .leading, spacing: 0) {
             switch a.vue {
-            case .biblio: entete("sur.ce.mac"); ForEach([Section.tout, .favoris] + [Genre.jeu, .demo, .programme, .systeme, .disque, .musique, .image].filter { g in [.jeu, .demo, .programme, .systeme].contains(g) || a.compte(.genre(g)) > 0 }.map { .genre($0) }, id: \.self) { s in ligne(s, a.compte(s)) }
+            case .biblio: entete("sur.ce.mac"); ForEach([Section.tout, .favoris] + [Genre.jeu, .demo, .programme, .systeme, .disque, .musique, .image, .video, .document].filter { g in [.jeu, .demo, .programme, .systeme].contains(g) || a.compte(.genre(g)) > 0 }.map { .genre($0) }, id: \.self) { s in ligne(s, a.compte(s)) }
             case .cata:
                 entete("telecharger"); ForEach([Section.decouvrir, .tout, .kickstart] + [Genre.systeme, .disque, .jeu, .programme, .demo, .musique, .image].map { .genre($0) }, id: \.self) { s in ligne(s, { if case .genre(let g) = s, let n = a.comptes[g], n > 20 { return n }; return nil }()) }
                 entete("sources"); ForEach(Appli.sourcesConnues, id: \.self) { n in let e = a.sources.first { $0.nom == n }
@@ -226,14 +226,14 @@ extension Machine {
         if let c = carteBranchee(bureauAros: true) { l += [(L("carte"), c.pilote == nil ? L("carte.moderne") : c.nom)] }
         return l
     }
-    var detail: String { ppc ? "PowerPC 460EX, \(memoire) \(Taille.unite("M"))" : "\(cpu), " + "\(max(1, memoire)) \(Taille.unite("M"))" + ", " + puces.uppercased() } 
-    var usage: String { ["a500", "a1200", "a1200x", "a4000", "cd32", "a600", "sam460"].contains(id) ? L("mach." + id) : L("mach.perso") } }
+    var detail: String { ppc ? "PowerPC 460EX, \(memoire) \(Taille.unite("M"))" : "\(cpu), " + "\(max(puces == "aga" ? 2 : 1, memoire)) \(Taille.unite("M"))" + ", " + puces.uppercased() } 
+    var usage: String { ["a500", "a1200", "a1200x", "a4000", "cd32", "cd32x", "cdtv", "a600", "sam460"].contains(id) ? L("mach." + id) : L("mach.perso") } }
 
 /// Définition et bureau, réglables sans ouvrir la feuille.
 struct ReglagesBureau: View {
     @Environment(Appli.self) private var a; let m: Machine
     var body: some View { VStack(spacing: 6) {
-        let choix = ChoixDepart.valeurs(m, a), bureau = m.departChoisi(a.roms, disques: a.disquesSysteme.map(\.id)) == "bureau"
+        let choix = ChoixDepart.valeurs(m, a), bureau = m.departChoisi(a.roms, disques: a.disquesSysteme(m).map(\.id)) == "bureau"
         if choix.count > 1 { HStack { Text(L("depart")).secondaire(); Spacer(); ChoixDepart(m: m, largeur: 176) { a.enregistrer($0) } } }
         if bureau { HStack { Text(L("ecran.court")).secondaire(); Spacer(); ChoixDefinition(m: m, largeur: 176) { a.enregistrer($0) } } }
         if bureau, !m.ppc { HStack { Text(L("bureau")).secondaire(); Spacer(); ChoixBureau(m: m, largeur: 176) { a.enregistrer($0) } } }
@@ -243,9 +243,9 @@ struct ReglagesBureau: View {
 struct ChoixDepart: View { @Environment(Appli.self) private var a; let m: Machine; var largeur: CGFloat = 210; let poser: (Machine) -> Void
     static func valeurs(_ m: Machine, _ a: Appli) -> [(String, String)] {
         if m.ppc { return [] }
-        return [("bureau", L("depart.bureau"))] + (Preparation.kickstart(m, a.roms).map { [("kickstart", "Kickstart " + $0.version)] } ?? []) + a.disquesSysteme.prefix(20).map { ($0.id, $0.nom) }
+        return [("bureau", L("depart.bureau"))] + (Preparation.kickstart(m, a.roms).map { [("kickstart", "Kickstart " + $0.version)] } ?? []) + a.disquesSysteme(m).prefix(30).map { ($0.id, $0.nom) }
     }
-    var body: some View { Choix(actif: m.departChoisi(a.roms, disques: a.disquesSysteme.map(\.id)), valeurs: Self.valeurs(m, a), largeur: largeur) { var n = m; n.depart = $0; poser(n) } } }
+    var body: some View { Choix(actif: m.departChoisi(a.roms, disques: a.disquesSysteme(m).map(\.id)), valeurs: Self.valeurs(m, a), largeur: largeur) { var n = m; n.depart = $0; poser(n) } } }
 struct ChoixDefinition: View { let m: Machine; var largeur: CGFloat = 210; let poser: (Machine) -> Void
     var body: some View { Choix(actif: m.definitionChoisie, valeurs: m.definitions.map { ($0, $0.isEmpty ? L("ecran.origine") : $0 == "ecran" ? L("ecran.mac") : $0.replacingOccurrences(of: "x", with: " × ")) }, largeur: largeur) { var n = m; n.poserDefinition($0); poser(n) } } }
 struct ChoixBureau: View { let m: Machine; var largeur: CGFloat = 210; let poser: (Machine) -> Void
@@ -277,14 +277,14 @@ struct DetailTitre: View {
             HStack(alignment: .top) { VStack(alignment: .leading, spacing: 0) { titres(t.nom, [L("un." + t.genre.rawValue), t.auteur].filter { !$0.isEmpty }.joined(separator: " · ")) }; Spacer(minLength: 4); Button { a.favori(t) } label: { Image(systemName: t.favori ? "star.fill" : "star").font(.system(size: 15)).foregroundStyle(t.favori ? C.requisT : C.second).frame(width: 30, height: 30).contentShape(Rectangle()) }.buttonStyle(Rangee(choisi: false)).padding(.top, 8).accessibilityLabel(L(t.favori ? "favori.non" : "favori.oui")).help(L(t.favori ? "favori.non" : "favori.oui")) }
             if !t.description_.isEmpty { Text(t.description_).police().fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
             infos([(L("type"), t.nomType), (L("annee"), t.annee.map(String.init) ?? ""), (L("source"), t.source), (L("taille"), Taille.texte(t.octets)), (L("disquettes"), t.nature == .disquette && t.disques.count > 1 ? "\(t.disques.count)" : ""), (L("copies"), t.copies.map { "\($0.count + 1)" } ?? ""), (L("derniere"), t.lance.map(quand) ?? ""), (L("temps"), t.secondes > 59 ? duree(t.secondes) : ""), (L("fichier"), Chemin.fichier(t.id))])
-            if ![.musique, .image].contains(t.genre) {
+            if !t.genre.media {
                 HStack { Text(L("machine")).secondaire(); Spacer(); Choix(actif: t.machine ?? "", valeurs: [("", L("auto") + " (" + a.machine(pour: { var x = t; x.machine = nil; return x }()).nom + ")")] + a.machines.map { ($0.id, $0.nom) }, largeur: 176) { a.poserMachine(t, $0.isEmpty ? nil : $0) } }.padding(.top, 12)
                 if t.machine == nil, let c = t.config { HStack(alignment: .top) { Text(L("config")).secondaire(); Spacer(); VStack(alignment: .trailing, spacing: 3) { Pilule(L("cfg." + c.etat.rawValue), c.etat == .verifie ? C.libreF : c.etat == .incertain ? C.pageF : C.requisF, c.etat == .verifie ? C.libreT : c.etat == .incertain ? C.pageT : C.requisT); Text(c.motif.isEmpty ? a.reglage(t) : L("cfg." + c.motif)).secondaire(11.5).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true) }.frame(maxWidth: 176, alignment: .trailing) }.padding(.top, 10) }
                 if t.nature.archive { Button(L("programme.choisir")) { a.feuille = .programme(t) }.buttonStyle(Bouton(minimum: 272)).padding(.top, 8) }
             }
             if t.genre == .jeu, let x = a.astuces.pour(t.nom) { Button { a.sorteAstuce = ""; a.texteAstuce = ""; a.astuce = x; a.vue = .astuces } label: { Label(L("ast.voir"), systemImage: "lightbulb") }.buttonStyle(Bouton(minimum: 272)).padding(.top, 8) }
             GrilleParties(l: a.parties, genre: t.genre) { a.lancer(t, etat: $0) }
-        } pied: { Button { a.lancer(t) } label: { Label(L(t.genre == .musique ? "ecouter" : t.genre == .image ? "voir" : "lancer"), systemImage: t.genre == .image ? "eye.fill" : "play.fill") }.buttonStyle(.large).disabled(a.disqueAbsent) }
+        } pied: { Button { a.lancer(t) } label: { Label(L(t.genre == .musique ? "ecouter" : t.genre == .video ? "regarder" : t.genre.media ? "voir" : "lancer"), systemImage: t.genre == .image || t.genre == .document ? "eye.fill" : "play.fill") }.buttonStyle(.large).disabled(a.disqueAbsent) }
     }
 }
 struct Capture: View { @Environment(Appli.self) private var a; let u: URL, genre: Genre; @State private var i: NSImage?

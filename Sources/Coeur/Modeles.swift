@@ -1,7 +1,9 @@
 import Foundation
 
 public enum Genre: String, Codable, CaseIterable, Sendable {
-    case systeme, disque, jeu, programme, demo, musique, image, rom
+    case systeme, disque, jeu, programme, demo, musique, image, video, document, rom
+    /// S'ouvre dans l'appli, sans machine.
+    public var media: Bool { [.musique, .image, .video, .document].contains(self) }
     /// Sous-dossier du dossier Amiga où se rangent les téléchargements.
     public var dossier: String {
         switch self {
@@ -12,6 +14,8 @@ public enum Genre: String, Codable, CaseIterable, Sendable {
         case .demo: return "Démos"
         case .musique: return "Musique"
         case .image: return "Images"
+        case .video: return "Vidéos"
+        case .document: return "Documents"
         case .rom: return "ROM"
         }
     }
@@ -22,7 +26,7 @@ public enum Genre: String, Codable, CaseIterable, Sendable {
             (.rom, ["rom", "kickstart", "bios"]), (.systeme, ["system", "workbench", "amigaos", "aros"]),
             (.disque, ["disques durs", "hard", "hdf", "discos duros", "dischi"]), (.demo, ["demo"]),
             (.jeu, ["jeu", "game", "juego", "gioc", "whdload"]), (.programme, ["program", "appli", "util", "tool", "logiciel"]),
-            (.musique, ["musi", "mods", "sound"]), (.image, ["image", "pict", "immagin", "imagen"])]
+            (.musique, ["musi", "mods", "sound"]), (.image, ["image", "pict", "immagin", "imagen"]), (.video, ["video"]), (.document, ["document", "manual", "manuel"])]
         return mots.first { $0.1.contains { n.hasPrefix($0) || n.contains(" " + $0) } }?.0
     }
 }
@@ -56,7 +60,8 @@ public struct Fiche: Identifiable, Hashable, Sendable {
 /// Nature d'un fichier, décidée par son contenu.
 public enum Nature: String, Codable, Sendable {
     case zip, gzip, lha, sept = "7z", rar
-    case disquette, disqueDur, cd, rom, musique, programme, image
+    case disquette, disqueDur, cd, rom, musique, programme, image, video, document
+    public var media: Bool { [.musique, .image, .video, .document].contains(self) }
     public var archive: Bool { [.zip, .gzip, .lha, .sept, .rar].contains(self) }
 }
 
@@ -85,6 +90,7 @@ public struct Titre: Identifiable, Codable, Hashable, Sendable {
     public var nomTrouve: String?      // nom retrouvé pendant la configuration
     public var copies: [[String]]?     // autres copies du même titre, la plus sûre d'abord
     public var config: Config?         // réglage trouvé automatiquement
+    public var support: String?        // « WHDLoad » pour un jeu installé, nil sinon
     public init(id: String, nom: String, genre: Genre, nature: Nature, disques: [String], octets: Int64, ajoute: Date = Date()) {
         self.id = id; self.nom = nom; self.genre = genre; self.nature = nature; self.disques = disques; self.octets = octets; self.ajoute = ajoute
     }
@@ -113,7 +119,9 @@ public struct Machine: Identifiable, Codable, Hashable, Sendable {
         Machine(id: "a1200", nom: "Amiga 1200", modele: "A1200", cpu: 68020, memoire: 8, puces: "aga", exacte: true),
         Machine(id: "a1200x", nom: "Amiga 1200, 68060", modele: "A1200", cpu: 68060, memoire: 128, puces: "aga", exacte: false),
         Machine(id: "a4000", nom: "Amiga 4000", modele: "A4000", cpu: 68040, memoire: 64, puces: "aga", exacte: false),
-        Machine(id: "cd32", nom: "CD32", modele: "CD32", cpu: 68020, memoire: 8, puces: "aga", exacte: true),
+        Machine(id: "cd32", nom: "CD32", modele: "CD32", cpu: 68020, memoire: 0, puces: "aga", exacte: true),
+        Machine(id: "cd32x", nom: "CD32 Plus", modele: "CD32", cpu: 68020, memoire: 8, puces: "aga", exacte: true),
+        Machine(id: "cdtv", nom: "CDTV", modele: "CDTV", cpu: 68000, memoire: 0, puces: "ecs", exacte: true),
         Machine(id: "a600", nom: "Amiga 600", modele: "A600", cpu: 68000, memoire: 4, puces: "ecs", exacte: true),
         Machine(id: "sam460", nom: "Sam460 PowerPC", modele: "SAM460", cpu: 460, memoire: 512, puces: "ppc", exacte: false)]
 }
@@ -141,8 +149,13 @@ public struct Accelerateur: Sendable {
         .init(nom: "SX32 Pro", modele: "CD32", cpu: 68030, memoire: 64)]
 }
 public extension Machine {
+    /// Machines enregistrées par une version d'avant : ajoute les nouveaux modèles. La CD32 avait 8 Mo de trop, qui laissaient des jeux sur un écran noir.
+    static func completer(_ l: [Machine]) -> [Machine] {
+        var m = l; if !m.contains(where: { $0.id == "cd32x" }), let i = m.firstIndex(where: { $0.id == "cd32" && $0.memoire == 8 && $0.accelerateur == nil }) { m[i].memoire = 0 }
+        return m + modeles.filter { n in (n.ppc || ["cdtv", "cd32x"].contains(n.id)) && !m.contains { $0.id == n.id } }
+    }
     /// Ce qu'ouvre la machine lancée seule. Un Kickstart d'origine sans disque système s'arrête à « insère une disquette » :
-    /// le bureau fourni passe donc avant, sauf sur CD32, qui a son écran d'accueil, ou si une ROM précise a été choisie.
+    /// le bureau fourni passe donc avant, sauf sur CDTV et CD32, qui ont leur écran d'accueil, ou si une ROM précise a été choisie.
     func departChoisi(_ l: [RomTrouvee], disques: [String] = []) -> String {
         guard !ppc else { return "bureau" }
         let rom = Preparation.kickstart(self, l) != nil
@@ -150,9 +163,11 @@ public extension Machine {
         case "bureau": return "bureau"
         case "kickstart": return rom ? "kickstart" : "bureau"
         case let d? where disques.contains(d): return d
-        default: return rom && (modele == "CD32" || !kickstart.isEmpty) ? "kickstart" : "bureau"
+        default: return rom && (console || !kickstart.isEmpty) ? "kickstart" : "bureau"
         }
     }
+    /// Machine à CD, avec une seconde ROM et son propre écran d'accueil.
+    var console: Bool { modele == "CD32" || modele == "CDTV" }
     /// Ces bureaux manquent de couleurs sans carte graphique.
     var bureauColore: Bool { bureau == "scalos" || bureau == "beos" }
     /// Carte branchée. Automatique : la carte moderne, pour un bureau AROS sur 68030 ou plus, un bureau en couleurs ou une définition choisie.

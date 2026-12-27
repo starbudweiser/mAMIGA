@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 struct FeuilleVue: View {
     @Environment(Appli.self) private var a; let f: Feuille
     var body: some View {
-        VStack { Group { switch f { case .reglages(let o): ReglagesVue(onglet: o); case .ajouter: AjouterVue(); case .original(let x): OriginalVue(f: x); case .machine(let m): MachineVue(m: m); case .programme(let t): ProgrammeVue(t: t); case .media(let t): MediaVue(t: t); case .rapport: RapportVue() } }
+        VStack { Group { switch f { case .reglages(let o): ReglagesVue(onglet: o); case .ajouter: AjouterVue(); case .original(let x): OriginalVue(f: x); case .machine(let m): MachineVue(m: m); case .programme(let t): ProgrammeVue(t: t); case .media(let t): MediaVue(t: t).id(t.id); case .rapport: RapportVue() } }
             .padding(20).frame(width: 640).background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(C.flottant).shadow(color: .black.opacity(0.22), radius: 16, y: 8)).overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(C.filet)).padding(.top, 24); Spacer(minLength: 0) }.onExitCommand { a.feuille = nil }
     }
 }
@@ -117,7 +117,7 @@ struct MachineVue: View {
         let connue = a.machines.contains { $0.id == m.id }, base = Machine.modeles.contains { $0.id == m.id }
         VStack(spacing: 0) { Titres(t: connue ? m.nom : L("mach.nouvelle"), d: connue ? m.usage : L("mach.nouvelle.d")).padding(.bottom, 0); ScrollView { Groupe {
             Ligne(t: L("nom")) { TextField("", text: $m.nom).textFieldStyle(.plain).police().padding(.horizontal, 10).frame(width: 210).frame(minHeight: 28).background(RoundedRectangle(cornerRadius: 7).fill(C.creux)) }
-            Ligne(t: L("modele")) { Choix(actif: m.modele, valeurs: [("A500", "Amiga 500"), ("A600", "Amiga 600"), ("A1200", "Amiga 1200"), ("A4000", "Amiga 4000"), ("CD32", "CD32"), ("SAM460", "Sam460 (PowerPC)")]) { v in m.modele = v; if let x = Machine.modeles.first(where: { $0.modele == v }) { m.cpu = x.cpu; m.memoire = x.memoire; m.puces = x.puces; m.exacte = x.exacte; m.accelerateur = nil } } }
+            Ligne(t: L("modele")) { Choix(actif: m.modele, valeurs: [("A500", "Amiga 500"), ("A600", "Amiga 600"), ("A1200", "Amiga 1200"), ("A4000", "Amiga 4000"), ("CDTV", "CDTV"), ("CD32", "CD32"), ("SAM460", "Sam460 (PowerPC)")]) { v in m.modele = v; if let x = Machine.modeles.first(where: { $0.modele == v }) { m.cpu = x.cpu; m.memoire = x.memoire; m.puces = x.puces; m.exacte = x.exacte; m.accelerateur = nil } } }
             if m.ppc { Ligne(t: L("ecran.bureau")) { ChoixDefinition(m: m) { m = $0 } }; Ligne(t: L("memoire.vive"), d: L("ppc.d"), dernier: true) { Choix(actif: m.memoire, valeurs: [512, 1024].map { ($0, "\($0) \(Taille.unite("M"))") }) { m.memoire = $0 } } } else {
             let acc = Accelerateur.tous.filter { $0.modele == m.modele }
             Ligne(t: L("accelerateur"), d: L("accelerateur.d")) { Choix(actif: m.accelerateur ?? "", valeurs: [("", L("memoire.0"))] + acc.map { ($0.nom, $0.nom) }) { n in

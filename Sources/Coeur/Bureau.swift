@@ -11,7 +11,7 @@ public extension Preparation {
     static let scalos = (url: "https://sourceforge.net/projects/scalos/files/41.8-rc1/scalos-amigaos3.lha/download", miroir: "https://downloads.sourceforge.net/project/scalos/41.8-rc1/scalos-amigaos3.lha", empreinte: "b487adca56e5976228a73508b2034c15dc504a9c060c621648ceb6ba9b8c8b85")
     var paquetScalos: URL { dossiers.moteur.appendingPathComponent("Scalos", isDirectory: true) }
 
-    enum Complement: Sendable { case pilotes, scalos }
+    enum Complement: Sendable { case pilotes, scalos, whdload, tables }
     /// Ce qu'il faut télécharger avant d'ouvrir le bureau de cette machine.
     func manquants(_ m: Machine) -> [Complement] {
         var l: [Complement] = []; let fm = FileManager.default
@@ -20,6 +20,8 @@ public extension Preparation {
         return l
     }
     func installer(_ c: Complement, _ archive: URL) throws {
+        if c == .tables { return try installerTables(archive) }
+        if c == .whdload { return try installerWHDLoad(archive) }
         let (empreinte, sous, temoin, cible, faute) = c == .pilotes ? (Self.picasso96.empreinte, "Picasso96Install/Libs/Picasso96", "PicassoII.card", pilotes, "err.pilote") : (Self.scalos.empreinte, "ScalosBeta", "Scalos", paquetScalos, "err.scalos")
         let d = try Data(contentsOf: archive), e = SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined()
         guard e == empreinte else { throw ErreurAmiga(faute) }

@@ -128,6 +128,15 @@ public enum Archives {
         try? FileManager.default.removeItem(at: vers)
         try FileManager.default.moveItem(at: f, to: vers)
     }
+    /// Début d'un membre, sans déplier le reste : l'outil est arrêté dès que le compte y est.
+    static func tete(_ membre: String, de u: URL, octets n: Int) throws -> Data {
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/bsdtar"); p.environment = ["LC_ALL": "en_US.UTF-8", "PATH": "/usr/bin:/bin"]
+        p.arguments = ["-xOf", u.path, "--", membre.replacingOccurrences(of: "([\\\\*?\\[\\]])", with: "\\\\$1", options: .regularExpression)]
+        let s = Pipe(); p.standardOutput = s; p.standardError = FileHandle.nullDevice; p.standardInput = FileHandle.nullDevice; try p.run()
+        defer { try? s.fileHandleForReading.close(); if p.isRunning { p.terminate() }; p.waitUntilExit() }
+        var d = Data(); while d.count < n, let b = try s.fileHandleForReading.read(upToCount: n - d.count), !b.isEmpty { d.append(b) }
+        return d
+    }
     /// Déplie les cabinets (.cab) rangés dans un installeur Windows, sans rien exécuter.
     public static func cabinets(_ u: URL, vers: URL) throws {
         let d = try Data(contentsOf: u, options: .alwaysMapped), marque = Data("MSCF\0\0\0\0".utf8); var o = d.startIndex, k = 0

@@ -85,24 +85,40 @@ import Partage
     }
 
     // MARK: Essai d'un titre
+    @ObservationIgnored private var cherche = false
     private nonisolated static let verrou = NSLock()
+    /// Banc d'essai : règle ces titres, quatre à la fois, et rend le verdict de chacun.
+    func essayerSeuls(_ a: Appli, _ ids: [String]) async -> [String] {
+        await withTaskGroup(of: String.self) { g in
+            var l = ids[...], r: [String] = []
+            @MainActor func suivant() { guard let id = l.popFirst() else { return }; let roms = a.roms, s = ConfigAuto.signature(roms)
+                g.addTask { @MainActor in guard let t = a.titres.first(where: { $0.id == id }) else { return "absent \(id)" }; let d = Date(); a.biblio.noter(id) { $0.config = nil }; await self.essayer(a, t, roms, s); let c = a.biblio.titre(id)?.config
+                    return "\(t.nom) : \(c.map { $0.etat.rawValue + " " + $0.motif + " " + $0.machine } ?? "rien") \(Int(Date().timeIntervalSince(d))) s" } }
+            for _ in 0..<Self.enMemeTemps { suivant() }
+            while let x = await g.next() { r.append(x); suivant() }; return r
+        }
+    }
     private func essayer(_ a: Appli, _ t: Titre, _ roms: [RomTrouvee], _ s: String) async {
         let racine = a.reglages.dossier, d = a.dossiers.pourEssais(), prep = Preparation(dossiers: d, racine: racine, ressources: a.ressources), reg = a.reglages.coeur
+        if prep.whdloadManque(t) || prep.tablesManquent(t), !cherche { cherche = true; defer { cherche = false }; if prep.whdloadManque(t) { try? await a.chercher(.whdload) }; if prep.tablesManquent(t) { try? await a.chercher(.tables) } }
+        while cherche { try? await Task.sleep(for: .milliseconds(200)) }
         let programmes: [String]
-        do { programmes = try await Task.detached(priority: .utility) { t.nature.archive || t.nature == .programme ? Preparation.programmes(dans: try prep.contenu(t), titre: t.nom).map(\.chemin) : [] }.value }
+        do { programmes = try await Task.detached(priority: .utility) { t.support != "WHDLoad" && (t.nature.archive || t.nature == .programme) ? Preparation.programmes(dans: try prep.contenu(t), titre: t.nom).map(\.chemin) : [] }.value }
         catch { if Task.isCancelled || !present(a, racine, t) { return }; return noter(a, t, Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "illisible", signature: s)) }
         defer { try? prep.oublier(t); try? FileManager.default.removeItem(at: prep.parties(t.id)) }
-        if (t.nature.archive || t.nature == .programme) && programmes.isEmpty && t.programme == nil { return noter(a, t, Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "programme", signature: s)) }
+        if t.support != "WHDLoad", (t.nature.archive || t.nature == .programme) && programmes.isEmpty && t.programme == nil { return noter(a, t, Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "programme", signature: s)) }
         var meilleur: Config?
         for c in ConfigAuto.candidats(t, roms: roms, programmes: programmes) {
             var m = a.machine(c.machine); m.kickstart = c.kickstart; var u = t; u.programme = c.programme; u.config = c.disques.map { Config(machine: c.machine, kickstart: c.kickstart, disques: $0, etat: .incertain, signature: s) }
             while suspendu, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(500)) }
             guard !Task.isCancelled, !a.disqueAbsent, a.reglages.dossier == racine else { return }
             guard let (j, vivant, image) = await essai(a, prep, d, u, m, roms, reg) else { if Task.isCancelled || suspendu { return }; continue }
-            let v = j.verdict(vivant: vivant), k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: v.etat, motif: v.motif, signature: s)
+            let v = j.verdict(vivant: vivant, fixe: DisqueSysteme.version(t) != nil), k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: v.etat, motif: v.motif, signature: s)
             if v.etat == .verifie { if let n = Identification.parProgramme(t, c.programme, bible: Bible.commune, catalogue: a.catalogue) { a.biblio.noter(t.id) { $0.nomTrouve = n; $0.nom = n } }; if let image, a.biblio.titre(t.id)?.lance == nil { a.images.poser(image, titre: t.id) }; return noter(a, t, k) }
             if meilleur == nil || (meilleur!.etat == .echec && v.etat == .incertain) { meilleur = k }
         }
+        // Aucun réglage n'a pu être préparé : fichier abîmé ou incomplet.
+        if meilleur == nil, !Task.isCancelled, !suspendu, !a.disqueAbsent, present(a, racine, t) { meilleur = Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "illisible", signature: s) }
         if let meilleur { noter(a, t, meilleur) }
     }
     /// Le titre est toujours là : sinon, un échec ne dirait rien de lui.
@@ -127,7 +143,8 @@ import Partage
         var j = Jugement(repos: t.nature == .disquette || t.nature == .cd || t.nature == .disqueDur ? await auRepos(a, p, d, m, roms, r) : nil)
         guard let e = try? await Self.ouvrir(p, d, t, m, roms, r) else { return nil }
         // Durée comptée en temps Amiga (90 s) : le résultat ne dépend pas de la vitesse du Mac. 25 s réelles au plus.
-        let debut = Date(); var prochain: UInt32 = 250, image: CGImage?, appuis = 0, richesse = 0
+        // Une console montre d'abord son logo animé, qui ne dit rien du disque.
+        let debut = Date(); var prochain: UInt32 = m.console ? 1_100 : 250, image: CGImage?, appuis = 0, richesse = 0
         while e.enMarche, !Task.isCancelled, !suspendu, partage_images_total(e.partage) < 4_500, Date().timeIntervalSince(debut) < 25 {
             try? await Task.sleep(for: .milliseconds(60)); let n = partage_images_total(e.partage); guard n >= prochain else { continue }; prochain = n + 150
             if !j.son, e.sonore() { j.son = true }; partage_poser_son_lu(e.partage, partage_son_ecrit(e.partage))        // personne n'écoute : l'anneau est vidé

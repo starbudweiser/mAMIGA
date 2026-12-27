@@ -33,6 +33,9 @@ import SwiftUI
         case "choisir": if let t = a.titres.first(where: { $0.nom == x }) { a.selectionner(t); return "ok" }; return "absent"
         case "lancer": guard let t = a.titres.first(where: { $0.nom == x || $0.id == x }) else { return "absent" }; if !y.isEmpty { a.poserMachine(t, y) }; a.lancer(a.biblio.titre(t.id)!); return await partie(a)
         case "configurer": for _ in 0..<(Int(x) ?? 60) * 10 { if a.config.etat == nil && !a.config.actif && a.analyse == nil { break }; try? await Task.sleep(for: .milliseconds(100)) }; let r = a.config.rapport ?? Rapport(); return "actif=\(a.config.actif) roms=\(r.roms)/\(r.romsInconnues) prets=\(r.prets.map { $0.nom + "→" + $0.detail }) incertains=\(r.incertains.map { $0.nom + "→" + $0.motif }) echecs=\(r.echecs.map { $0.nom + "→" + $0.motif }) machines=\(r.machines.map(\.detail)) feuille=\(a.feuille?.id ?? "") bandeau=\(a.config.nouveau)"
+        case "auto": a.reglages.autoConfig = x == "1"; return "ok"
+        case "essayer": return await a.config.essayerSeuls(a, Array(o.dropFirst())).joined(separator: " ; ")
+        case "vignettes": var n = 0; for (i, id) in o.dropFirst(2).enumerated() { if let t = a.titres.first(where: { $0.id == id }), let m = await a.images.titre(t, racine: a.reglages.dossier), let c = m.cgImage(forProposedRect: nil, context: nil, hints: nil), Images.ecrire(c, URL(fileURLWithPath: x + "/v\(String(format: "%02d", i)).png")) { n += 1 } }; return "\(n)"
         case "rapport": a.feuille = .rapport; return "ok"
         case "fermer": a.feuille = nil; return "ok"
         case "aide": a.partie?.aide = x != "0"; return a.partie?.titre.flatMap { a.astuces.pour($0.nom)?.nom } ?? "aucune"
@@ -44,7 +47,7 @@ import SwiftUI
         case "echantillon": let l = a.titres; return stride(from: 0, to: l.count, by: max(1, l.count / (Int(x) ?? 40))).map { "\(l[$0].nom)|\(l[$0].type ?? "")|\(l[$0].annee ?? 0)|\(l[$0].auteur)|d\(l[$0].disques.count)|c\((l[$0].copies?.count ?? 0) + 1)" }.joined(separator: "\n   ") + "\ntypes=\(a.titres.reduce(into: [String: Int]()) { $0[$1.type ?? "", default: 0] += 1 }) refs=\(a.titres.filter { $0.reference != nil }.count) astuces=\(a.titres.filter { a.astuces.pour($0.nom) != nil }.count)"
         case "bureau": a.lancerBureau(); return await partie(a)
         case "carte": if var m = a.machines.first(where: { $0.id == x }) { m.carte = y.isEmpty ? nil : y; m.ecran = o.count > 3 && !o[3].isEmpty ? o[3] : nil; m.bureau = o.count > 4 ? o[4] : nil; a.enregistrer(m); return "ok" }; return "absente"
-        case "depart": if var m = a.machines.first(where: { $0.id == x }) { m.depart = y.isEmpty ? nil : y; a.enregistrer(m); return m.departChoisi(a.roms, disques: a.disquesSysteme.map(\.id)) }; return "absente"
+        case "depart": if var m = a.machines.first(where: { $0.id == x }) { m.depart = y.isEmpty ? nil : y; a.enregistrer(m); return m.departChoisi(a.roms, disques: a.disquesSysteme(m).map(\.id)) }; return "absente"
         case "kickstart": if var m = a.machines.first(where: { $0.id == x }) { m.kickstart = y; a.enregistrer(m); return "ok" }; return "absente"
         case "machine": a.lancerMachine(a.machines.first { $0.id == x } ?? a.machines[0]); return await partie(a)
         case "reprendre": guard let t = a.partie?.titre ?? a.titre, let s = a.parties.first else { return "aucune" }; a.lancer(t, etat: s); return await partie(a)

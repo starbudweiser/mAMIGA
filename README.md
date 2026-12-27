@@ -22,7 +22,7 @@ mAMIGA runs Amiga software on a Mac and finds it for you. One app holds the emul
 - Noms de fichiers convertis en titres lisibles, avec éditeur, année et type. Trois affichages, cinq tris et un filtre par type.
 - Astuces : codes, conseils et solutions pour 1 288 jeux, en anglais et en français, avec recherche et panneau d'aide pendant la partie.
 - Machine PowerPC (Sam460) : AROS PowerPC, téléchargé au premier démarrage. Elle est prévue aussi pour AmigaOS 4.1, édition Sam460, pas encore essayée.
-- Machines : Amiga 500, 600, 1200, 4000 et CD32, plus les tiennes. Chaque titre choisit la sienne, tu peux la changer.
+- Machines : Amiga 500, 600, 1200, 4000, CDTV et CD32, plus les tiennes. Chaque titre choisit la sienne, tu peux la changer.
 - Bureau AROS avec Directory Opus 5 Magellan, Magellan façon BeOS ou Scalos, jusqu'à 2560 × 1440 ou à la taille de ton écran. Cartes graphiques Picasso II et CyberVision 64, cartes accélératrices jusqu'au 68060. Avec la Picasso II, AROS inverse le rouge et le bleu dans les bordures de fenêtres.
 - Partie : pause, sauvegarde, rembobinage de 10 secondes, vitesse, changement de disquette, capture, plein écran, rendu net, lissé ou « écran 1084 ».
 - Manettes de jeu, clavier et souris. Lecteur de modules ProTracker et d'images IFF.

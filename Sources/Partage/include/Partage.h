@@ -72,4 +72,6 @@ static inline uint32_t partage_ordre(Partage *p, uint32_t type, int32_t valeur, 
     atomic_store(&p->ordre_type, type); atomic_store(&p->ordre_valeur, valeur);
     return atomic_fetch_add_explicit(&p->ordre_numero, 1, memory_order_acq_rel) + 1;
 }
+/// Convertit une piste Ogg Vorbis en WAV de CD. Rend 0 en cas d'échec.
+int partage_ogg_wav(const char *entree, const char *sortie);
 #endif

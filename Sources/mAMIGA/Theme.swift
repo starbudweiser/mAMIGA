@@ -19,13 +19,13 @@ enum C {
     static let nuit = Color(red: 0x0c / 255, green: 0x0c / 255, blue: 0x0e / 255)
     static func pastel(_ g: Genre) -> (Color, Color) {
         func p(_ a: UInt32, _ b: UInt32) -> (Color, Color) { (d(a, a), d(b, b)) }
-        switch g { case .systeme: return p(0x84c2ff, 0x043b73); case .disque: return p(0xaeaef2, 0x2a2967); case .jeu: return p(0x98e8ac, 0x165e28); case .programme: return p(0xffcf84, 0x734804); case .demo: return p(0xdfacf8, 0x56286d); case .musique: return p(0x98d8e3, 0x164f5a); case .image, .rom: return p(0xffa29c, 0x731f1a) }
+        switch g { case .systeme: return p(0x84c2ff, 0x043b73); case .disque: return p(0xaeaef2, 0x2a2967); case .jeu: return p(0x98e8ac, 0x165e28); case .programme: return p(0xffcf84, 0x734804); case .demo: return p(0xdfacf8, 0x56286d); case .musique: return p(0x98d8e3, 0x164f5a); case .image, .rom: return p(0xffa29c, 0x731f1a); case .video: return p(0xf7b0d2, 0x6d1f49); case .document: return p(0xe0d5b8, 0x4d4220) }
     }
     static let neutre = (d(0xd8d2c4, 0xd8d2c4), d(0x3a3428, 0x3a3428))
 }
 enum M { static let panneau: CGFloat = 8, bouton: CGFloat = 9, ligne: CGFloat = 6.8, vignette: CGFloat = 4 }
 
-extension Genre { var symbole: String { switch self { case .systeme: return "display"; case .disque: return "internaldrive"; case .jeu: return "arcade.stick"; case .programme: return "chevron.left.forwardslash.chevron.right"; case .demo: return "water.waves"; case .musique: return "music.note"; case .image: return "photo"; case .rom: return "cpu" } } }
+extension Genre { var symbole: String { switch self { case .systeme: return "display"; case .disque: return "internaldrive"; case .jeu: return "arcade.stick"; case .programme: return "chevron.left.forwardslash.chevron.right"; case .demo: return "water.waves"; case .musique: return "music.note"; case .image: return "photo"; case .video: return "film"; case .document: return "doc.text"; case .rom: return "cpu" } } }
 
 private struct TexteCle: EnvironmentKey { static let defaultValue: CGFloat = 1 }
 private struct LisibleCle: EnvironmentKey { static let defaultValue = false }
@@ -141,6 +141,6 @@ struct Vignette: View {
         Rectangle().fill(C.nuit).aspectRatio(4 / 3, contentMode: .fit)
             .overlay { if let i = image { Image(nsImage: i).resizable().interpolation(.high).aspectRatio(contentMode: .fit) } else { GeometryReader { g in Tuile(symbole: genre.symbole, couleurs: C.pastel(genre), taille: min(56, g.size.height * 0.42)).position(x: g.size.width / 2, y: g.size.height / 2) } } }
             .clipShape(RoundedRectangle(cornerRadius: M.vignette, style: .continuous))
-            .task(id: cle + url + "\(titre?.secondes ?? 0)") { let i: NSImage?; if let t = titre { i = await a.images.titre(t) } else { i = url.isEmpty ? nil : await a.images.distante(url) }; if !Task.isCancelled { image = i } }.accessibilityHidden(true)
+            .task(id: cle + url + "\(titre?.secondes ?? 0)") { let i: NSImage?; if let t = titre { i = await a.images.titre(t, racine: a.reglages.dossier) } else { i = url.isEmpty ? nil : await a.images.distante(url) }; if !Task.isCancelled { image = i } }.accessibilityHidden(true)
     }
 }

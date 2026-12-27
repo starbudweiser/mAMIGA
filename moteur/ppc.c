@@ -182,12 +182,13 @@ static void ordres(void) {
 }
 
 int main(int c, char **v) {
+    pid_t parent = getppid(); if (parent <= 1) return 5;
     if (c < 5) { fprintf(stderr, "usage : mamiga-ppc <partage> <micrologiciels> <travail> [options] -- [arguments]\n"); return 2; }
     int fd = open(v[1], O_RDWR | O_NOFOLLOW | O_CLOEXEC); struct stat s;
     if (fd < 0 || fstat(fd, &s) || s.st_uid != getuid() || (size_t)s.st_size < sizeof(Partage)) { fprintf(stderr, "partage illisible\n"); return 3; }
     P = mmap(NULL, sizeof(Partage), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
     if (P == MAP_FAILED || P->magie != PARTAGE_MAGIE || P->version != PARTAGE_VERSION) { fprintf(stderr, "partage incompatible\n"); return 3; }
-    pid_t parent = getppid(); signal(SIGPIPE, SIG_IGN);
+    signal(SIGPIPE, SIG_IGN);
     const char *t = getenv("TMPDIR"); snprintf(rep, sizeof rep, "%s/mppcXXXXXX", t && strlen(t) < 80 ? t : "/tmp");
     if (!mkdtemp(rep)) { fprintf(stderr, "dossier provisoire impossible\n"); return 3; }
     snprintf(prise_vnc, sizeof prise_vnc, "%s/v", rep); snprintf(prise_qmp, sizeof prise_qmp, "%s/q", rep);

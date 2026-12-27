@@ -12,6 +12,13 @@ Choisis ton dossier Amiga, ou garde celui proposé (`Amiga` dans ton dossier per
 
 Tout y va : téléchargements, imports, ROM. mAMIGA surveille ce dossier et y cherche les titres dans tous les sous-dossiers et dans les archives. Il ne modifie jamais les fichiers qu'il lit. Si le dossier est sur un disque externe débranché, un bandeau te le dit et la bibliothèque revient quand le disque revient.
 
+mAMIGA reconnaît :
+
+- les disquettes (ADF, ADZ, DMS, IPF), les disques durs (HDF) et les CD (ISO, CUE, CCD, CHD) ;
+- les archives ZIP, 7z, LHA, RAR et GZ qui les contiennent. Un CD en archive est déplié quand tu le lances, et ses pistes audio en OGG sont converties. Seuls les six derniers CD joués restent sur le disque de ton Mac ;
+- les jeux installés avec WHDLoad. L'appli télécharge WHDLoad la première fois ; il faut un Kickstart 3.1 d'origine ;
+- la musique, les images, les vidéos (MP4, MOV) et les documents PDF, qui s'ouvrent dans l'appli.
+
 Pour changer de dossier : Réglages › Dossier › Choisir.
 
 ## Configuration automatique
@@ -56,13 +63,15 @@ Kickstart est la ROM de démarrage de l'Amiga, encore protégée par le droit d'
 2. Acheter une licence chez Cloanto (Amiga Forever) ou Hyperion (AmigaOS 3.2). La page s'ouvre dans l'appli.
 3. Copier la ROM de ton Amiga avec GrabKick, puis ajouter le fichier.
 
-Une ROM reconnue est utilisée automatiquement par la machine qui lui correspond. La CD32 a besoin de deux ROM : son Kickstart et sa ROM étendue.
+Une ROM reconnue est utilisée automatiquement par la machine qui lui correspond. La CD32 a besoin de deux ROM : son Kickstart et sa ROM étendue. Le CDTV aussi : le Kickstart 1.3 et la ROM étendue du CDTV. Certaines compilations demandent plus de mémoire que la console d'origine : la machine « CD32 Plus » est faite pour elles.
 
 ## Le bureau et les cartes
 
 Démarrer une machine sans titre ouvre le bureau AROS avec Directory Opus 5 Magellan, un gestionnaire de fichiers qui remplace le bureau d'origine. Ce bureau s'ouvre même si ton dossier contient des Kickstart d'origine : ceux-ci servent aux disquettes.
 
-Démarrer sur, sur la page de la machine, change ce choix. Tu peux y prendre le Kickstart d'origine, qui attend alors une disquette, ou un Workbench trouvé dans ton dossier. La CD32 ouvre son écran d'accueil si ses deux ROM sont là.
+Démarrer sur, sur la page de la machine, change ce choix. Tu peux y prendre le Kickstart d'origine, qui attend alors une disquette, ou un Workbench trouvé dans ton dossier. La CD32 et le CDTV ouvrent leur écran d'accueil si leurs deux ROM sont là.
+
+Les disquettes d'un même Workbench sont réunies en un seul titre, qui démarre sur la bonne disquette. Chaque machine ne propose que les versions qu'elle peut lancer, et prend le Kickstart de la même génération : 1.x, 2.x ou 3.x.
 
 Dans Machines, puis Modifier, tu règles :
 

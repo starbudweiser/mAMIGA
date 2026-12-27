@@ -1,3 +1,5 @@
+import AVFoundation
+import QuickLookThumbnailing
 import AppKit
 import Coeur
 import ImageIO
@@ -46,7 +48,7 @@ import SwiftUI
         if appli.reglages.pleinEcran, let w = Fenetre.principale, !w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
         if let e = etat { Task { for _ in 0..<300 where (session.map { partage_images_total($0.partage) } ?? 999) < 60 { try? await Task.sleep(for: .milliseconds(20)) }; if await session?.ordre(2, 0, e.fichier.path) != true { dire(L("partie.illisible")) } } }
         if p.aros, titre != nil, titre?.nature == .disquette { dire(L("aros.avis")) }
-        if !p.aros, !p.ppc, titre == nil, etat == nil, machine.modele != "CD32" { dire(L("depart.avis")) }
+        if !p.aros, !p.ppc, titre == nil, etat == nil, !machine.console { dire(L("depart.avis")) }
     }
     private func seconde() {
         guard let s = session else { return }; let n = partage_images_total(s.partage); images = Int(n &- dernier); dernier = n
@@ -100,7 +102,21 @@ import SwiftUI
     func poser(_ i: CGImage, titre: String) { let u = fichier("titre:" + titre); Images.ecrire(i, u, type: "public.jpeg"); cache.removeObject(forKey: ("titre:" + titre) as NSString) }
     func enMemoire(_ k: String) -> NSImage? { cache.object(forKey: k as NSString) }
 
-    func titre(_ t: Titre) async -> NSImage? { if let i = await locale("titre:" + t.id, fichier("titre:" + t.id)) { return i }; return t.image.isEmpty ? nil : await distante(t.image) }
+    /// Aperçu d'une vidéo ou d'un PDF, fait par macOS la première fois qu'on le voit.
+    private func apercu(_ t: Titre, _ racine: URL) async -> NSImage? {
+        guard t.nature == .video || t.nature == .document, !t.id.contains("!"), !sansApercu.contains(t.id) else { return nil }
+        let u = racine.appendingPathComponent(Chemin.fichier(t.id))
+        // Le début d'une vidéo est souvent noir : l'image est prise au dixième de sa durée.
+        if t.nature == .video {
+            let v = AVURLAsset(url: u), g = AVAssetImageGenerator(asset: v); g.maximumSize = CGSize(width: 640, height: 480); g.appliesPreferredTrackTransform = true
+            if let d = try? await v.load(.duration), let (i, _) = try? await g.image(at: CMTimeMultiplyByFloat64(d, multiplier: 0.1)) { poser(i, titre: t.id); return garder(i, "titre:" + t.id) }
+        }
+        let r = QLThumbnailGenerator.Request(fileAt: u, size: CGSize(width: 640, height: 480), scale: 1, representationTypes: .thumbnail)
+        guard let i = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: r).cgImage else { sansApercu.insert(t.id); return nil }
+        poser(i, titre: t.id); return garder(i, "titre:" + t.id)
+    }
+    private var sansApercu = Set<String>()
+    func titre(_ t: Titre, racine: URL? = nil) async -> NSImage? { if let racine, enMemoire("titre:" + t.id) == nil, !FileManager.default.fileExists(atPath: fichier("titre:" + t.id).path), let i = await apercu(t, racine) { return i }; if let i = await locale("titre:" + t.id, fichier("titre:" + t.id)) { return i }; return t.image.isEmpty ? nil : await distante(t.image) }
     func locale(_ k: String, _ u: URL) async -> NSImage? {
         if let i = enMemoire(k) { return i }
         guard let i = await Task.detached(priority: .utility, operation: { Images.reduire(CGImageSourceCreateWithURL(u as CFURL, nil)) }).value else { return nil }

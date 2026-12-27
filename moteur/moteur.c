@@ -229,6 +229,8 @@ static void ordres(void) {
 static void fin(uint32_t e) { if (P) atomic_store(&P->etat, e); }
 
 int main(int c, char **v) {
+    // Relevé d'emblée : l'appli peut s'arrêter pendant le chargement, et le moteur tournerait alors sans fin.
+    pid_t parent = getppid(); if (parent <= 1) return 5;
     if (c < 4) { fprintf(stderr, "usage : mamiga-moteur <partage> <systeme> <sauvegardes> [cle=valeur...] -- [arguments]\n"); return 2; }
     bavard = getenv("MAMIGA_BAVARD") != NULL;
     int fd = open(v[1], O_RDWR | O_NOFOLLOW); struct stat s;
@@ -257,7 +259,7 @@ int main(int c, char **v) {
     struct retro_system_av_info av; retro_get_system_av_info(&av); cadence(&av);
     if (disques.get_num_images) atomic_store(&P->nb_disques, disques.get_num_images());
     pthread_t fil; bool retour = !getenv("MAMIGA_SANS_RETOUR") && !pthread_create(&fil, NULL, compresseur, NULL);
-    pid_t parent = getppid(); uint64_t suivante = ns(), dernier_point = 0;
+    uint64_t suivante = ns(), dernier_point = 0;
     fin(MOTEUR_TOURNE);
     while (!atomic_load_explicit(&P->quitter, memory_order_acquire) && getppid() == parent) {
         ordres();

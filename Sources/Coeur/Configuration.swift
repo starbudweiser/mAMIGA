@@ -13,7 +13,7 @@ public struct Config: Codable, Hashable, Sendable {
 public enum ConfigAuto {
     public struct Candidat: Hashable, Sendable { public var machine: String, kickstart: String, programme: String?, disques: [String]? = nil }
     /// À changer quand le choix des candidats ou la façon de juger change : les titres sont alors réessayés.
-    static let regles = 1
+    static let regles = 2
 
     /// Change quand les ROM utiles changent : un titre raté est alors réessayé.
     public static func signature(_ l: [RomTrouvee]) -> String {
@@ -21,7 +21,7 @@ public enum ConfigAuto {
     }
     /// Titres à essayer dans l'émulateur. La musique et les images se lisent directement, le CD d'AROS ouvre le bureau livré.
     public static func concerne(_ t: Titre) -> Bool {
-        ![.musique, .image, .rom].contains(t.nature) && ![.musique, .image, .rom].contains(t.genre) && !cdAros(t) && Preparation.machine(t) != "sam460"
+        !t.nature.media && !t.genre.media && t.nature != .rom && t.genre != .rom && !cdAros(t) && Preparation.machine(t) != "sam460"
     }
     public static func cdAros(_ t: Titre) -> Bool { (t.genre == .systeme || t.nature == .cd) && t.id.range(of: #"(?i)aros[^!]*m68k"#, options: .regularExpression) != nil }
     /// Faut-il (ré)essayer ce titre ? Un succès reste acquis tant que les règles ne changent pas.
@@ -36,6 +36,11 @@ public enum ConfigAuto {
         let conseil = Preparation.machine(t); var r: [Candidat] = []
         func rom(_ id: String) -> String { Machine.modeles.first { $0.id == id }.flatMap { Preparation.kickstart($0, l) }.map { String($0.crc, radix: 16) } ?? "aros" }
         func ajouter(_ m: String, _ k: String, _ p: String? = nil) { let c = Candidat(machine: m, kickstart: k, programme: p); if !r.contains(c) { r.append(c) } }
+        if t.support == "WHDLoad" { for m in ["a1200", "a1200x", "a4000"] where rom(m) != "aros" { ajouter(m, rom(m)) }; if r.isEmpty { ajouter("a1200", "aros") }; return r }
+        if DisqueSysteme.version(t) != nil {
+            for m in [conseil, "a1200", "a4000"] { if let x = Machine.modeles.first(where: { $0.id == m }), let k = Preparation.generation(x, l, DisqueSysteme.version(t)!) { ajouter(m, String(k.crc, radix: 16)) } }
+            if r.isEmpty { ajouter(conseil, rom(conseil)) }; return r
+        }
         if t.nature.archive || t.nature == .programme {
             let p1 = t.programme ?? programmes.first, p2 = t.programme == nil ? programmes.dropFirst().first : nil
             ajouter(conseil, "aros", p1)
@@ -43,7 +48,7 @@ public enum ConfigAuto {
             if rom("a1200") != "aros" { ajouter(conseil == "a500" ? "a1200" : conseil, rom("a1200"), p1) }
             ajouter(conseil == "a1200x" ? "a1200" : "a1200x", "aros", p1)
             if let p2 { ajouter(conseil, "aros", p2) }
-        } else if t.nature == .cd { ajouter("cd32", rom("cd32")); ajouter("a1200", rom("a1200"))
+        } else if t.nature == .cd { ajouter(conseil, rom(conseil)); ajouter("cd32", rom("cd32")); ajouter("cd32x", rom("cd32x")); ajouter("a1200", rom("a1200"))
         } else if t.nature == .disqueDur { ajouter("a1200", rom("a1200")); ajouter("a4000", rom("a4000")); ajouter("a1200x", rom("a1200x")); ajouter("a1200", "aros")
         } else {
             ajouter(conseil, rom(conseil)); for m in ["a500", "a1200", "a600"] where rom(m) != "aros" { ajouter(m, rom(m)) }; ajouter(conseil, "aros")
@@ -102,9 +107,11 @@ public struct Jugement: Sendable {
     public var immobile: Bool { bonnes >= 4 && !bouge && !son }
     /// Assez d'indices pour s'arrêter avant la fin.
     public var suffisant: Bool { bonnes >= 4 && erreurs == 0 && (bouge || son) }
-    public func verdict(vivant: Bool) -> (etat: Config.Etat, motif: String) {
+    /// `fixe` : un bureau attend sans bouger, c'est normal.
+    public func verdict(vivant: Bool, fixe: Bool = false) -> (etat: Config.Etat, motif: String) {
         if !vivant { return (.echec, "plante") }
         if erreurs > 0 { return (.echec, "erreur") }
+        if fixe && bonnes + invites >= 2 && bonnes + invites > attentes { return (.verifie, "") }
         if bonnes >= 2 && (bouge || son) && bonnes >= invites { return (.verifie, "") }
         if attentes > bonnes { return (.echec, "disque") }
         if invites > bonnes { return (.echec, "invite") }

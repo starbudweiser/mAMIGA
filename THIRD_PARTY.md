@@ -44,6 +44,14 @@ The theme, icons, pointers and menu in `Resources/bureau.zip` are drawn by `dev/
 
 Scalos 41.8 is mostly under the BSD 2-Clause License, with a few parts under GPL v3 and LGPL v3, and includes popupmenu.library by permission of Henrik Isaksson. mAMIGA does not include it: it downloads the AmigaOS 3 archive from https://sourceforge.net/projects/scalos/ when you first choose this desktop.
 
+## WHDLoad
+
+[WHDLoad](https://whdload.de/) by Bert Jahn starts games installed on hard disk. mAMIGA does not include it: it downloads the current version from its site when you first start such a game. It also downloads the relocation tables from SKick 3.46 (Aminet, `util/boot/skick346.lha`), which some of these games need.
+
+## stb_vorbis
+
+`Sources/Partage/stb_vorbis.h` is [stb_vorbis](https://github.com/nothings/stb) 1.25 by Sean Barrett, unmodified, in the public domain or under the MIT License. It converts the OGG audio tracks of CDs.
+
 ## Catalogue and font
 
 - Demozoo: extract of its public data export, https://demozoo.org/

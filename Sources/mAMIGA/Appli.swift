@@ -84,7 +84,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         romsConnues = (try? JSONDecoder().decode([RomConnue].self, from: Data(contentsOf: ressources.appendingPathComponent("roms.json")))) ?? []
         Bible.commune = Bible(ressources.appendingPathComponent("bible.json.gz")); astuces = Astuces(ressources.appendingPathComponent("astuces.json.gz"))
         catalogue = try? Catalogue(dossiers.catalogue)
-        if let d = try? Data(contentsOf: dossiers.machines), let m = try? JSONDecoder().decode([Machine].self, from: d), !m.isEmpty { machines = m + Machine.modeles.filter { n in n.ppc && !m.contains { $0.id == n.id } } }
+        if let d = try? Data(contentsOf: dossiers.machines), let m = try? JSONDecoder().decode([Machine].self, from: d), !m.isEmpty { machines = Machine.completer(m) }
         rafraichir(); accueil = !reglages.accueilVu; selectionInitiale()
     }
     func demarrer() {
@@ -277,7 +277,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
             return (nat, n)
         }.value
         try Task.checkCancellation()
-        let genre = f?.genre ?? { switch nature { case .rom: return .rom; case .disqueDur: return .disque; case .musique: return .musique; case .image: return .image; case .disquette, .cd: return .jeu; default: return Reconnaissance.nature(Data(), octets: 0, nom: nom) == nil ? .programme : .jeu } }()
+        let genre = f?.genre ?? { switch nature { case .rom: return .rom; case .disqueDur: return .disque; case .musique: return .musique; case .image: return .image; case .video: return .video; case .document: return .document; case .disquette, .cd: return .jeu; default: return Reconnaissance.nature(Data(), octets: 0, nom: nom) == nil ? .programme : .jeu } }()
         let but = try await Task.detached { try Rangement.ranger(tmp, nom: nom, genre: genre, racine: racine, parType: parType) }.value
         analyser(); await attendreAnalyse(); _ = connues
         let base = Chemin.coder(but.path.hasPrefix(racine.path + "/") ? String(but.path.dropFirst(racine.path.count + 1)) : but.lastPathComponent)
@@ -362,7 +362,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     // MARK: Lancer
     func lancer(_ t: Titre, etat: Sauvegarde? = nil) {
         if disqueAbsent { dire(L("err.dossier.absent")); return }
-        if t.nature == .musique || t.nature == .image || t.genre == .musique || t.genre == .image { feuille = .media(t); return }
+        if t.nature.media || t.genre.media { feuille = .media(t); return }
         // Le CD d'AROS 68k ne démarre pas dans le moteur : on ouvre le même système, déjà installé.
         if ConfigAuto.cdAros(t) { lancerBureau(); return }
         demarrerPartie(titre: t, machine: machine(pour: t), etat: etat)
@@ -371,13 +371,13 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     func lancerBureau() { var m = machines.first { $0.id == "a4000" } ?? Machine.modeles[3]; m.kickstart = "aros"; m.depart = "bureau"; lancerMachine(m) }
     func lancerMachine(_ m: Machine, etat: Sauvegarde? = nil) {
         // Une sauvegarde d'état vient toujours d'un Kickstart d'origine : le bureau AROS n'en fait pas.
-        let d = etat != nil && Preparation.kickstart(m, roms) != nil ? "kickstart" : m.departChoisi(roms, disques: disquesSysteme.map(\.id))
-        if let t = disquesSysteme.first(where: { $0.id == d }) { if disqueAbsent { dire(L("err.dossier.absent")) } else { demarrerPartie(titre: t, machine: m, etat: nil) }; return }
+        let d = etat != nil && Preparation.kickstart(m, roms) != nil ? "kickstart" : m.departChoisi(roms, disques: disquesSysteme(m).map(\.id))
+        if let t = disquesSysteme(m).first(where: { $0.id == d }) { if disqueAbsent { dire(L("err.dossier.absent")) } else { demarrerPartie(titre: t, machine: m, etat: nil) }; return }
         var m = m; if d == "bureau", !m.ppc { m.kickstart = "aros" }
         demarrerPartie(titre: nil, machine: m, etat: etat)
     }
     /// Workbench et disques durs système du dossier, à démarrer depuis une machine.
-    var disquesSysteme: [Titre] { titres.filter(Preparation.disqueSysteme) }
+    func disquesSysteme(_ m: Machine) -> [Titre] { Preparation.disquesSysteme(m, titres, roms: roms) }
     func chargerPartiesMachine() { partiesMachine = machine.map { Sauvegarde.liste(preparation.parties("machine:" + $0.id)) } ?? [] }
     private func demarrerPartie(titre t: Titre?, machine m: Machine, etat: Sauvegarde?) {
         guard partie == nil else { return }; feuille = nil; accueil = false; reglages.accueilVu = true; config.suspendre()
@@ -386,6 +386,8 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         Task { [m] in
             do {
                 if prep.cdManquant(t, m) { try await chercherCdPPC() }
+                if prep.whdloadManque(t) { dire(L("whdload.cours")); try await chercher(.whdload) }
+                if prep.tablesManquent(t) { try? await chercher(.tables) }        // peu de jeux en ont besoin
                 if !m.ppc, t == nil, Preparation.kickstart(m, r, pour: nil) == nil { for c in prep.manquants(m) { dire(L(c == .pilotes ? "pilote.cours" : "scalos.cours")); try await chercher(c) } }
                 let plan = try await Task.detached(priority: .userInitiated) { try prep.plan(t, machine: m, roms: r, reglages: reg) }.value; guard partie === p else { return }; try p.demarrer(plan, etat: etat) }
             catch { if partie === p { partie = nil }; dire(error); if (error as? ErreurAmiga)?.cle == "err.programme", let t { feuille = .programme(t) } }
@@ -402,9 +404,10 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         defer { try? FileManager.default.removeItem(at: f) }; try await Task.detached { try prep.installerCdPPC(f, md5: md5) }.value
     }
     /// Pilotes Picasso96 ou Scalos : pris une seule fois, sur le site d'origine ou sur son miroir.
-    private func chercher(_ c: Preparation.Complement) async throws {
-        let prep = preparation, s = c == .pilotes ? Preparation.picasso96 : Preparation.scalos; var faute: Error = ErreurAmiga(c == .pilotes ? "err.pilote" : "err.scalos")
-        for u in [s.url, s.miroir] {
+    func chercher(_ c: Preparation.Complement) async throws {
+        let prep = preparation, (url, miroir) = c == .pilotes ? (Preparation.picasso96.url, Preparation.picasso96.miroir) : c == .scalos ? (Preparation.scalos.url, Preparation.scalos.miroir) : c == .tables ? (Preparation.relogement.url, Preparation.relogement.miroir) : Preparation.whdload
+        var faute: Error = ErreurAmiga(c == .pilotes ? "err.pilote" : c == .scalos ? "err.scalos" : "err.whdload")
+        for u in [url, miroir] {
             do { let (f, _) = try await reseau.fichier(URL(string: u)!, dans: dossiers.temporaire) { _, _ in }; defer { try? FileManager.default.removeItem(at: f) }; try await Task.detached { try prep.installer(c, f) }.value; return } catch { faute = error }
         }
         throw faute

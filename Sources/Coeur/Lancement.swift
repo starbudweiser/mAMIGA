@@ -124,8 +124,8 @@ public struct Preparation: Sendable {
         guard let r else { return (d, nil) }
         let b = d.appendingPathComponent(String(format: "kick-%08x.rom", r.crc))
         if !fm.fileExists(atPath: b.path) { try sortir(r.chemin, vers: b) }
-        // La CD32 a deux ROM ; le moteur cherche la seconde sous ce nom.
-        let e = d.appendingPathComponent("cd32ext.rom"); if let etendue, !fm.fileExists(atPath: e.path) { try sortir(etendue.chemin, vers: e) }
+        // Une console a deux ROM ; le moteur cherche la seconde sous ces noms.
+        let e = d.appendingPathComponent(etendue?.type == "EXTCDTV" ? "cdtvext.rom" : "cd32ext.rom"); if let etendue, !fm.fileExists(atPath: e.path) { try sortir(etendue.chemin, vers: e) }
         // ROM chiffrée d'Amiga Forever : sa clé doit être à côté.
         if !r.chemin.contains("!") { let k = racine.appendingPathComponent(Chemin.fichier(r.chemin)).deletingLastPathComponent().appendingPathComponent("rom.key"), kb = d.appendingPathComponent("rom.key"); if fm.fileExists(atPath: k.path), !fm.fileExists(atPath: kb.path) { try? fm.copyItem(at: k, to: kb) } }
         return (d, b)
@@ -136,32 +136,52 @@ public struct Preparation: Sendable {
     /// Workbench ou AmigaOS 68k qu'une machine peut démarrer. Les disquettes Kickstart de l'Amiga 1000 n'en sont pas.
     public static func disqueSysteme(_ t: Titre) -> Bool {
         guard t.nature == .disquette || t.nature == .disqueDur else { return false }
+        if let w = DisqueSysteme((Chemin.membre(t.id) as NSString).lastPathComponent) { return w.role == 1 }
         let n = (t.nom + " " + t.id).lowercased()
-        return n.range(of: "kickstart") == nil && n.range(of: #"\b(workbench|amiga ?os)\b|\bwb ?[123]\b"#, options: .regularExpression) != nil
+        return n.range(of: "kickstart") == nil && n.range(of: #"\b(workbench|amiga ?os|amiga ?sys\d?)\b|\bwb ?[123]\b"#, options: .regularExpression) != nil
     }
 
     /// Une archive de programme démarre sous AROS, dont elle emprunte les commandes et les bibliothèques, sauf si la machine impose un Kickstart.
     public static func kickstart(_ m: Machine, _ l: [RomTrouvee], pour t: Titre?) -> RomTrouvee? {
-        if let t, t.nature.archive || t.nature == .programme, m.kickstart.isEmpty { return nil }
+        if let t, t.support != "WHDLoad", t.nature.archive || t.nature == .programme, m.kickstart.isEmpty { return nil }
+        // Un Workbench demande un Kickstart de sa génération : 1.x, 2.x ou 3.x.
+        if let t, m.kickstart.isEmpty, let v = DisqueSysteme.version(t) { return generation(m, l, v) ?? kickstart(m, l) }
         return kickstart(m, l)
     }
     /// ROM la mieux adaptée à une machine parmi celles du dossier ; nil : AROS.
     public static func kickstart(_ m: Machine, _ l: [RomTrouvee]) -> RomTrouvee? {
         if m.kickstart == "aros" { return nil }
         if let c = UInt32(m.kickstart, radix: 16), let r = l.first(where: { $0.crc == c }) { return r }
-        if m.modele == "CD32", !l.contains(where: { $0.type == "EXTCD32" }) { return nil }        // sans sa seconde ROM, la CD32 reste noire
-        let ordre: [String: [String]] = ["A500": ["1.3", "1.2", "2.4", "3.1"], "A600": ["2.5", "3.1"], "A1200": ["3.1", "3.2", "3.0"], "A4000": ["3.1", "3.2", "3.0"], "CD32": ["3.1"]]
-        let k = l.filter { $0.type.hasPrefix("KICK") && $0.modeles.contains { $0.hasPrefix(m.modele) } }
+        if m.console, etendue(m, l) == nil { return nil }        // sans sa seconde ROM, une console reste noire
+        let ordre: [String: [String]] = ["A500": ["1.3", "1.2", "2.4", "3.1"], "A600": ["2.5", "3.1"], "A1200": ["3.1", "3.2", "3.0"], "A4000": ["3.1", "3.2", "3.0"], "CD32": ["3.1"], "CDTV": ["1.3"]]
+        let k = pourModele(m, l)
         for v in ordre[m.modele] ?? [] { if let r = k.first(where: { $0.version == v }) { return r } }
         return k.first
+    }
+    /// Un CDTV a le Kickstart 1.3 d'un Amiga 500.
+    private static func pourModele(_ m: Machine, _ l: [RomTrouvee]) -> [RomTrouvee] { l.filter { $0.type.hasPrefix("KICK") && $0.modeles.contains { $0.hasPrefix(m.modele == "CDTV" ? "A500" : m.modele) } && (m.modele != "CDTV" || $0.version == "1.3") } }
+    static func etendue(_ m: Machine, _ l: [RomTrouvee]) -> RomTrouvee? {
+        guard m.console else { return nil }; let k = l.filter { $0.type == "EXT" + m.modele }
+        return m.modele == "CDTV" ? k.first { $0.version == "1.0" } ?? k.first { $0.modeles == ["CDTV"] } : k.first
+    }
+    static func generation(_ m: Machine, _ l: [RomTrouvee], _ v: String) -> RomTrouvee? {
+        pourModele(m, l).filter { $0.version.prefix(1) == v.prefix(1) }.max { $0.version.localizedStandardCompare($1.version) == .orderedAscending }
+    }
+    /// Disques système que cette machine peut démarrer avec les ROM présentes, le plus récent d'abord.
+    public static func disquesSysteme(_ m: Machine, _ l: [Titre], roms: [RomTrouvee]) -> [Titre] {
+        guard !m.ppc, !m.console else { return [] }
+        return l.filter { t in disqueSysteme(t) && (DisqueSysteme.version(t).map { generation(m, roms, $0) != nil } ?? (m.puces == "aga" && kickstart(m, roms) != nil)) }
+            .sorted { a, b in let x = DisqueSysteme.version(a) ?? "0", y = DisqueSysteme.version(b) ?? "0"; return x == y ? a.nom < b.nom : x.localizedStandardCompare(y) == .orderedDescending }
     }
     /// Machine conseillée pour un titre, d'après sa rubrique et sa description.
     public static func machine(_ t: Titre) -> String {
         let s = (t.resume + " " + t.nom + " " + (t.fiche ?? "") + " " + t.id).lowercased()
         if t.nature == .cd {
             if s.range(of: #"amiga ?os[ ._-]*4|sam4[46]0|pegasos|aros.*ppc"#, options: .regularExpression) != nil { return "sam460" }
-            return s.contains("aros") ? "a4000" : "cd32"
+            if s.contains("aros") { return "a4000" }
+            return s.contains("cdtv") && !s.contains("cdtv compatible") ? "cdtv" : "cd32"        // les deux consoles partagent la même signature de disque
         }
+        if let v = DisqueSysteme.version(t) { return v.hasPrefix("1") ? "a500" : v.hasPrefix("2") ? "a600" : "a1200" }
         if s.range(of: #"0[46]0\b|68060|68040|\bwos\b|warp"#, options: .regularExpression) != nil { return "a1200x" }
         // Les démos AGA livrées en archive visent en général un 68060 et beaucoup de mémoire.
         if t.genre == .demo, t.nature.archive, s.contains("aga") { return "a1200x" }
@@ -172,7 +192,7 @@ public struct Preparation: Sendable {
 
     // MARK: Arguments
 
-    private static func citer(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "*", with: "**").replacingOccurrences(of: "\"", with: "*\"") + "\"" }
+    static func citer(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "*", with: "**").replacingOccurrences(of: "\"", with: "*\"") + "\"" }
     static func script(programme: String, sous: String, libs: Bool) -> String {
         var l = ["AROS:C/Assign C: AROS:C", "Assign L: AROS:L", "Assign LIBS: AROS:Libs", "Assign LIBS: AROS:Classes ADD", "Assign DEVS: AROS:Devs", "Assign FONTS: AROS:Fonts", "Assign ENVARC: AROS:Prefs/Env-Archive",
                  "Assign LOCALE: AROS:Locale", "MakeDir RAM:T RAM:ENV RAM:Clipboards", "Assign T: RAM:T", "Assign ENV: RAM:ENV", "Assign CLIPS: RAM:Clipboards"]
@@ -211,7 +231,7 @@ public struct Preparation: Sendable {
 
     public func plan(_ t: Titre?, machine m: Machine, roms l: [RomTrouvee], reglages r: Reglages = Reglages()) throws -> Plan {
         if m.ppc { return try planPPC(t, m) }
-        let kick = Self.kickstart(m, l, pour: t), (dossierRom, fichierRom) = try roms(kick, etendue: m.modele == "CD32" ? l.first { $0.type == "EXTCD32" } : nil), aros = kick == nil
+        let kick = Self.kickstart(m, l, pour: t), (dossierRom, fichierRom) = try roms(kick, etendue: Self.etendue(m, l)), aros = kick == nil
         let garde = parties(t?.id ?? "machine:" + m.id); try FileManager.default.createDirectory(at: garde, withIntermediateDirectories: true)
         // joyport_order=12 : la manette 2 du frontal va au port 2 de l'Amiga ; la valeur « auto » la débranche.
         var o = ["amiberry_audio_rate=48000", "amiberry_joyport_order=12", "amiberry_stereo_separation=\(r.stereo)", "amiberry_sound_filter=\(r.filtre)", "amiberry_crop_overscan=\(r.recadrage ? "enabled" : "disabled")"], a: [String] = []
@@ -220,10 +240,7 @@ public struct Preparation: Sendable {
         case .disquette:
             let d = try disquettes(t!), liste = atelier(t!).appendingPathComponent("disquettes.m3u")
             try d.map(\.path).joined(separator: "\n").write(to: liste, atomically: true, encoding: .utf8); o.append("contenu=" + liste.path)
-        case .cd:
-            var c = racine.appendingPathComponent(Chemin.fichier(t!.id))
-            if t!.id.contains("!") { c = atelier(t!).appendingPathComponent("disque." + Self.extension_(t!.id)); if !FileManager.default.fileExists(atPath: c.path) { try FileManager.default.createDirectory(at: atelier(t!), withIntermediateDirectories: true); try sortir(t!.id, vers: c) } }
-            o.append("contenu=" + (try simple(c)))
+        case .cd: o.append("contenu=" + (try simple(try disqueCD(t!))))
         case .disqueDur:
             var c = racine.appendingPathComponent(Chemin.fichier(t!.id))
             if t!.id.contains("!") { c = atelier(t!).appendingPathComponent("disque." + Self.extension_(t!.id)); if !FileManager.default.fileExists(atPath: c.path) { try FileManager.default.createDirectory(at: atelier(t!), withIntermediateDirectories: true); try sortir(t!.id, vers: c) } }
@@ -231,6 +248,10 @@ public struct Preparation: Sendable {
             a += Self.s("hardfile2=rw,DH0:" + (try simple(c)) + (rdb ? ",0,0,0,512,0" : ",32,1,2,512,0")); programme = true
         case .zip, .lha, .sept, .rar, .programme, .gzip:
             let d = try contenu(t!)
+            if t!.support == "WHDLoad" {
+                guard !aros else { throw ErreurAmiga("err.whdload.rom") }
+                a += Self.s("filesystem2=rw,DH0:AMORCE:" + (try simple(try amorceWHDLoad(t!, d, l))) + ",5") + Self.s("filesystem2=rw,DH2:TITRE:" + (try simple(d)) + ",0"); programme = true; break
+            }
             guard let p = t!.programme ?? t!.config?.programme ?? Self.programmes(dans: d, titre: t!.nom).first?.chemin else { throw ErreurAmiga("err.programme", t!.nom) }
             let am = atelier(t!).appendingPathComponent("amorce/S", isDirectory: true); try FileManager.default.createDirectory(at: am, withIntermediateDirectories: true)
             let libs = ((try? FileManager.default.contentsOfDirectory(atPath: d.path)) ?? []).contains { $0.lowercased() == "libs" }
@@ -244,7 +265,7 @@ public struct Preparation: Sendable {
             }
             a += Self.s("filesystem2=rw,DH0:AMORCE:" + (try simple(am.deletingLastPathComponent())) + ",5") + Self.s("filesystem2=ro,DH1:AROS:" + (try simple(try systemeAros(bureau: false))) + ",0") + Self.s("filesystem2=rw,DH2:TITRE:" + (try simple(d)) + ",0")
             programme = true
-        case .rom, .musique, .image: throw ErreurAmiga("err.lancer", t!.nom)
+        case .rom, .musique, .image, .video, .document: throw ErreurAmiga("err.lancer", t!.nom)
         case nil:
             if aros {
                 let sys = try systemeAros(bureau: true); try preparerBureau(sys, m)
@@ -277,6 +298,7 @@ public extension Preparation {
     /// Contenu d'un titre à écouter ou à regarder : archive extraite, ou fichier seul copié.
     func contenuMedia(_ t: Titre) throws -> URL {
         if t.nature.archive { return try contenu(t) }
+        if !t.id.contains("!"), t.nature == .video || t.nature == .document { return racine.appendingPathComponent(Chemin.fichier(t.id)) }        // des centaines de Mo : lu sur place
         let d = atelier(t).appendingPathComponent("contenu", isDirectory: true), u = d.appendingPathComponent((Chemin.membre(t.id) as NSString).lastPathComponent.nomSur)
         if !FileManager.default.fileExists(atPath: u.path) { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true); try sortir(t.id, vers: u) }
         return d

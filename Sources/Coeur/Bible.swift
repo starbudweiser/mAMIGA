@@ -20,11 +20,15 @@ public enum Noms {
     public static func propre(_ brut: String) -> String {
         var s = brut.replacingOccurrences(of: "_", with: " ")
         // Étiquettes techniques en fin de nom.
-        while let r = s.range(of: #"(?i)[\s\-\.]+(aga|ecs|ocs|aga|68k|680[0-6]0|ppc|os[34]|whdload|install|cd32|hd|final|e|a|lha|exe)$"#, options: .regularExpression), r.lowerBound > s.startIndex, s[s.startIndex..<r.lowerBound].count > 2 { s.removeSubrange(r) }
-        if let r = s.range(of: #"(?<=[a-z0-9])(AGA|ECS|OCS|CD32|PPC|HD)$"#, options: .regularExpression) { s.removeSubrange(r) }
+        while let r = s.range(of: #"(?i)[\s\-\.]+(aga|ecs|ocs|aga|68k|680[0-6]0|ppc|os[34]|whdload|install|cd32|cdtv|hd|final|e|a|lha|exe)$"#, options: .regularExpression), r.lowerBound > s.startIndex, s[s.startIndex..<r.lowerBound].count > 2 { s.removeSubrange(r) }
+        if let r = s.range(of: #"(?<=[a-z0-9])(AGA|ECS|OCS|CD32|CDTV|PPC|HD)$"#, options: .regularExpression) { s.removeSubrange(r) }
         if !s.contains(" ") {
-            s = s.replacingOccurrences(of: #"(?<=[a-zà-ÿ]{3})(?=[A-Z])|(?<=[A-Z]{2})(?=[A-Z][a-z]{2})|(?<=[a-z]{2})(?=\d)|(?<=\d)(?=[A-Z][a-z]{2})"#, with: " ", options: .regularExpression)
+            s = s.replacingOccurrences(of: #"-[A-Za-z]+-cd-?32-\d{4}$"#, with: "", options: [.regularExpression, .caseInsensitive])
+            s = s.replacingOccurrences(of: #"(?<=[a-zà-ÿ]{3})(?=[A-Z])|(?<=[a-z]{2})(?=[A-Z][a-z]{2})|(?<=[a-z]{2})(?=[A-Z]{2})|(?<=[A-Z]{2})(?=[A-Z][a-z]{2})|(?<=[a-z]{2})(?=\d)|(?<=\d)(?=[A-Z][a-z]{2})"#, with: " ", options: .regularExpression)
             s = s.replacingOccurrences(of: #"(?<=[a-z]{2})-(?=\d)"#, with: " ", options: .regularExpression)
+            // « WrathoftheDemon » : les petits mots collés au précédent.
+            for (a, b) in [("ofthe", "of the"), ("andthe", "and the"), ("forthe", "for the"), ("the", "the"), ("(?<!o)of", "of")] { s = s.replacingOccurrences(of: "(?<=[a-z]{3})" + a + "(?= [A-Z])", with: " " + b, options: .regularExpression) }
+            s = s.replacingOccurrences(of: #"(?i)\bcd 32\b"#, with: "CD32", options: .regularExpression)
             if s.contains("-"), s == s.lowercased() { s = s.replacingOccurrences(of: "-", with: " ") }
         }
         s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: CharacterSet(charactersIn: " -.,"))
@@ -131,8 +135,8 @@ public enum Identification {
         let x = Noms.tosec(fichier).annee > 0 ? Noms.tosec(fichier) : Noms.tosec((externe as NSString).lastPathComponent)
         if x.annee > 0 { t.annee = x.annee }; if !x.editeur.isEmpty { t.auteur = x.editeur }
         t.nom = Noms.propre(t.nom)
-        if [.musique, .image].contains(t.nature) { return t }
-        if t.nom.range(of: #"(?i)^(super)?(kickstart|workbench|amigaos)\b"#, options: .regularExpression) != nil { t.genre = .systeme; return t }
+        if t.nature.media || DisqueSysteme.version(t) != nil { return t }
+        if t.nom.range(of: #"(?i)^(super)?(kickstart|workbench|amigaos|amiga ?sys\d?|aros)\b"#, options: .regularExpression) != nil { t.genre = .systeme; return t }
         if t.genre == .demo, let f = demos[Noms.cle(t.nom)] ?? groupe(t.nom, demos) { t.nom = f.titre; t.auteur = f.auteur; if f.annee > 0 { t.annee = f.annee }; t.type = f.type; if t.image.isEmpty { t.image = f.image }; return t }
         guard t.genre == .jeu else { return t }
         if let r = bible?.chercher(t.nom, annee: t.annee ?? 0, editeur: t.auteur) {

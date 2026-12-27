@@ -56,6 +56,15 @@ Licence : Amiberry est en GPL v3, donc mAMIGA aussi. Diffuser l'appli oblige à 
 
 - Sans choix de l'utilisateur, une archive démarre toujours sous AROS, même si un Kickstart est présent : son script utilise les commandes d'AROS. Avec un Kickstart imposé, `scriptOrigine` n'emploie que les commandes internes (Kickstart 2.0 ou plus).
 
+### CD, jeux installés et disques système (1.6)
+
+- **CD en archive** : l'analyse lit la liste et les premiers secteurs, sans déplier (`Pistes.principal`, `Archives.tete`). Le lancement déplie tout dans `Titres/<clé>/cd` et écrit une feuille `mamiga.cue` : noms corrigés, OGG convertis en WAV, feuille fabriquée si elle manque. Les six derniers CD sont gardés.
+- **CDTV ou CD32** : les deux consoles portent la même signature sur le disque ; c'est donc le nom qui décide, et la configuration automatique essaie l'autre si besoin.
+- **Mémoire de la CD32** : 0 Mo rapide, comme la vraie. Avec 8 Mo, Chaos Engine, Darkseed, Myth ou Kang Fu restaient noirs. `cd32x` garde les 8 Mo pour les compilations.
+- **WHDLoad** : `Titre.support == "WHDLoad"`. Volume de démarrage à part, avec WHDLoad, les Kickstart sous leurs noms WHDLoad et les tables SKick. Kickstart d'origine obligatoire.
+- **Workbench** : `DisqueSysteme` lit les noms TOSEC et ceux d'Amiga Forever. La disquette Workbench passe en premier, quel que soit son numéro.
+- **Moteur orphelin** : le processus parent est relevé à la première ligne de `main`. Relevé après le chargement, il valait déjà 1 si l'appli s'était arrêtée entre-temps, et le moteur tournait sans fin.
+
 ## Configuration automatique
 
 - `ConfigAuto` (Coeur) propose jusqu'à cinq réglages par titre ; `Configurateur` (appli) les essaie, quatre titres à la fois au plus, dans `Essais/`, à l'écart des parties.

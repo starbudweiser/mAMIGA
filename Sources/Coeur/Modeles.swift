@@ -104,6 +104,7 @@ public struct Machine: Identifiable, Codable, Hashable, Sendable {
     public var carte: String?          // carte graphique : nil = automatique, "aucune", sinon Carte.id
     public var ecran: String?          // définition du bureau, « 1920x1080 » ou "ecran" ; nil = celle de la carte
     public var bureau: String?         // nil = Magellan, "beos" = Magellan façon BeOS, "scalos", "wanderer" = bureau d'origine d'AROS
+    public var depart: String?         // ce qu'ouvre « Démarrer » : nil = automatique, "bureau", "kickstart", sinon l'identifiant d'un disque système
     public init(id: String, nom: String, modele: String, cpu: Int, memoire: Int, puces: String, kickstart: String = "", exacte: Bool) {
         self.id = id; self.nom = nom; self.modele = modele; self.cpu = cpu; self.memoire = memoire; self.puces = puces; self.kickstart = kickstart; self.exacte = exacte
     }
@@ -140,6 +141,18 @@ public struct Accelerateur: Sendable {
         .init(nom: "SX32 Pro", modele: "CD32", cpu: 68030, memoire: 64)]
 }
 public extension Machine {
+    /// Ce qu'ouvre la machine lancée seule. Un Kickstart d'origine sans disque système s'arrête à « insère une disquette » :
+    /// le bureau fourni passe donc avant, sauf sur CD32, qui a son écran d'accueil, ou si une ROM précise a été choisie.
+    func departChoisi(_ l: [RomTrouvee], disques: [String] = []) -> String {
+        guard !ppc else { return "bureau" }
+        let rom = Preparation.kickstart(self, l) != nil
+        switch depart {
+        case "bureau": return "bureau"
+        case "kickstart": return rom ? "kickstart" : "bureau"
+        case let d? where disques.contains(d): return d
+        default: return rom && (modele == "CD32" || !kickstart.isEmpty) ? "kickstart" : "bureau"
+        }
+    }
     /// Ces bureaux manquent de couleurs sans carte graphique.
     var bureauColore: Bool { bureau == "scalos" || bureau == "beos" }
     /// Carte branchée. Automatique : la carte moderne, pour un bureau AROS sur 68030 ou plus, un bureau en couleurs ou une définition choisie.

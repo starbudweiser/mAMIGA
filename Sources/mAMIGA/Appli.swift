@@ -368,8 +368,16 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         demarrerPartie(titre: t, machine: machine(pour: t), etat: etat)
     }
     /// Bureau AROS, même quand un Kickstart d'origine est présent.
-    func lancerBureau() { var m = machines.first { $0.id == "a4000" } ?? Machine.modeles[3]; m.kickstart = "aros"; lancerMachine(m) }
-    func lancerMachine(_ m: Machine, etat: Sauvegarde? = nil) { demarrerPartie(titre: nil, machine: m, etat: etat) }
+    func lancerBureau() { var m = machines.first { $0.id == "a4000" } ?? Machine.modeles[3]; m.kickstart = "aros"; m.depart = "bureau"; lancerMachine(m) }
+    func lancerMachine(_ m: Machine, etat: Sauvegarde? = nil) {
+        // Une sauvegarde d'état vient toujours d'un Kickstart d'origine : le bureau AROS n'en fait pas.
+        let d = etat != nil && Preparation.kickstart(m, roms) != nil ? "kickstart" : m.departChoisi(roms, disques: disquesSysteme.map(\.id))
+        if let t = disquesSysteme.first(where: { $0.id == d }) { if disqueAbsent { dire(L("err.dossier.absent")) } else { demarrerPartie(titre: t, machine: m, etat: nil) }; return }
+        var m = m; if d == "bureau", !m.ppc { m.kickstart = "aros" }
+        demarrerPartie(titre: nil, machine: m, etat: etat)
+    }
+    /// Workbench et disques durs système du dossier, à démarrer depuis une machine.
+    var disquesSysteme: [Titre] { titres.filter(Preparation.disqueSysteme) }
     func chargerPartiesMachine() { partiesMachine = machine.map { Sauvegarde.liste(preparation.parties("machine:" + $0.id)) } ?? [] }
     private func demarrerPartie(titre t: Titre?, machine m: Machine, etat: Sauvegarde?) {
         guard partie == nil else { return }; feuille = nil; accueil = false; reglages.accueilVu = true; config.suspendre()

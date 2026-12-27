@@ -60,7 +60,11 @@ Une ROM reconnue est utilisée automatiquement par la machine qui lui correspond
 
 ## Le bureau et les cartes
 
-Démarrer une machine sans titre ouvre le bureau AROS avec Directory Opus 5 Magellan, un gestionnaire de fichiers qui remplace le bureau d'origine. Dans Machines, puis Modifier, tu règles :
+Démarrer une machine sans titre ouvre le bureau AROS avec Directory Opus 5 Magellan, un gestionnaire de fichiers qui remplace le bureau d'origine. Ce bureau s'ouvre même si ton dossier contient des Kickstart d'origine : ceux-ci servent aux disquettes.
+
+Démarrer sur, sur la page de la machine, change ce choix. Tu peux y prendre le Kickstart d'origine, qui attend alors une disquette, ou un Workbench trouvé dans ton dossier. La CD32 ouvre son écran d'accueil si ses deux ROM sont là.
+
+Dans Machines, puis Modifier, tu règles :
 
 - Carte accélératrice : le processeur et la mémoire d'une Blizzard, d'une CyberStorm ou d'une autre. La ROM du constructeur n'est pas émulée.
 - Carte graphique : automatique, haute définition, Picasso II ou CyberVision 64. Les deux dernières téléchargent leur pilote depuis Aminet la première fois.

@@ -49,7 +49,8 @@ d.add(title(("Partie", "Game"), ("Raccourcis", "Shortcuts")) +
 d.add(title(("Machines", "Machines"), ("Choisir et régler", "Choose and adjust")) +
       shot("machines", ("Cinq modèles d'origine, un Amiga 1200 rapide et une machine PowerPC. Tu peux créer les tiennes.",
                         "Five original models, a fast Amiga 1200 and a PowerPC machine. You can create your own.")) +
-      bullets([("Bureau AROS avec Magellan, Magellan style BeOS ou Scalos. La définition se choisit à droite, jusqu'à 2560 × 1440 ou à la taille de ton écran.", "AROS desktop with Magellan, Magellan with a BeOS look, or Scalos. Choose the resolution on the right, up to 2560 × 1440 or the size of your screen."),
+      bullets([("Démarrer sur : le bureau AROS d'office, ton Kickstart d'origine ou un Workbench de ton dossier.", "Start with: the AROS desktop by default, your original Kickstart or a Workbench from your folder."),
+               ("Bureau AROS avec Magellan, Magellan style BeOS ou Scalos. La définition se choisit à droite, jusqu'à 2560 × 1440 ou à la taille de ton écran.", "AROS desktop with Magellan, Magellan with a BeOS look, or Scalos. Choose the resolution on the right, up to 2560 × 1440 or the size of your screen."),
                ("Cartes graphiques Picasso II et CyberVision 64 : leur pilote est téléchargé la première fois.", "Picasso II and CyberVision 64 graphics cards: their driver is downloaded the first time."),
                ("Cartes accélératrices, jusqu'au 68060.", "Accelerator cards, up to the 68060."),
                ("Une machine PowerPC, avec AROS téléchargé au premier démarrage.", "A PowerPC machine, with AROS downloaded the first time you start it.")]),

@@ -51,6 +51,7 @@ Licence : Amiberry est en GPL v3, donc mAMIGA aussi. Diffuser l'appli oblige à 
 
 - Une archive démarre depuis trois volumes : `AMORCE` (script), `AROS` (lecture seule) et `TITRE` (copie du contenu).
 - Le programme est choisi d'après son icône, son nom et sa taille. L'utilisateur peut en désigner un autre.
+- Une machine lancée seule suit `Machine.departChoisi` : bureau AROS d'office, Kickstart d'origine ou disque système du dossier (`Preparation.disqueSysteme`). Un Kickstart seul s'arrête à « insère une disquette », ce qui ne sert à rien par défaut, sauf sur CD32.
 - Le bureau AROS a besoin d'une pile de 400 000 octets, réglée dans `S/User-Startup`.
 
 - Sans choix de l'utilisateur, une archive démarre toujours sous AROS, même si un Kickstart est présent : son script utilise les commandes d'AROS. Avec un Kickstart imposé, `scriptOrigine` n'emploie que les commandes internes (Kickstart 2.0 ou plus).

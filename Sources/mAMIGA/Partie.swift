@@ -46,13 +46,14 @@ import SwiftUI
         if appli.reglages.pleinEcran, let w = Fenetre.principale, !w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
         if let e = etat { Task { for _ in 0..<300 where (session.map { partage_images_total($0.partage) } ?? 999) < 60 { try? await Task.sleep(for: .milliseconds(20)) }; if await session?.ordre(2, 0, e.fichier.path) != true { dire(L("partie.illisible")) } } }
         if p.aros, titre != nil, titre?.nature == .disquette { dire(L("aros.avis")) }
+        if !p.aros, !p.ppc, titre == nil, etat == nil, machine.modele != "CD32" { dire(L("depart.avis")) }
     }
     private func seconde() {
         guard let s = session else { return }; let n = partage_images_total(s.partage); images = Int(n &- dernier); dernier = n
         nbDisques = Int(partage_nb_disques(s.partage)); disque = Int(partage_disque(s.partage))
         if n > 400, n / 50 % 10 == 0, let i = s.image(), Session.parlante(i) { vignette = i }        // la dernière image parlante servira de vignette
     }
-    func dire(_ t: String) { avis = t; effacer?.cancel(); effacer = Task { try? await Task.sleep(for: .seconds(4)); if !Task.isCancelled { avis = "" } } }
+    func dire(_ t: String) { avis = t; effacer?.cancel(); effacer = Task { try? await Task.sleep(for: .seconds(max(4, t.count / 13))); if !Task.isCancelled { avis = "" } } }
     var trous: Int { son.trous }
     func crete() -> Int { guard let p = session?.partage, let s = partage_son(p) else { return 0 }; var m = 0; for i in 0..<65_536 { m = max(m, abs(Int(s[i]))) }; return m }
     func basculerPause(_ v: Bool? = nil) { pause = v ?? !pause; session?.pause(pause); if pause { appli.entrees.liberer(); appli.entrees.relacher() } }

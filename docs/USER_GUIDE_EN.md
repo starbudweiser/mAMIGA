@@ -60,7 +60,11 @@ A recognised ROM is used automatically by the machine it belongs to. The CD32 ne
 
 ## The desktop and the cards
 
-Starting a machine without a title opens the AROS desktop with Directory Opus 5 Magellan, a file manager that replaces the original desktop. In Machines, then Edit, you can set:
+Starting a machine without a title opens the AROS desktop with Directory Opus 5 Magellan, a file manager that replaces the original desktop. This desktop opens even when your folder holds original Kickstarts, which are used for floppies.
+
+Start with, on the machine's page, changes that. You can pick the original Kickstart, which then waits for a disk, or a Workbench found in your folder. The CD32 opens its welcome screen if both its ROMs are there.
+
+In Machines, then Edit, you can set:
 
 - Accelerator card: the processor and memory of a Blizzard, a CyberStorm or another card. The maker's ROM is not emulated.
 - Graphics card: automatic, high resolution, Picasso II or CyberVision 64. The last two download their driver from Aminet the first time.

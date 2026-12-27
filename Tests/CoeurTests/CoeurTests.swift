@@ -195,6 +195,19 @@ final class CoeurTests: XCTestCase {
         XCTAssertEqual(Preparation.demarrage(u, bureau: "magellan"), u); let k = Preparation.demarrage(u, bureau: "scalos"); XCTAssertTrue(k.hasSuffix("fin du bloc\n")); XCTAssertFalse(k.contains("DOpus5")); XCTAssertEqual(Preparation.demarrage(k, bureau: "magellan"), u); let w = Preparation.demarrage(k, bureau: "wanderer"); XCTAssertFalse(w.contains("EndCLI")); XCTAssertFalse(w.contains("DOpus5")); XCTAssertTrue(w.contains("Echo \"moi\"")); XCTAssertEqual(w.components(separatedBy: "Stack 400000").count, 2)
         let e = Preparation.ecranPrefs(1920, 1080, 24); XCTAssertEqual(e.count, 62); XCTAssertEqual(Array(e.suffix(8)), [7, 128, 4, 56, 0, 24, 0, 1])
     }
+    func testDepart() {
+        func rom(_ v: String, _ m: String, _ c: UInt32, _ t: String = "KICK") -> RomTrouvee { RomTrouvee(chemin: "r\(c)", crc: c, nom: v, version: v, modeles: [m], type: t) }
+        let l = [rom("3.1", "A1200", 1), rom("3.1", "A4000", 2), rom("3.1", "CD32", 3, "KICKCD32"), rom("3.1", "CD32", 4, "EXTCD32")]
+        var m = Machine.modeles[3]; XCTAssertEqual(m.departChoisi(l), "bureau"); XCTAssertEqual(m.departChoisi([]), "bureau")
+        m.depart = "kickstart"; XCTAssertEqual(m.departChoisi(l), "kickstart"); XCTAssertEqual(m.departChoisi([]), "bureau")
+        m.depart = "WB.adf"; XCTAssertEqual(m.departChoisi(l, disques: ["WB.adf"]), "WB.adf"); XCTAssertEqual(m.departChoisi(l), "bureau")
+        m.depart = nil; m.kickstart = "2"; XCTAssertEqual(m.departChoisi(l), "kickstart"); m.depart = "bureau"; XCTAssertEqual(m.departChoisi(l), "bureau")
+        XCTAssertEqual(Machine.modeles[4].departChoisi(l), "kickstart"); XCTAssertEqual(Machine.modeles[4].departChoisi([]), "bureau")
+        XCTAssertEqual(Machine.modeles.first { $0.ppc }!.departChoisi(l), "bureau")
+        func t(_ n: String, _ x: Nature = .disquette) -> Titre { Titre(id: n, nom: n, genre: .systeme, nature: x, disques: [n], octets: 1) }
+        XCTAssertTrue(Preparation.disqueSysteme(t("Workbench v3.1.adf"))); XCTAssertTrue(Preparation.disqueSysteme(t("AmigaOS 3.2.hdf", .disqueDur)))
+        XCTAssertFalse(Preparation.disqueSysteme(t("Kickstart-Disk v1.3.adf"))); XCTAssertFalse(Preparation.disqueSysteme(t("amigaos41.iso", .cd)))
+    }
     func testDefinitions() {
         var a5 = Machine.modeles[0]; XCTAssertEqual(a5.definitionChoisie, ""); XCTAssertEqual(a5.definitions.first, "")
         a5.poserDefinition("1920x1080"); XCTAssertEqual(a5.carteBranchee(bureauAros: true)?.id, "moderne"); XCTAssertNil(a5.carteBranchee(bureauAros: false)); XCTAssertEqual(a5.definitionChoisie, "1920x1080")

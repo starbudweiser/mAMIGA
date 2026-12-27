@@ -129,6 +129,7 @@ struct MachineVue: View {
             Ligne(t: L("carte"), d: L(m.carte == "PicassoII" ? "carte.picasso" : m.carte == "aucune" && m.bureauColore ? "carte.scalos" : "carte.d")) { Choix(actif: m.carte ?? "", valeurs: [("", L("auto")), ("aucune", L("memoire.0"))] + Carte.toutes.map { ($0.id, $0.pilote == nil ? L("carte.moderne") : $0.nom) }) { v in m.carte = v.isEmpty ? nil : v; if let e = m.ecran, let c = m.carteBranchee(bureauAros: true), c.pilote != nil, !c.ecrans.contains(e) { m.ecran = nil } } }
             Ligne(t: L("ecran.bureau")) { ChoixDefinition(m: m) { m = $0 } }
             Ligne(t: L("bureau"), d: L("bureau.d")) { ChoixBureau(m: m) { m = $0 } }
+            if ChoixDepart.valeurs(m, a).count > 1 { Ligne(t: L("depart"), d: L("depart.d")) { ChoixDepart(m: m) { m = $0 } } }
             Ligne(t: "Kickstart") { Choix(actif: m.kickstart, valeurs: [("", L("auto")), ("aros", "AROS")] + a.roms.filter { $0.type.hasPrefix("KICK") }.map { (String($0.crc, radix: 16), $0.nom) }) { m.kickstart = $0 } }
             Ligne(t: L("vitesse.origine"), d: L("vitesse.origine.d"), dernier: true) { Interrupteur(nom: L("vitesse.origine"), actif: m.exacte) { m.exacte = $0 } }
             }

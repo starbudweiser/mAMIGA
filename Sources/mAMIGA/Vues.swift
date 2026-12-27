@@ -233,10 +233,19 @@ extension Machine {
 struct ReglagesBureau: View {
     @Environment(Appli.self) private var a; let m: Machine
     var body: some View { VStack(spacing: 6) {
-        HStack { Text(L("ecran.court")).secondaire(); Spacer(); ChoixDefinition(m: m, largeur: 176) { a.enregistrer($0) } }
-        if !m.ppc { HStack { Text(L("bureau")).secondaire(); Spacer(); ChoixBureau(m: m, largeur: 176) { a.enregistrer($0) } } }
+        let choix = ChoixDepart.valeurs(m, a), bureau = m.departChoisi(a.roms, disques: a.disquesSysteme.map(\.id)) == "bureau"
+        if choix.count > 1 { HStack { Text(L("depart")).secondaire(); Spacer(); ChoixDepart(m: m, largeur: 176) { a.enregistrer($0) } } }
+        if bureau { HStack { Text(L("ecran.court")).secondaire(); Spacer(); ChoixDefinition(m: m, largeur: 176) { a.enregistrer($0) } } }
+        if bureau, !m.ppc { HStack { Text(L("bureau")).secondaire(); Spacer(); ChoixBureau(m: m, largeur: 176) { a.enregistrer($0) } } }
     } }
 }
+/// Ce qu'ouvre « Démarrer » : le bureau fourni, le Kickstart seul, ou un Workbench du dossier.
+struct ChoixDepart: View { @Environment(Appli.self) private var a; let m: Machine; var largeur: CGFloat = 210; let poser: (Machine) -> Void
+    static func valeurs(_ m: Machine, _ a: Appli) -> [(String, String)] {
+        if m.ppc { return [] }
+        return [("bureau", L("depart.bureau"))] + (Preparation.kickstart(m, a.roms).map { [("kickstart", "Kickstart " + $0.version)] } ?? []) + a.disquesSysteme.prefix(20).map { ($0.id, $0.nom) }
+    }
+    var body: some View { Choix(actif: m.departChoisi(a.roms, disques: a.disquesSysteme.map(\.id)), valeurs: Self.valeurs(m, a), largeur: largeur) { var n = m; n.depart = $0; poser(n) } } }
 struct ChoixDefinition: View { let m: Machine; var largeur: CGFloat = 210; let poser: (Machine) -> Void
     var body: some View { Choix(actif: m.definitionChoisie, valeurs: m.definitions.map { ($0, $0.isEmpty ? L("ecran.origine") : $0 == "ecran" ? L("ecran.mac") : $0.replacingOccurrences(of: "x", with: " × ")) }, largeur: largeur) { var n = m; n.poserDefinition($0); poser(n) } } }
 struct ChoixBureau: View { let m: Machine; var largeur: CGFloat = 210; let poser: (Machine) -> Void

@@ -44,6 +44,7 @@ import SwiftUI
         case "echantillon": let l = a.titres; return stride(from: 0, to: l.count, by: max(1, l.count / (Int(x) ?? 40))).map { "\(l[$0].nom)|\(l[$0].type ?? "")|\(l[$0].annee ?? 0)|\(l[$0].auteur)|d\(l[$0].disques.count)|c\((l[$0].copies?.count ?? 0) + 1)" }.joined(separator: "\n   ") + "\ntypes=\(a.titres.reduce(into: [String: Int]()) { $0[$1.type ?? "", default: 0] += 1 }) refs=\(a.titres.filter { $0.reference != nil }.count) astuces=\(a.titres.filter { a.astuces.pour($0.nom) != nil }.count)"
         case "bureau": a.lancerBureau(); return await partie(a)
         case "carte": if var m = a.machines.first(where: { $0.id == x }) { m.carte = y.isEmpty ? nil : y; m.ecran = o.count > 3 && !o[3].isEmpty ? o[3] : nil; m.bureau = o.count > 4 ? o[4] : nil; a.enregistrer(m); return "ok" }; return "absente"
+        case "depart": if var m = a.machines.first(where: { $0.id == x }) { m.depart = y.isEmpty ? nil : y; a.enregistrer(m); return m.departChoisi(a.roms, disques: a.disquesSysteme.map(\.id)) }; return "absente"
         case "kickstart": if var m = a.machines.first(where: { $0.id == x }) { m.kickstart = y; a.enregistrer(m); return "ok" }; return "absente"
         case "machine": a.lancerMachine(a.machines.first { $0.id == x } ?? a.machines[0]); return await partie(a)
         case "reprendre": guard let t = a.partie?.titre ?? a.titre, let s = a.parties.first else { return "aucune" }; a.lancer(t, etat: s); return await partie(a)

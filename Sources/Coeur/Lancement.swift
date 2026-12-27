@@ -133,6 +133,13 @@ public struct Preparation: Sendable {
 
     // MARK: Choix automatiques
 
+    /// Workbench ou AmigaOS 68k qu'une machine peut démarrer. Les disquettes Kickstart de l'Amiga 1000 n'en sont pas.
+    public static func disqueSysteme(_ t: Titre) -> Bool {
+        guard t.nature == .disquette || t.nature == .disqueDur else { return false }
+        let n = (t.nom + " " + t.id).lowercased()
+        return n.range(of: "kickstart") == nil && n.range(of: #"\b(workbench|amiga ?os)\b|\bwb ?[123]\b"#, options: .regularExpression) != nil
+    }
+
     /// Une archive de programme démarre sous AROS, dont elle emprunte les commandes et les bibliothèques, sauf si la machine impose un Kickstart.
     public static func kickstart(_ m: Machine, _ l: [RomTrouvee], pour t: Titre?) -> RomTrouvee? {
         if let t, t.nature.archive || t.nature == .programme, m.kickstart.isEmpty { return nil }

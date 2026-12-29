@@ -103,6 +103,7 @@
  "cfg.programme": "Aucun programme Amiga trouvé dans cette archive.",
  "cfg.protection": "Le jeu démarre, puis demande un code de son manuel.",
  "cfg.puces": "Le programme demande un Amiga AGA, comme le 1200.",
+ "cfg.saisie": "Le programme pose une question : réponds au clavier.",
  "cfg.son": "Le son joue, mais l’écran reste vide.",
  "cfg.verifie": "Démarrage vérifié",
  "chercher.mac": "Chercher dans la bibliothèque",

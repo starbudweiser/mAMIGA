@@ -10,9 +10,11 @@ public enum Message: Equatable, Sendable {
     case disqueDur              // à installer sur un disque dur
     case lecture                // disquette illisible
     case protection             // code du manuel
+    case saisie                 // une question dans une fenêtre AmigaDOS : le programme attend une touche ou un nom
+    case commande               // AmigaDOS refuse la commande : le programme n'est pas parti
     case repos                  // écran « insère une disquette » du Kickstart
     /// Motif enregistré avec le réglage ; vide pour ce qui n'est pas un échec.
-    public var motif: String { switch self { case .disque, .volume: return ""; case .bureau: return "icone"; case .panne: return "erreur"; case .memoire: return "memoire"; case .puces: return "puces"; case .kick13, .kickstart: return "kickstart"; case .disqueDur: return "installer"; case .lecture: return "lecture"; case .protection: return "protection"; case .repos: return "disque" } }
+    public var motif: String { switch self { case .disque, .volume: return ""; case .bureau: return "icone"; case .panne: return "erreur"; case .memoire: return "memoire"; case .puces: return "puces"; case .kick13, .kickstart: return "kickstart"; case .disqueDur: return "installer"; case .lecture: return "lecture"; case .protection: return "protection"; case .commande: return "invite"; case .saisie: return "saisie"; case .repos: return "disque" } }
 }
 
 public enum Lecture {
@@ -30,11 +32,18 @@ public enum Lecture {
         (motif(#"(?:need|requir|must|only|have to)\w*.{0,40}(?:hard ?(?:disk|drive)|hd install)|(?:boot|start) from (?:your |the |a )?(?:hd\b|hard)"#), .disqueDur),
         (motif(#"(?:read|disk|load\w*|track|checksum|dos|i/o) error|not a dos disk|unreadable|error (?:reading|loading|on track)|lesefehler|erreur de lecture"#), .lecture),
         (motif(#"protect(?:ion|io)|kopierschutz|code ?wheel|(?:enter|type|give|find|look).{0,50}\b(?:word|code|number|symbol)\b.{0,60}(?:page|manual|line|book)|(?:page|seite)\W{0,3}\d+.{0,40}(?:line|word|paragraph|ligne|mot|zeile|wort)|(?:manual|handbuch|manuel).{0,40}(?:page|seite)"#), .protection),
-        (motif(#"\d\.\d ?rom\b.{0,60}commodore|bootable (?:media|disk)|waiting for boot"#), .repos)]
+        (motif(#"\d\.\d ?rom\b.{0,60}commodore|bootable (?:media|disk)|waiting for boot|^\W*a[re]os\W*$"#), .repos),
+        (motif(#"file is not executable|unknown command|object not found|file not found|returncode \d+|can.?t load"#), .commande)]
     private static let volume = motif(#"insert volume\W{0,3}(.{1,31}?)\W{0,3}(?:in any drive|in drive|retry|cancel|$)"#)
     private static let titreBureau = motif(#"commodore.{0,3}amiga.{0,8}all.{0,2}rights|amiga workbench|workbench (?:release|screen)|free mem"#), invite = motif(#"\b[1-9][>.]\s?(?:$|sys|\S+:)|release \d\.\d|amiga ?rom|new cli|amigados"#)
     private static let nombres = ["a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "l": 1, "i": 1, "ii": 2, "iii": 3, "iv": 4, "first": 1, "second": 2, "third": 3, "fourth": 4, "1st": 1, "2nd": 2, "3rd": 3, "4th": 4,
                                   "erste": 1, "zweite": 2, "dritte": 3, "premiere": 1, "deuxieme": 2, "seconde": 2, "troisieme": 3, "secondo": 2, "terzo": 3]
+
+    private static let question = motif(#"\by ?/ ?n\b|\bj ?/ ?n\b|(?:select|choose|which|press|type|enter|hit|pick|wahl|waehl|druck|taste|appuy|choisi|scegli|premi|nacisnij|wybierz)\w*.{0,60}(?:key|\b[1-9]\b|f[1-9]|mouse|keyboard|return|enter|option|name|language|taste|touche|tasto)|(?:your|dein|ihr|votre|tuo) name"#)
+    /// Une fenêtre AmigaDOS pose une question.
+    public static func demande(_ lignes: [String]) -> Bool {
+        let t = lignes.joined(separator: " ").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US")).lowercased(); return question.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
+    }
 
     /// Les lignes lues à l'écran, dans l'ordre. nil : rien de particulier, ou un simple écran-titre.
     public static func message(_ lignes: [String]) -> Message? {

@@ -11,12 +11,16 @@ final class LectureTests: XCTestCase {
             (["Sorry, not enough memory"], .memoire), (["This game requires 1 MB"], .memoire), (["This game requires an A1200 or A4000"], .puces), (["AGA only!"], .puces), (["Requires Kickstart 2.04"], .kickstart),
             (["This program does not work on A1200"], .kick13), (["You need a hard disk to run this game"], .disqueDur), (["Read error on track 12"], .lecture),
             (["SELECTIONNER LES SYMBOLES CORRESPONDANTS", "A LA POSITION U15", "DE LA ROUE DE PROTECTION"], .protection), (["Enter the third word of line 4, page 12 of the manual"], .protection),
-            (["3.1 ROM 48.868", "Copyright • 1985-1993", "Commodore-Amiga, Inc."], .repos), (["Waiting for bootable media"], .repos),
+            (["3.1 ROM 48.868", "Copyright • 1985-1993", "Commodore-Amiga, Inc."], .repos), (["Waiting for bootable media"], .repos), (["aeos"], .repos), (["1> start: file is not executable", "1>"], .commande),
             (["SUPERFROG", "START GAME", "OPTIONS", "©1993 TEAM 17 SOFTWARE LTD"], nil), (["1 PLAYER", "2 PLAYER", "NEW LEVEL", "FUN"], nil), (["CRACKED BY", "CALL OUR BOARDS", "1200 BAUD"], nil),
             (["System Request", "Please insert volume", "king2", "in any drive", "Retry", "Cancel"], .volume("king2")), (["Caribbean Desaster (ECS/HD/GERMAN)", "Please boot from your hd and install the game!", "1>"], .disqueDur),
             (["Copyright © 1985-1993 Commodore-Amiga, Inc. All Rights Reserved.", "global domination 1"], .bureau), (["Copyright @1987 Commodore-Amiga, Inc.", "All rights reserved.", "Release 1.3"], nil), (["Copyright @1987 Commodore-Amiga, Inc.", "All rights reserved."], nil),
             (["To install Megafortress onto a hard disk, boot your hard disk normally", "Please Wait..."], nil), ([], nil)]
         for (l, m) in cas { XCTAssertEqual(Lecture.message(l), m, l.joined(separator: " / ")) }
+    }
+    func testQuestions() {
+        for l in [["Select :", "1) Mouse + Keyboard", "2) Keyboard"], ["What is your name? _"], ["Do you want the trainer (Y/N)?"]] { XCTAssertTrue(Lecture.demande(l), l[0]) }
+        for l in [["Copyright @1987 Commodore-Amiga, Inc.", "All rights reserved.", "Release 1.3", "1>"], ["Now loading BATTLES.AMI...."]] { XCTAssertFalse(Lecture.demande(l), l[0]) }
     }
     private func t(_ c: String, _ n: UInt32) -> Analyseur.Trouvaille { .init(chemin: c, nature: .disquette, octets: 901_120, crc: n) }
     func testSeries() {
@@ -47,9 +51,19 @@ final class JugementTests: XCTestCase {
     func testDemarrageTardif() {
         func r(_ n: UInt32) -> Regard { Regard((0..<3072).map { UInt32($0) &* 7919 &* n & 0xffffff }) }
         let cli = Regard([UInt32](repeating: 0xa0a0a0, count: 3000) + [UInt32](repeating: 0, count: 72)); XCTAssertTrue(cli.invite)
-        var tard = Jugement(repos: nil); for _ in 0..<20 { tard.voir(cli) }; for k in 1...5 { tard.voir(r(UInt32(k))) }
+        var tard = Jugement(); for _ in 0..<20 { tard.voir(cli) }; for k in 1...5 { tard.voir(r(UInt32(k))) }
         XCTAssertEqual(tard.verdict(vivant: true).etat, .verifie)
-        var retour = Jugement(repos: nil); for k in 1...5 { retour.voir(r(UInt32(k))) }; for _ in 0..<20 { retour.voir(cli) }
+        var retour = Jugement(); for k in 1...5 { retour.voir(r(UInt32(k))) }; for _ in 0..<20 { retour.voir(cli) }
         XCTAssertEqual(retour.verdict(vivant: true).motif, "invite")
+    }
+}
+final class RegardTests: XCTestCase {
+    /// Le même écran d'attente, recadré autrement, reste reconnu ; un autre dessin non.
+    func testRecadrage() {
+        func ecran(_ l: Int, _ h: Int, _ dx: Int, _ dy: Int, _ graine: Int) -> Regard { Regard(largeur: l, hauteur: h) { x, y in let a = x - dx, b = y - dy; return a >= 0 && b >= 0 && a < 240 && b < 160 ? UInt32(((a / 30 + b / 20 * graine) % 5) * 0x303030) : 0xf0f0f0 } }
+        var j = Jugement(repos: [ecran(640, 400, 200, 100, 3)]); for _ in 0..<12 { j.voir(ecran(752, 576, 260, 220, 3)) }
+        XCTAssertEqual(j.verdict(vivant: true).motif, "disque")
+        var k = Jugement(repos: [ecran(640, 400, 200, 100, 3)]); for _ in 0..<12 { k.voir(ecran(752, 576, 260, 220, 2)) }
+        XCTAssertNotEqual(k.verdict(vivant: true).motif, "disque")
     }
 }

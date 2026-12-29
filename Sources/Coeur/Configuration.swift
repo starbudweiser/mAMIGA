@@ -89,16 +89,27 @@ public enum ConfigAuto {
 public struct Regard: Sendable, Equatable {
     public static let l = 64, h = 48
     public let points: [UInt32]
+    /// Le dessin seul, sans ses marges : le même écran se reconnaît quel que soit le recadrage.
+    public private(set) var forme: [UInt32] = []
     public init(_ p: [UInt32]) { points = p.map { $0 & 0xf0f0f0 } }
     public init(largeur: Int, hauteur: Int, _ pixel: (Int, Int) -> UInt32) {
         var p: [UInt32] = []; p.reserveCapacity(Self.l * Self.h)
         for y in 0..<Self.h { for x in 0..<Self.l { p.append(pixel((x * 2 + 1) * largeur / (Self.l * 2), (y * 2 + 1) * hauteur / (Self.h * 2))) } }
         self.init(p)
+        let fond = pixel(2, hauteur / 2) & 0xf0f0f0; var a = largeur, b = -1, c = hauteur, d = -1
+        for y in stride(from: 0, to: hauteur, by: 3) { for x in stride(from: 0, to: largeur, by: 3) where pixel(x, y) & 0xf0f0f0 != fond { a = min(a, x); b = max(b, x); c = min(c, y); d = max(d, y) } }
+        guard b - a > 24, d - c > 24 else { return }
+        for y in 0..<24 { for x in 0..<32 { forme.append(pixel(a + (x * 2 + 1) * (b - a) / 64, c + (y * 2 + 1) * (d - c) / 48) & 0xf0f0f0) } }
     }
+    /// Part de l'écran qui n'est pas du fond, de 0 à 1.
+    public var garni: Double { 1 - Double(comptes.values.max() ?? 0) / Double(max(1, points.count)) }
+    /// Nombre de couleurs vraiment présentes.
+    public var couleurs: Int { comptes.values.filter { $0 >= 3 }.count }
     /// Part des points qui diffèrent, de 0 à 1.
     public func ecart(_ r: Regard) -> Double { guard points.count == r.points.count, !points.isEmpty else { return 1 }; return Double(zip(points, r.points).lazy.filter { $0 != $1 }.count) / Double(points.count) }
     /// Même écran d'attente : les dessins se recouvrent. Deux écrans presque noirs ne se ressemblent pas pour autant.
     func ressemble(_ r: Regard) -> Bool {
+        if !forme.isEmpty, forme.count == r.forme.count, zip(forme, r.forme).lazy.filter({ $0 == $1 }).count > forme.count * 80 / 100 { return true }
         guard ecart(r) < 0.12, let fond = r.comptes.max(by: { $0.value < $1.value })?.key else { return false }
         var deux = 0, un = 0; for (a, b) in zip(points, r.points) { let x = a != fond, y = b != fond; if x && y { deux += 1 }; if x || y { un += 1 } }
         return un == 0 || deux * 2 > un
@@ -129,12 +140,12 @@ public struct Jugement: Sendable {
     /// Ce que le texte de l'écran a appris : disquettes demandées et obtenues, dernière demande ou panne.
     public var demandes = 0, message: Message?
     private var dernier: Regard?, precedent: Regard?, figees = 0
-    private let repos: Regard?          // écran de la même machine sans disque
-    public init(repos: Regard?) { self.repos = repos }
+    private let repos: [Regard]          // écrans de la même machine sans disque
+    public init(repos: [Regard] = []) { self.repos = repos }
     public mutating func voir(_ r: Regard) {
-        vues += 1; figes = precedent == r ? figes + 1 : 0; figees = precedent == r && (r.invite || r.erreur || repos.map { r.ecart($0) < 0.12 } ?? false) ? figees + 1 : 0; precedent = r
-        if r.vide || r.erreur || r.invite || (repos.map { !$0.vide && r.ressemble($0) } ?? false) { suite = 0 } else { suite += 1; longue = max(longue, suite) }
-        if r.erreur { erreurs += 1 } else if let repos, !repos.vide, r.ressemble(repos) { attentes += 1 } else if r.invite { invites += 1 } else if !r.vide {
+        vues += 1; figes = precedent == r ? figes + 1 : 0; figees = precedent == r && (r.invite || r.erreur || repos.contains { r.ecart($0) < 0.12 || r.ressemble($0) }) ? figees + 1 : 0; precedent = r
+        if r.vide || r.erreur || r.invite || repos.contains(where: { r.ressemble($0) }) { suite = 0 } else { suite += 1; longue = max(longue, suite) }
+        if r.erreur { erreurs += 1 } else if repos.contains(where: { r.ressemble($0) }) { attentes += 1 } else if r.invite { invites += 1 } else if !r.vide {
             bonnes += 1; if let d = dernier, d.ecart(r) > 0.01 { bouge = true }; dernier = r
         }
     }
@@ -147,13 +158,13 @@ public struct Jugement: Sendable {
     /// Images de suite sans aucun changement.
     public private(set) var figes = 0
     /// Assez d'indices pour s'arrêter avant la fin.
-    public var suffisant: Bool { bonnes >= 6 && erreurs == 0 && (message == nil || message == .protection || message == .bureau) && (bouge || son) }
+    public var suffisant: Bool { bonnes >= 6 && erreurs == 0 && (message == nil || message == .protection || message == .bureau || message == .saisie) && (bouge || son) }
     /// `fixe` : un bureau attend sans bouger, c'est normal.
     public func verdict(vivant: Bool, fixe: Bool = false, demo: Bool = false) -> (etat: Config.Etat, motif: String) {
         if !vivant { return (.echec, "plante") }
         if erreurs > 0 { return (.echec, "erreur") }
         // Le texte lu l'emporte sur les images : un écran d'excuses bouge parfois, avec de la musique.
-        if let m = message { if m == .protection || m == .bureau { return (.verifie, m.motif) }; if m.motif.isEmpty {} else if !fixe { return (.echec, m.motif) } }
+        if let m = message { if m == .protection || m == .bureau || m == .saisie { return (.verifie, m.motif) }; if m.motif.isEmpty {} else if !fixe { return (.echec, m.motif) } }
         if fixe && bonnes + invites >= 2 && bonnes + invites > attentes { return (.verifie, "") }
         if bonnes >= 2 && (bouge || son) && bonnes >= invites { return (.verifie, "") }
         // Une intro se termine et rend la main : elle a bien tourné.

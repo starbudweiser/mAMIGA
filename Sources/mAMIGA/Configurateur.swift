@@ -143,13 +143,17 @@ import Partage
     private func present(_ a: Appli, _ racine: URL, _ t: Titre) -> Bool { a.reglages.dossier == racine && FileManager.default.fileExists(atPath: racine.appendingPathComponent(Chemin.fichier(t.id)).path) }
     private func noter(_ a: Appli, _ t: Titre, _ c: Config) { a.biblio.noter(t.id) { if $0.machine == nil { $0.config = c } }; a.remplacer(t.id) }
 
-    /// Écran de la machine sans disque, pour reconnaître un titre qui n'a pas démarré.
-    @ObservationIgnored private var repos: [String: Regard] = [:]
-    private func auRepos(_ a: Appli, _ p: Preparation, _ d: Dossiers, _ m: Machine, _ roms: [RomTrouvee], _ r: Preparation.Reglages) async -> Regard? {
+    /// Écrans de la machine sans disque, pour reconnaître un titre qui n'a pas démarré. Le recadrage évolue et AROS s'anime : plusieurs vues.
+    @ObservationIgnored private var repos: [String: [Regard]] = [:]
+    private func auRepos(_ a: Appli, _ p: Preparation, _ d: Dossiers, _ m: Machine, _ roms: [RomTrouvee], _ r: Preparation.Reglages) async -> [Regard] {
         let cle = m.modele + m.kickstart; if let x = repos[cle] { return x }
-        guard let e = try? await Self.ouvrir(p, d, nil, m, roms, r) else { return nil }
-        for _ in 0..<40 where partage_images_total(e.partage) < 500 && e.enMarche && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(150)) }
-        let x = e.regard(); await e.arreter(); if let x, !x.vide { repos[cle] = x }; return x
+        guard let e = try? await Self.ouvrir(p, d, nil, m, roms, r) else { return [] }
+        var l: [Regard] = []; let debut = Date()
+        for palier in m.kickstart == "aros" ? stride(from: UInt32(500), through: 2_900, by: 150) : stride(from: UInt32(500), through: 2_300, by: 600) {
+            while partage_images_total(e.partage) < palier, e.enMarche, !Task.isCancelled, Date().timeIntervalSince(debut) < 40 { try? await Task.sleep(for: .milliseconds(40)) }
+            if let x = e.regard(), !x.vide, !l.contains(x) { l.append(x) }
+        }
+        let entier = e.enMarche && partage_images_total(e.partage) >= 2_300; await e.arreter(); if entier, !l.isEmpty { repos[cle] = l }; return l
     }
     private nonisolated static func ouvrir(_ p: Preparation, _ d: Dossiers, _ t: Titre?, _ m: Machine, _ roms: [RomTrouvee], _ r: Preparation.Reglages) async throws -> Session {
         try await Task.detached(priority: .utility) {
@@ -158,17 +162,17 @@ import Partage
         }.value
     }
     private func essai(_ a: Appli, _ p: Preparation, _ d: Dossiers, _ t: Titre, _ m: Machine, _ roms: [RomTrouvee], _ r: Preparation.Reglages) async -> (Jugement, Bool, CGImage?)? {
-        var j = Jugement(repos: t.nature == .disquette || t.nature == .cd || t.nature == .disqueDur ? await auRepos(a, p, d, m, roms, r) : nil)
+        var j = Jugement(repos: t.nature == .disquette || t.nature == .cd || t.nature == .disqueDur ? await auRepos(a, p, d, m, roms, r) : [])
         guard let e = try? await Self.ouvrir(p, d, t, m, roms, r) else { return nil }
         // Durée comptée en temps Amiga (90 s) : le résultat ne dépend pas de la vitesse du Mac. 25 s réelles au plus.
         // Une console montre d'abord son logo animé, qui ne dit rien du disque.
-        let debut = Date(); var prochain: UInt32 = m.console ? 1_100 : 250, image: CGImage?, appuis = 0, richesse = 0, lu: Regard?, disque = 0, depuis: UInt32?; let volumes = p.volumes(t)
+        let debut = Date(); var prochain: UInt32 = m.console ? 1_100 : 250, image: CGImage?, appuis = 0, richesse = 0, lu: Regard?, disque = 0, depuis: UInt32?, lectures = 0; let volumes = p.volumes(t)
         while e.enMarche, !Task.isCancelled, !suspendu, partage_images_total(e.partage) < 4_500, Date().timeIntervalSince(debut) < (partage_images_total(e.partage) < 2_500 ? 60 : 25) {
             try? await Task.sleep(for: .milliseconds(60)); let n = partage_images_total(e.partage); guard n >= prochain else { continue }; prochain = n + 150
             if !j.son, e.sonore() { j.son = true }; partage_poser_son_lu(e.partage, partage_son_ecrit(e.partage))        // personne n'écoute : l'anneau est vidé
             if let x = e.regard() { let b = j.bonnes; j.voir(x); if j.bonnes > b, let i = e.image() { let c = Session.richesse(i); if c > richesse { image = i; richesse = c } } }
             // Écran immobile : son texte dit souvent quoi faire, ou pourquoi ça ne marche pas.
-            if let m = j.message, let x = depuis, ![.protection, .repos, .bureau].contains(m), !m.motif.isEmpty, n >= x + 700 { break }
+            if let m = j.message, let x = depuis, ![.protection, .repos, .bureau, .saisie].contains(m), !m.motif.isEmpty, n >= x + 700 { break }
             // Le bureau aperçu a laissé la place au jeu.
             if let m = j.message, m != .protection, let x = e.regard(), !x.vide, let y = lu, x.ecart(y) > 0.3 { j.message = nil }
             if let x = e.regard(), x.vide ? e.trace() : j.figes >= 1 && lu.map({ $0.ecart(x) > 0.004 }) ?? true, let i = e.image() {
@@ -183,7 +187,11 @@ import Partage
             }
             if j.perdu { break }
             // Avant de conclure, un dernier regard au texte : une animation ne prouve rien si l'écran réclame une disquette.
-            if j.suffisant, n >= 2_250 { if let i = e.image(), let x = await Lecteur.message(i), x != .protection, !x.motif.isEmpty { j.message = x }; break }
+            // AROS attend une disquette derrière des yeux qui bougent et ne montre son texte que par moments : trois lectures.
+            if j.suffisant, n >= 2_250 {
+                if let i = e.image(), let x = await Lecteur.message(i), x != .protection, !x.motif.isEmpty { j.message = x; break }
+                lectures += 1; if m.kickstart != "aros" || !(t.nature == .disquette || t.nature == .cd) || lectures >= 4 { break }
+            }
             // Fenêtre AmigaDOS immobile : beaucoup de disquettes attendent « Entrée » après une notice.
             if j.figes >= 2, j.figes % 3 == 2, let x = e.regard(), x.invite { partage_touche(e.partage, 13, true); try? await Task.sleep(for: .milliseconds(50)); partage_touche(e.partage, 13, false) }
             // Écran-titre immobile : un appui sur « feu » et un clic, pour voir si le jeu réagit.
@@ -191,6 +199,10 @@ import Partage
         }
         if ProcessInfo.processInfo.environment["MAMIGA_ESSAI"] != nil { print("essai", t.nom, m.nom, m.kickstart, String(format: "%.1f s", Date().timeIntervalSince(debut)), partage_images_total(e.partage), "bonnes", j.bonnes, "bouge", j.bouge, "son", j.son, "invites", j.invites, "attentes", j.attentes, "erreurs", j.erreurs, "vues", j.vues, "demandes", j.demandes, "message", j.message.map { "\($0)" } ?? "-"); fflush(stdout) }
         if let d = Essai.planche, let i = e.image() { Images.ecrire(i, d.appendingPathComponent(Preparation.cle(t.id) + "-\(m.id)\(m.large == true ? "L" : "")-\(m.kickstart == "aros" ? "aros" : "rom").jpg"), type: "public.jpeg") }
+        // Sous AROS, une disquette qui finit sur un écran nu n'a rien lancé.
+        if m.kickstart == "aros", t.nature == .disquette, j.message == nil, let x = e.regard(), x.vide || x.couleurs <= 2 || x.garni < 0.05 { j.message = .repos }
+        // Une question dans une fenêtre AmigaDOS : le programme attend l'utilisateur, il a démarré.
+        if j.message == nil, let x = e.regard(), x.invite, let i = e.image(), Lecture.demande(await Lecteur.lire(i)) { j.message = .saisie }
         let vivant = e.enMarche, coupe = Task.isCancelled || suspendu; await e.arreter()
         return coupe ? nil : (j, vivant, image)
     }

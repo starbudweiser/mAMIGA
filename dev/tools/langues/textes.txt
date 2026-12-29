@@ -567,3 +567,4 @@ cfg.donnees|Disque de données : il s'utilise avec un autre titre.|Data disk: it
 cfg.manuel|Tu as demandé un autre réglage.|You asked for another setup.|Has pedido otro ajuste.|Hai chiesto un'altra impostazione.
 cfg.fige|Le programme se fige au démarrage.|The program freezes at start-up.|El programa se bloquea al arrancar.|Il programma si blocca all'avvio.
 rap.donnees|Disques à utiliser avec un autre titre|Disks used with another title|Discos para usar con otro título|Dischi da usare con un altro titolo
+cfg.saisie|Le programme pose une question : réponds au clavier.|The program asks a question: answer with the keyboard.|El programa hace una pregunta: responde con el teclado.|Il programma fa una domanda: rispondi con la tastiera.

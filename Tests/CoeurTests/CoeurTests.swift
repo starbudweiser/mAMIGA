@@ -91,7 +91,7 @@ final class CoeurTests: XCTestCase {
         func g(_ f: (Int, Int) -> UInt32) -> Regard { Regard(largeur: 640, hauteur: 512, f) }
         let noir = g { _, _ in 0 }, repos = g { x, y in x > 300 && y > 200 ? 0xff8800 : 0x441144 }, invite = g { x, y in y < 20 ? 0x6688bb : 0xaaaaaa }, erreur = g { x, y in y < 120 && (x < 30 || x > 610 || y < 25 || y > 95) ? 0xff0000 : 0 }
         func jeu(_ k: Int) -> Regard { g { x, y in UInt32((x / 40 + k) % 9) << 20 | UInt32(y / 40 % 7) << 12 } }
-        func juger(_ l: [Regard], son: Bool = false, vivant: Bool = true) -> String { var j = Jugement(repos: repos); j.son = son; l.forEach { j.voir($0) }; let v = j.verdict(vivant: vivant); return v.etat.rawValue + ":" + v.motif }
+        func juger(_ l: [Regard], son: Bool = false, vivant: Bool = true) -> String { var j = Jugement(repos: [repos]); j.son = son; l.forEach { j.voir($0) }; let v = j.verdict(vivant: vivant); return v.etat.rawValue + ":" + v.motif }
         XCTAssertEqual(juger([noir, jeu(0), jeu(1), jeu(2)]), "verifie:"); XCTAssertEqual(juger([repos, repos, repos]), "echec:disque"); XCTAssertEqual(juger([noir, invite, invite]), "echec:invite")
         XCTAssertEqual(juger([jeu(0), jeu(1), erreur]), "echec:erreur"); XCTAssertEqual(juger([noir, noir], son: true), "incertain:son"); XCTAssertEqual(juger([noir]), "incertain:noir"); XCTAssertEqual(juger([jeu(0)], vivant: false), "echec:plante")
     }

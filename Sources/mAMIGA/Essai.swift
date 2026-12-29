@@ -80,6 +80,12 @@ import SwiftUI
             let h = Timer(timeInterval: 0.008, repeats: true) { _ in MainActor.assumeIsolated { let t = DispatchTime.now().uptimeNanoseconds; principal = max(principal, Double(t - dernier) / 1e6); dernier = t; let v = (i / 60) % 2 == 0 ? pas : -pas; i += 1; a.entrees.glisser(v, v / 2) } }; RunLoop.main.add(h, forMode: .common)
             let d = await mesure.value; h.invalidate(); guard !d.isEmpty else { return "AUCUN MOUVEMENT" }
             return String(format: "%d images, médiane %.0f ms, 95 %% %.0f, maximum %.0f ; fil principal au pire %.0f ms", d.count, d[d.count / 2], d[d.count * 95 / 100], d.last!, principal)
+        case "voir": // rendu réel dans un panneau minuscule et presque transparent, sans prendre la main : images affichées par seconde, par rendu
+            guard let s = a.partie?.session, let v = EcranMetal(session: s, entrees: Entrees()), let e = NSScreen.main else { return "aucune partie" }
+            let w = NSPanel(contentRect: NSRect(x: e.frame.minX + 4, y: e.frame.minY + 4, width: 40, height: 30), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            w.alphaValue = 0.03; w.ignoresMouseEvents = true; w.level = .floating; w.contentView = v; w.orderFrontRegardless(); defer { w.orderOut(nil); w.contentView = nil }
+            var r = ""; for f in [false, true] { v.fluide = f; try? await Task.sleep(for: .milliseconds(400)); let n = v.dessinees; try? await Task.sleep(for: .seconds(3)); r += "fluide=\(f) : \((v.dessinees - n) / 3) images/s ; " }
+            return r + "\(e.maximumFramesPerSecond) Hz"
         case "bouton": if let p = a.partie?.session?.partage { partage_poser_souris_boutons(p, UInt32(x) ?? 0) }; return "ok"
         case "rendu": a.reglages.rendu = Rendu(rawValue: x) ?? .net; return "ok"
         case "quitter": a.partie?.quitter(); for _ in 0..<100 where a.partie != nil { try? await Task.sleep(for: .milliseconds(50)) }; return "\(a.partie == nil)"

@@ -143,7 +143,10 @@ public struct Preparation: Sendable {
 
     /// Une archive de programme démarre sous AROS, dont elle emprunte les commandes et les bibliothèques, sauf si la machine impose un Kickstart.
     public static func kickstart(_ m: Machine, _ l: [RomTrouvee], pour t: Titre?) -> RomTrouvee? {
-        if let t, t.support != "WHDLoad", t.nature.archive || t.nature == .programme, m.kickstart.isEmpty { return nil }
+        if let t, t.support != "WHDLoad", t.nature.archive || t.nature == .programme, m.kickstart.isEmpty {
+            // Une démo parle directement aux puces et au Kickstart de l'époque : un vrai, 3.x, lui convient mieux.
+            return t.genre == .demo ? kickstart(m, l).flatMap { $0.version.hasPrefix("3") ? $0 : nil } : nil
+        }
         // Un Workbench demande un Kickstart de sa génération : 1.x, 2.x ou 3.x.
         if let t, m.kickstart.isEmpty, let v = DisqueSysteme.version(t) { return generation(m, l, v) ?? kickstart(m, l) }
         return kickstart(m, l)
@@ -183,10 +186,13 @@ public struct Preparation: Sendable {
         }
         if let v = DisqueSysteme.version(t) { return v.hasPrefix("1") ? "a500" : v.hasPrefix("2") ? "a600" : "a1200" }
         if s.range(of: #"0[46]0\b|68060|68040|\bwos\b|warp"#, options: .regularExpression) != nil { return "a1200x" }
+        // Un disque dur système déjà installé : le plus rapide, avec carte graphique.
+        if systemeInstalle(t) { return "a1200x" }
         // Les démos AGA livrées en archive visent en général un 68060 et beaucoup de mémoire.
         if t.genre == .demo, t.nature.archive, s.contains("aga") { return "a1200x" }
         if s.contains("aga") || t.nature == .disqueDur { return "a1200" }
-        if t.nature == .disquette, s.contains("ocs") || s.contains("ecs") || s.range(of: #"\(19(8\d|9[0-3])\)"#, options: .regularExpression) != nil { return "a500" }
+        // L'Amiga 1200 date de la fin de 1992 : avant, ou sans date connue, une disquette vise l'Amiga 500, et ses polygones débordent sur une machine plus rapide.
+        if t.nature == .disquette, s.contains("ocs") || s.contains("ecs") || (t.annee ?? 1985) <= 1993 || s.range(of: #"\(19(8\d|9[0-3])\)"#, options: .regularExpression) != nil { return "a500" }
         return "a1200"
     }
 
@@ -213,10 +219,15 @@ public struct Preparation: Sendable {
     static func materiel(_ m: Machine, aros: Bool, programme: Bool, zorro2: Bool = false) -> (modele: String, args: [String]) {
         var a: [String] = []
         // Sous AROS, des programmes se figent au hasard avec un 68020 (3 démarrages sur 12) et jamais avec un 68030 (17 sur 17).
-        let cpu = aros && programme ? max(68030, m.cpu) : m.cpu
+        var cpu = aros && programme ? max(68030, m.cpu) : m.cpu
+        // Le calcul flottant d'un 68060 reste coupé tant que 68060.library n'est pas chargée : un Kickstart d'origine plante. Le 68040 émulé va aussi vite.
+        if !aros { cpu = min(68040, cpu) }
         a += s("cpu_model=\(cpu)"); if cpu >= 68040 { a += s("fpu_model=\(cpu)") } else if cpu == 68030 { a += s("fpu_model=68882") }
         a += s("chipset=\(m.puces)")
         if m.exacte { a += s("cpu_speed=real") } else { a += s("cpu_speed=max"); if cpu >= 68020 { a += s("cachesize=16384") } }
+        // Le profil A1200 du moteur est précis au cycle : sans ces lignes, il coupe l'accélérateur en silence et un 68060 se traîne.
+        if !m.exacte && cpu >= 68020 || cpu >= 68030 { a += s("cycle_exact=false") }
+        if cpu >= 68030 { a += s("cpu_24bit_addressing=false") }
         var rapide = m.memoire; if aros && programme { rapide = max(rapide, 8) }        // AROS occupe plus de mémoire qu'un Kickstart d'époque
         // Une carte graphique Zorro II partage les 8 Mo de cet espace avec la mémoire rapide : avec les deux, l'écran reste noir.
         if zorro2 && cpu >= 68030 { a += s("mbresmem_size=\([16, 32, 64, 128].first { $0 >= rapide } ?? 128)") + s("fastmem_size=0") }
@@ -234,9 +245,12 @@ public struct Preparation: Sendable {
         let kick = Self.kickstart(m, l, pour: t), (dossierRom, fichierRom) = try roms(kick, etendue: Self.etendue(m, l)), aros = kick == nil
         let garde = parties(t?.id ?? "machine:" + m.id); try FileManager.default.createDirectory(at: garde, withIntermediateDirectories: true)
         // joyport_order=12 : la manette 2 du frontal va au port 2 de l'Amiga ; la valeur « auto » la débranche.
-        var o = ["amiberry_audio_rate=48000", "amiberry_joyport_order=12", "amiberry_stereo_separation=\(r.stereo)", "amiberry_sound_filter=\(r.filtre)", "amiberry_crop_overscan=\(r.recadrage ? "enabled" : "disabled")"], a: [String] = []
-        var programme = false
-        switch t?.nature {
+        var o = ["amiberry_audio_rate=48000", "amiberry_joyport_order=12", "amiberry_stereo_separation=\(r.stereo)", "amiberry_sound_filter=\(r.filtre)", "amiberry_crop_overscan=disabled", "cadrage=\(r.recadrage ? 1 : 0)"], a: [String] = []
+        var programme = false, bureau = t == nil || Self.systemeInstalle(t), m = m
+        if bureau || Self.workbenchColore(t, m), !m.console, !aros { m.exacte = false; m.cpu = 68040; m.memoire = max(32, m.memoire) }
+        if Self.workbenchColore(t, m), let sys = try poserWorkbench(t!, m) {
+            a += Self.s("filesystem2=rw,DH0:Workbench:" + (try simple(sys)) + ",0"); programme = true; bureau = true
+        } else { switch t?.nature {
         case .disquette:
             let d = try disquettes(t!), liste = atelier(t!).appendingPathComponent("disquettes.m3u")
             try d.map(\.path).joined(separator: "\n").write(to: liste, atomically: true, encoding: .utf8); o.append("contenu=" + liste.path)
@@ -271,15 +285,19 @@ public struct Preparation: Sendable {
                 let sys = try systemeAros(bureau: true); try preparerBureau(sys, m)
                 a += Self.s("filesystem2=rw,DH0:System:" + (try simple(sys)) + ",0"); programme = true
             }
-        }
-        // Carte graphique : pour le bureau et les disques durs. Les jeux sur disquette ne s'en servent pas, et elle empêche les sauvegardes d'état.
-        let carte = t == nil || t?.nature == .disqueDur ? m.carteBranchee(bureauAros: t == nil && aros) : nil
+        } }
+        // Carte graphique : pour les bureaux et les disques durs. Les jeux sur disquette ne s'en servent pas, et elle empêche les sauvegardes d'état.
+        let carte = bureau || t?.nature == .disqueDur ? m.carteBranchee(bureauAros: t == nil ? aros : bureau) : nil
         if let carte {
             a += Self.s("gfxcard_type=" + carte.type) + Self.s("gfxcard_size=\(carte.memoire)")
-            let d = m.definition(carte); o.append("modes=" + (carte.ecrans + ["\(d.0)x\(d.1)"]).joined(separator: ","))
+            // Un système installé retrouve l'écran qu'il a enregistré, dans tous les formats de couleurs. 15 définitions au plus.
+            let d = m.definition(carte); o.append("modes=" + (["\(d.0)x\(d.1)"] + (t == nil ? [] : ["640x480", "800x600", "1024x768", "1280x1024", "1600x1200", "1680x1050"]) + carte.ecrans).joined(separator: ","))
+            if t != nil { a += Self.s("rtg_modes=830") }
+            // Les écrans de Mac vont à 60 Hz : à 50, une image sur cinq serait doublée et le pointeur avancerait par à-coups.
+            if bureau { a += Self.s("ntsc=true") }
         }
         // Le bureau AROS s'ouvre en 25 s avec un 68040 et 16 Mo ; il lui faut plus d'une minute à la vitesse d'origine ou avec un 68030.
-        var m = m; if t == nil && aros { m.exacte = false; m.cpu = max(68040, m.cpu); m.memoire = max(16, m.memoire) }
+        if t == nil && aros { m.exacte = false; m.cpu = max(68040, m.cpu); m.memoire = max(16, m.memoire) }
         let h = Self.materiel(m, aros: aros, programme: programme || aros, zorro2: carte?.zorro2 ?? false)
         o.append("amiberry_model=" + (m.modele == "A500" && m.memoire == 0 ? "A500" : m.modele))
         if let f = fichierRom { o.append("amiberry_kickstart=" + f.path) }

@@ -175,6 +175,8 @@ rendu.tube|Écran 1084|1084 monitor|Monitor 1084|Monitor 1084
 proportions|Proportions|Aspect ratio|Proporciones|Proporzioni
 prop.43|4:3, comme d'origine|4:3, as original|4:3, como el original|4:3, come in origine
 prop.carres|Pixels carrés|Square pixels|Píxeles cuadrados|Pixel quadrati
+fluide|Mouvement régulier|Smooth motion|Movimiento uniforme|Movimento uniforme
+fluide.d|Adapte les 50 images par seconde de l'Amiga à un écran à 60 Hz|Fits the Amiga's 50 frames per second to a 60 Hz display|Adapta las 50 imágenes por segundo del Amiga a una pantalla de 60 Hz|Adatta le 50 immagini al secondo dell'Amiga a uno schermo a 60 Hz
 recadrage|Recadrage automatique|Automatic cropping|Recorte automático|Ritaglio automatico
 recadrage.d|Retire les bords vides de l'image|Removes the empty borders|Quita los bordes vacíos|Toglie i bordi vuoti
 plein.lancer|Plein écran au lancement|Full screen on start|Pantalla completa al iniciar|Schermo intero all'avvio

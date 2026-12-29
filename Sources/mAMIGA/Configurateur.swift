@@ -113,7 +113,7 @@ import Partage
             while suspendu, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(500)) }
             guard !Task.isCancelled, !a.disqueAbsent, a.reglages.dossier == racine else { return }
             guard let (j, vivant, image) = await essai(a, prep, d, u, m, roms, reg) else { if Task.isCancelled || suspendu { return }; continue }
-            let v = j.verdict(vivant: vivant, fixe: DisqueSysteme.version(t) != nil), k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: v.etat, motif: v.motif, signature: s)
+            let v = j.verdict(vivant: vivant, fixe: DisqueSysteme.version(t) != nil || Preparation.systemeInstalle(t)), k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: v.etat, motif: v.motif, signature: s)
             if v.etat == .verifie { if let n = Identification.parProgramme(t, c.programme, bible: Bible.commune, catalogue: a.catalogue) { a.biblio.noter(t.id) { $0.nomTrouve = n; $0.nom = n } }; if let image, a.biblio.titre(t.id)?.lance == nil { a.images.poser(image, titre: t.id) }; return noter(a, t, k) }
             if meilleur == nil || (meilleur!.etat == .echec && v.etat == .incertain) { meilleur = k }
         }

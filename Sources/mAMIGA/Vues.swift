@@ -328,7 +328,7 @@ struct VuePartie: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             C.nuit
-            if let s = p.session { Ecran(session: s, entrees: a.entrees, rendu: a.reglages.rendu, carres: a.reglages.carres).padding(.top, 10).padding(.bottom, 74).padding(.trailing, p.aide ? Self.largeurAide : 0) } else { Attente(titre: L("prepare"), detail: p.nom, part: -1).frame(width: 320).frame(maxHeight: .infinity) }
+            if let s = p.session { Ecran(session: s, entrees: a.entrees, rendu: a.reglages.rendu, carres: a.reglages.carres, fluide: a.reglages.fluide).padding(.top, 10).padding(.bottom, 74).padding(.trailing, p.aide ? Self.largeurAide : 0) } else { Attente(titre: L("prepare"), detail: p.nom, part: -1).frame(width: 320).frame(maxHeight: .infinity) }
             if !p.avis.isEmpty { Text(p.avis).police(12.5).foregroundStyle(C.titre).multilineTextAlignment(.center).padding(.horizontal, 14).padding(.vertical, 7).background(Capsule().fill(C.flottant)).padding(.bottom, 82) }
             HStack(spacing: 4) {
                 b(L(p.pause ? "reprendre" : "pause"), p.pause) { p.basculerPause() }; if p.etats { b(L("sauvegarder"), false) { p.sauvegarder() }; b(L("rembobiner"), false) { p.rembobiner() } }; b(L("aide"), p.aide) { p.aide.toggle() }.help(L("aide.d")); b(L("reglages"), p.options) { p.options.toggle() }; b(L("quitter"), false) { p.quitter() }

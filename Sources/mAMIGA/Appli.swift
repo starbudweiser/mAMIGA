@@ -348,7 +348,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     /// Machine choisie à la main, sinon celle trouvée par la configuration automatique, sinon la plus vraisemblable.
     func machine(pour t: Titre) -> Machine {
         if let m = t.machine { return machine(m) }
-        guard let c = t.config else { return machine(Preparation.machine(t)) }
+        guard let c = t.config, !ConfigAuto.perime(t) else { return machine(Preparation.machine(t)) }
         var m = machine(c.machine); if m.kickstart.isEmpty { m.kickstart = c.kickstart }; return m
     }
     /// « Amiga 1200 · Kickstart 3.1 » : réglage en clair d'un titre.
@@ -387,6 +387,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
             do {
                 if prep.cdManquant(t, m) { try await chercherCdPPC() }
                 if prep.whdloadManque(t) { dire(L("whdload.cours")); try await chercher(.whdload) }
+                if prep.workbenchManque(t, m) { dire(L("pilote.cours")); try? await chercher(.pilotes) }        // hors ligne : le Workbench s'ouvre dans ses couleurs d'origine
                 if prep.tablesManquent(t) { try? await chercher(.tables) }        // peu de jeux en ont besoin
                 if !m.ppc, t == nil, Preparation.kickstart(m, r, pour: nil) == nil { for c in prep.manquants(m) { dire(L(c == .pilotes ? "pilote.cours" : "scalos.cours")); try await chercher(c) } }
                 let plan = try await Task.detached(priority: .userInitiated) { try prep.plan(t, machine: m, roms: r, reglages: reg) }.value; guard partie === p else { return }; try p.demarrer(plan, etat: etat) }

@@ -73,6 +73,8 @@ Start with, on the machine's page, changes that. You can pick the original Kicks
 
 The disks of one Workbench are grouped into a single title, which starts from the right disk. Each machine only offers the versions it can run, and uses a Kickstart of the same generation: 1.x, 2.x or 3.x.
 
+A Workbench 3.0 or 3.1 opens in 256 colours, with a wallpaper and colour icons, at the resolution chosen for the machine (1280 × 720 to begin with). mAMIGA installs it in a copy, so your floppy and hard disks stay as they are. The Picasso96 driver is downloaded from Aminet the first time. To get the original display back, choose Graphics card, None, in Edit. A hard disk that already holds its own system, such as AmigaSYS, starts on the fast Amiga 1200 with a graphics card and keeps the display it was saved with. In that case your changes are written to the disk itself.
+
 In Machines, then Edit, you can set:
 
 - Accelerator card: the processor and memory of a Blizzard, a CyberStorm or another card. The maker's ROM is not emulated.
@@ -112,5 +114,6 @@ Without a controller, use the arrow keys to move and Ctrl to fire. Saving become
 
 - Right-click the title, then choose Set Up Again.
 - Pick another program: an archive often contains several.
-- Change the machine on the title's page. Recent demos often need the Amiga 1200 with a 68060.
+- Change the machine on the title's page. Recent demos often need the Amiga 1200 with a 68060. A demo from before 1993 whose polygons spill over the screen was written for the Amiga 500.
+- If the picture stutters, or looks blurred when it moves, try the other position of Smooth motion in Settings, Image. It fits the Amiga's 50 frames per second to 60 Hz displays.
 - If the title crashes with AROS, it probably needs an original Kickstart.

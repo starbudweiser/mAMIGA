@@ -13,6 +13,7 @@ import SwiftUI
     var majAuto: Bool { didSet { garder("majAuto", majAuto) } }
     var rendu: Rendu { didSet { garder("rendu", rendu.rawValue) } }
     var carres: Bool { didSet { garder("carres", carres) } }
+    var fluide: Bool { didSet { garder("fluide", fluide) } }
     var recadrage: Bool { didSet { garder("recadrage", recadrage) } }
     var pleinEcran: Bool { didSet { garder("pleinEcran", pleinEcran) } }
     var stereo: Int { didSet { garder("stereo", stereo) } }
@@ -36,9 +37,9 @@ import SwiftUI
 
     init() {
         let d = UserDefaults.standard
-        d.register(defaults: ["theme": "sombre", "langue": "", "taille": 1.0, "texte": 1.0, "majAuto": true, "rendu": "tube", "recadrage": true, "stereo": 6, "filtre": "emulated", "volume": 0.8, "port2": "auto", "surveiller": true, "autoConfig": true, "archives": true, "parType": true])
+        d.register(defaults: ["theme": "sombre", "langue": "", "taille": 1.0, "texte": 1.0, "majAuto": true, "rendu": "tube", "recadrage": true, "fluide": true, "stereo": 6, "filtre": "emulated", "volume": 0.8, "port2": "auto", "surveiller": true, "autoConfig": true, "archives": true, "parType": true])
         theme = d.string(forKey: "theme")!; langue = d.string(forKey: "langue")!; taille = d.double(forKey: "taille"); lisible = d.bool(forKey: "lisible"); texte = d.double(forKey: "texte"); majAuto = d.bool(forKey: "majAuto")
-        rendu = Rendu(rawValue: d.string(forKey: "rendu")!) ?? .tube; carres = d.bool(forKey: "carres"); recadrage = d.bool(forKey: "recadrage"); pleinEcran = d.bool(forKey: "pleinEcran")
+        rendu = Rendu(rawValue: d.string(forKey: "rendu")!) ?? .tube; carres = d.bool(forKey: "carres"); recadrage = d.bool(forKey: "recadrage"); fluide = d.bool(forKey: "fluide"); pleinEcran = d.bool(forKey: "pleinEcran")
         stereo = d.integer(forKey: "stereo"); filtre = d.string(forKey: "filtre")!; lecteur = d.bool(forKey: "lecteur"); volume = d.double(forKey: "volume")
         port2 = Commande(rawValue: d.string(forKey: "port2")!) ?? .auto; rafale = d.bool(forKey: "rafale"); surveiller = d.bool(forKey: "surveiller"); autoConfig = d.bool(forKey: "autoConfig"); affichage = Affichage(rawValue: d.string(forKey: "affichage") ?? "") ?? .grandes; tri = Tri(rawValue: d.string(forKey: "tri") ?? "") ?? .recents; archives = d.bool(forKey: "archives"); parType = d.bool(forKey: "parType")
         masquees = d.stringArray(forKey: "masquees") ?? []; accueilVu = d.bool(forKey: "accueilVu")

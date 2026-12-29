@@ -53,7 +53,7 @@ typedef struct {
 /* Accès atomiques pour Swift, qui ne lit pas les champs _Atomic. */
 #define P_LIRE(nom) static inline uint32_t partage_##nom(Partage *p) { return atomic_load_explicit(&p->nom, memory_order_acquire); }
 #define P_ECRIRE(nom) static inline void partage_poser_##nom(Partage *p, uint32_t v) { atomic_store_explicit(&p->nom, v, memory_order_release); }
-P_LIRE(etat) P_LIRE(image_prete) P_LIRE(frequence_mhz) P_LIRE(aspect_millieme) P_LIRE(son_ecrit) P_LIRE(son_perdu) P_LIRE(images_total)
+P_LIRE(etat) P_LIRE(vitesse) P_LIRE(image_prete) P_LIRE(frequence_mhz) P_LIRE(aspect_millieme) P_LIRE(son_ecrit) P_LIRE(son_perdu) P_LIRE(images_total)
 P_LIRE(ordre_fait) P_LIRE(ordre_ok) P_LIRE(points_retour) P_LIRE(nb_disques) P_LIRE(disque) P_LIRE(son_lu)
 P_ECRIRE(son_lu) P_ECRIRE(pause) P_ECRIRE(quitter) P_ECRIRE(vitesse) P_ECRIRE(souris_boutons)
 static inline size_t partage_taille(void) { return sizeof(Partage); }

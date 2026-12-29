@@ -13,7 +13,7 @@ public struct Config: Codable, Hashable, Sendable {
 public enum ConfigAuto {
     public struct Candidat: Hashable, Sendable { public var machine: String, kickstart: String, programme: String?, disques: [String]? = nil }
     /// À changer quand le choix des candidats ou la façon de juger change : les titres sont alors réessayés.
-    static let regles = 2
+    static let regles = 3
 
     /// Change quand les ROM utiles changent : un titre raté est alors réessayé.
     public static func signature(_ l: [RomTrouvee]) -> String {
@@ -24,6 +24,8 @@ public enum ConfigAuto {
         !t.nature.media && !t.genre.media && t.nature != .rom && t.genre != .rom && !cdAros(t) && Preparation.machine(t) != "sam460"
     }
     public static func cdAros(_ t: Titre) -> Bool { (t.genre == .systeme || t.nature == .cd) && t.id.range(of: #"(?i)aros[^!]*m68k"#, options: .regularExpression) != nil }
+    /// Réglage trouvé par d'anciennes règles, qui envoyaient des démos et des disques système sur la mauvaise machine.
+    public static func perime(_ t: Titre) -> Bool { t.config.map { !$0.signature.hasPrefix("\(regles)-") && (t.genre == .demo && t.nature == .disquette || Preparation.systemeInstalle(t)) } ?? false }
     /// Faut-il (ré)essayer ce titre ? Un succès reste acquis tant que les règles ne changent pas.
     public static func aFaire(_ t: Titre, _ s: String) -> Bool {
         guard concerne(t), t.machine == nil else { return false }
@@ -43,13 +45,14 @@ public enum ConfigAuto {
         }
         if t.nature.archive || t.nature == .programme {
             let p1 = t.programme ?? programmes.first, p2 = t.programme == nil ? programmes.dropFirst().first : nil
+            if t.genre == .demo, rom("a1200") != "aros" { ajouter(conseil == "a500" ? "a1200" : conseil, rom("a1200"), p1) }
             ajouter(conseil, "aros", p1)
             // Il faut un Kickstart 2.0 ou plus pour lancer un programme sans Workbench.
             if rom("a1200") != "aros" { ajouter(conseil == "a500" ? "a1200" : conseil, rom("a1200"), p1) }
             ajouter(conseil == "a1200x" ? "a1200" : "a1200x", "aros", p1)
             if let p2 { ajouter(conseil, "aros", p2) }
         } else if t.nature == .cd { ajouter(conseil, rom(conseil)); ajouter("cd32", rom("cd32")); ajouter("cd32x", rom("cd32x")); ajouter("a1200", rom("a1200"))
-        } else if t.nature == .disqueDur { ajouter("a1200", rom("a1200")); ajouter("a4000", rom("a4000")); ajouter("a1200x", rom("a1200x")); ajouter("a1200", "aros")
+        } else if t.nature == .disqueDur { if conseil == "a1200x" { ajouter(conseil, rom(conseil)) }; ajouter("a1200", rom("a1200")); ajouter("a4000", rom("a4000")); ajouter("a1200x", rom("a1200x")); ajouter("a1200", "aros")
         } else {
             ajouter(conseil, rom(conseil)); for m in ["a500", "a1200", "a600"] where rom(m) != "aros" { ajouter(m, rom(m)) }; ajouter(conseil, "aros")
             // Une autre copie du même titre vaut mieux qu'une troisième machine.

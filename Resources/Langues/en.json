@@ -195,6 +195,8 @@
  "filtre.off": "Off",
  "filtre.on": "Always on",
  "finder": "Show in Finder",
+ "fluide": "Smooth motion",
+ "fluide.d": "Fits the Amiga’s 50 frames per second to a 60 Hz display",
  "genre.demo": "Demos",
  "genre.disque": "Hard disks",
  "genre.document": "Documents",

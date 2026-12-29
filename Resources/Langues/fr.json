@@ -195,6 +195,8 @@
  "filtre.off": "Jamais",
  "filtre.on": "Toujours",
  "finder": "Montrer dans le Finder",
+ "fluide": "Mouvement régulier",
+ "fluide.d": "Adapte les 50 images par seconde de l’Amiga à un écran à 60 Hz",
  "genre.demo": "Démos",
  "genre.disque": "Disques durs",
  "genre.document": "Documents",

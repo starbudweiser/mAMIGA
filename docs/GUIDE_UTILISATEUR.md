@@ -73,6 +73,8 @@ Démarrer sur, sur la page de la machine, change ce choix. Tu peux y prendre le 
 
 Les disquettes d'un même Workbench sont réunies en un seul titre, qui démarre sur la bonne disquette. Chaque machine ne propose que les versions qu'elle peut lancer, et prend le Kickstart de la même génération : 1.x, 2.x ou 3.x.
 
+Un Workbench 3.0 ou 3.1 s'ouvre en 256 couleurs, avec un fond d'écran et des icônes en couleurs, à la définition choisie pour la machine (1280 × 720 au départ). mAMIGA l'installe dans une copie : tes disquettes et tes disques durs ne changent pas. Le pilote Picasso96 est téléchargé depuis Aminet la première fois. Pour retrouver l'écran d'origine, choisis Carte graphique, Aucune, dans Modifier. Un disque dur qui contient déjà son système, comme AmigaSYS, démarre sur l'Amiga 1200 rapide avec une carte graphique et garde l'écran qu'il a enregistré. Là, tes changements s'écrivent sur le disque lui-même.
+
 Dans Machines, puis Modifier, tu règles :
 
 - Carte accélératrice : le processeur et la mémoire d'une Blizzard, d'une CyberStorm ou d'une autre. La ROM du constructeur n'est pas émulée.
@@ -112,5 +114,6 @@ Sans manette, les flèches dirigent et Ctrl tire. La sauvegarde devient possible
 
 - Clic droit sur le titre, puis Configurer à nouveau.
 - Choisis un autre programme : une archive en contient souvent plusieurs.
-- Change de machine dans la fiche. Les démos récentes demandent souvent l'Amiga 1200 avec 68060.
+- Change de machine dans la fiche. Les démos récentes demandent souvent l'Amiga 1200 avec 68060. À l'inverse, une démo d'avant 1993 dont les polygones débordent est faite pour l'Amiga 500.
+- Si l'image avance par à-coups ou paraît floue en mouvement, essaie l'autre position de Mouvement régulier, dans Réglages, Image. Ce réglage adapte les 50 images par seconde de l'Amiga aux écrans à 60 Hz.
 - Si le titre plante avec AROS, il lui faut sans doute un Kickstart d'origine.

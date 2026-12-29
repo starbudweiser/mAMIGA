@@ -25,6 +25,7 @@ struct ReglagesVue: View {
             case "image":
                 Ligne(t: L("rendu"), d: L("rendu.d")) { Choix(actif: r.rendu, valeurs: Rendu.allCases.map { ($0, L("rendu." + $0.rawValue)) }) { r.rendu = $0 } }
                 Ligne(t: L("proportions")) { Choix(actif: r.carres, valeurs: [(false, L("prop.43")), (true, L("prop.carres"))]) { r.carres = $0 } }
+                inter("fluide", b.fluide, d: L("fluide.d")) { r.fluide = $0 }
                 inter("recadrage", b.recadrage, d: L("recadrage.d")) { r.recadrage = $0 }; inter("plein.lancer", b.pleinEcran, dernier: true) { r.pleinEcran = $0 }
             case "son":
                 Ligne(t: L("stereo")) { Choix(actif: r.stereo, valeurs: [(6, L("stereo.6")), (10, L("stereo.10")), (0, L("stereo.0"))]) { r.stereo = $0 } }

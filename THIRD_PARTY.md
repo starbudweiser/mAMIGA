@@ -34,7 +34,7 @@ Directory Opus is a registered trademark of GP Software.
 
 ## Picasso96
 
-The Picasso II and CyberVision 64 need drivers from Picasso96 2.0 by Tobias Abt and Alexander Kneer. It is shareware that may only be redistributed whole, so mAMIGA does not include it: it downloads the original archive from Aminet when you first use one of these cards.
+The Picasso II and CyberVision 64 need drivers from Picasso96 2.0 by Tobias Abt and Alexander Kneer. It is shareware that may only be redistributed whole, so mAMIGA does not include it: it downloads the original archive from Aminet when you first use one of these cards, or when you open your own Workbench 3.0 or 3.1 in colour.
 
 ## BeOS look
 

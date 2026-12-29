@@ -195,6 +195,8 @@
  "filtre.off": "Nunca",
  "filtre.on": "Siempre",
  "finder": "Mostrar en el Finder",
+ "fluide": "Movimiento uniforme",
+ "fluide.d": "Adapta las 50 imágenes por segundo del Amiga a una pantalla de 60 Hz",
  "genre.demo": "Demos",
  "genre.disque": "Discos duros",
  "genre.document": "Documentos",

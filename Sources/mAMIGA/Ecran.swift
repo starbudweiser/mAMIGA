@@ -1,4 +1,5 @@
 import AppKit
+import Coeur
 import GameController
 import MetalKit
 import Partage
@@ -12,7 +13,7 @@ final class EcranMetal: NSView, CALayerDelegate {
     #include <metal_stdlib>
     using namespace metal;
     struct V { float4 p [[position]]; float2 uv; };
-    struct R { float2 source; float2 sortie; float mode; float lignes; };
+    struct R { float2 source; float2 sortie; float mode; float lignes; float melange; };
     vertex V vs(uint i [[vertex_id]]) { float2 q = float2((i << 1) & 2, i & 2); V o; o.p = float4(q * float2(2, -2) + float2(-1, 1), 0, 1); o.uv = q; return o; }
     // Pixels nets sans largeur inégale : le mélange ne se fait que sur la frontière entre deux pixels.
     static float3 net(texture2d<float> t, sampler s, float2 uv, float2 src, float2 dst) {
@@ -20,7 +21,7 @@ final class EcranMetal: NSView, CALayerDelegate {
         return t.sample(s, (f + k) / src).rgb;
     }
     static float3 lin(float3 c) { return c * c; }
-    fragment float4 fs(V v [[stage_in]], texture2d<float> t [[texture(0)]], constant R &r [[buffer(0)]]) {
+    static float4 couleur(V v, texture2d<float> t, constant R &r) {
         constexpr sampler s(filter::linear, address::clamp_to_edge);
         if (r.mode < .5) return float4(net(t, s, v.uv, r.source, r.sortie), 1);
         if (r.mode < 1.5) return float4(t.sample(s, v.uv).rgb, 1);
@@ -39,16 +40,23 @@ final class EcranMetal: NSView, CALayerDelegate {
         a *= 1 - .10 * dot(c * c, c * c) * .5;
         return float4(sqrt(saturate(a)) * bord.x * bord.y, 1);
     }
+    fragment float4 fs(V v [[stage_in]], texture2d<float> t [[texture(0)]], texture2d<float> u [[texture(1)]], constant R &r [[buffer(0)]]) {
+        float4 a = couleur(v, t, r); return r.melange > 0 ? mix(a, couleur(v, u, r), r.melange) : a;
+    }
     """
-    private struct Reglage { var source: SIMD2<Float>, sortie: SIMD2<Float>, mode: Float, lignes: Float }
+    private struct Reglage { var source: SIMD2<Float>, sortie: SIMD2<Float>, mode: Float, lignes: Float, melange: Float }
     private let gpu: MTLDevice, file: MTLCommandQueue, tuyau: MTLRenderPipelineState
     private let couche = CAMetalLayer()
-    private var textures: [MTLTexture?] = [nil, nil, nil], tour = 0
+    private var textures: [MTLTexture?] = [nil, nil, nil, nil], numeros: [UInt32] = [0, 0, 0, 0], tour = 0
     private var lien: CADisplayLink?
     private var derniere: UInt32 = 0, aRefaire = true
     private weak var session: Session?
     private(set) var dessinees = 0
     var rendu: Rendu = .tube { didSet { if oldValue != rendu { aRefaire = true } } }
+    /// L'Amiga fait 50 images par seconde, la plupart des écrans 60 : une image sur cinq serait doublée. Chaque image
+    /// affichée mélange alors les deux qu'elle recouvre, et le mouvement redevient régulier.
+    var fluide = true { didSet { aRefaire = true } }
+    private var place = 0.0, immobile = 0
     var carres = false { didSet { aRefaire = true } }
     let entrees: Entrees
 
@@ -78,17 +86,31 @@ final class EcranMetal: NSView, CALayerDelegate {
         let e = window?.backingScaleFactor ?? 2, t = CGSize(width: max(1, (bounds.width * e).rounded()), height: max(1, (bounds.height * e).rounded()))
         if couche.drawableSize != t { couche.contentsScale = e; couche.drawableSize = t; aRefaire = true }
     }
-    @objc private func tic() {
-        guard let session, window?.occlusionState.contains(.visible) == true else { return }
-        let p = session.partage, n = partage_image_prete(p)
-        guard n != 0, n != derniere || aRefaire else { return }
-        let l = Int(partage_largeur(p, n)), h = Int(partage_hauteur(p, n)); guard l > 0, h > 0 else { return }
-        tour = (tour + 1) % 3
+    /// Texture de l'image `n`, copiée depuis la mémoire partagée si elle n'y est pas déjà.
+    private func texture(_ p: UnsafeMutablePointer<Partage>, _ n: UInt32) -> MTLTexture? {
+        let l = Int(partage_largeur(p, n)), h = Int(partage_hauteur(p, n)); guard n != 0, l > 0, h > 0 else { return nil }
+        if let i = numeros.firstIndex(of: n), let t = textures[i], t.width == l, t.height == h { return t }
+        guard partage_image_prete(p) &- n < 2 else { return nil }        // déjà réécrite par le moteur
+        tour = (tour + 1) % 4
         if textures[tour]?.width != l || textures[tour]?.height != h {
             let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: l, height: h, mipmapped: false); d.usage = .shaderRead; d.storageMode = .shared; textures[tour] = gpu.makeTexture(descriptor: d)
         }
-        guard let t = textures[tour], let image = partage_image(p, n) else { return }
-        t.replace(region: MTLRegionMake2D(0, 0, l, h), mipmapLevel: 0, withBytes: image, bytesPerRow: l * 4)
+        guard let t = textures[tour], let image = partage_image(p, n) else { return nil }
+        t.replace(region: MTLRegionMake2D(0, 0, l, h), mipmapLevel: 0, withBytes: image, bytesPerRow: l * 4); numeros[tour] = n; return t
+    }
+    @objc private func tic() {
+        guard let session, window?.occlusionState.contains(.visible) == true else { return }
+        let p = session.partage, n = partage_image_prete(p); guard n != 0 else { return }
+        let f = Double(partage_frequence_mhz(p)) / 1000, ecran = lien.map { $0.targetTimestamp - $0.timestamp }.flatMap { $0 > 0.001 ? 1 / $0 : nil } ?? 60, rapport = ecran / max(1, f)
+        immobile = n == derniere ? immobile + 1 : 0
+        var montree = n, part: Float = 0
+        if fluide, partage_vitesse(p) == 1, abs(rapport - rapport.rounded()) > 0.03, ecran < 140 {
+            guard immobile < 6 || aRefaire else { return }
+            if immobile < 6 { (montree, part) = Cadence.pas(&place, derniere: n, images: f, ecran: ecran) }
+        } else { guard n != derniere || aRefaire else { return } }
+        guard let t = texture(p, montree) ?? texture(p, n) else { return }
+        var u = part > 0 ? texture(p, montree + 1) : nil; if let v = u, v.width != t.width || v.height != t.height { u = nil }
+        let l = t.width, h = t.height
         guard let dessin = couche.nextDrawable(), let c = file.makeCommandBuffer() else { return }
         let passe = MTLRenderPassDescriptor(); passe.colorAttachments[0].texture = dessin.texture; passe.colorAttachments[0].loadAction = .clear; passe.colorAttachments[0].storeAction = .store
         passe.colorAttachments[0].clearColor = MTLClearColor(red: 0x0c / 255, green: 0x0c / 255, blue: 0x0e / 255, alpha: 1)
@@ -97,8 +119,8 @@ final class EcranMetal: NSView, CALayerDelegate {
         let a = l > 800 || carres ? Double(l) / Double(h) : max(1, min(2, Double(partage_aspect_millieme(p)) / 1000))
         var x = min(W, H * a), y = x / a; x = x.rounded(); y = y.rounded()
         k.setViewport(MTLViewport(originX: ((W - x) / 2).rounded(), originY: ((H - y) / 2).rounded(), width: x, height: y, znear: 0, zfar: 1))
-        var r = Reglage(source: SIMD2(Float(l), Float(h)), sortie: SIMD2(Float(x), Float(y)), mode: rendu == .net ? 0 : rendu == .lisse ? 1 : 2, lignes: Float(h > 400 ? h / 2 : h))
-        k.setRenderPipelineState(tuyau); k.setFragmentTexture(t, index: 0); k.setFragmentBytes(&r, length: MemoryLayout<Reglage>.stride, index: 0)
+        var r = Reglage(source: SIMD2(Float(l), Float(h)), sortie: SIMD2(Float(x), Float(y)), mode: rendu == .net ? 0 : rendu == .lisse ? 1 : 2, lignes: Float(h > 400 ? h / 2 : h), melange: u == nil ? 0 : part)
+        k.setRenderPipelineState(tuyau); k.setFragmentTexture(t, index: 0); k.setFragmentTexture(u ?? t, index: 1); k.setFragmentBytes(&r, length: MemoryLayout<Reglage>.stride, index: 0)
         k.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3); k.endEncoding(); c.present(dessin); c.commit()
         derniere = n; aRefaire = false; dessinees += 1
     }
@@ -118,8 +140,8 @@ final class EcranMetal: NSView, CALayerDelegate {
 }
 
 struct Ecran: NSViewRepresentable {
-    let session: Session, entrees: Entrees, rendu: Rendu, carres: Bool
+    let session: Session, entrees: Entrees, rendu: Rendu, carres: Bool, fluide: Bool
     func makeNSView(context: Context) -> NSView { EcranMetal(session: session, entrees: entrees) ?? NSView() }
-    func updateNSView(_ v: NSView, context: Context) { (v as? EcranMetal)?.rendu = rendu; (v as? EcranMetal)?.carres = carres }
+    func updateNSView(_ v: NSView, context: Context) { (v as? EcranMetal)?.rendu = rendu; (v as? EcranMetal)?.carres = carres; if (v as? EcranMetal)?.fluide != fluide { (v as? EcranMetal)?.fluide = fluide } }
     static func dismantleNSView(_ v: NSView, coordinator: ()) { (v as? EcranMetal)?.entrees.liberer() }
 }

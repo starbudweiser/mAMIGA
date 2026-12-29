@@ -1,6 +1,6 @@
 /* mamiga-moteur : fait tourner le cœur d'Amiberry sans fenêtre et parle à mAMIGA par mémoire partagée.
    Usage : mamiga-moteur <partage> <dossier système> <dossier sauvegardes> [option=valeur…] -- [arguments Amiberry…]
-   Option particulière : contenu=<chemin> (liste .m3u, CD, titre WHDLoad…), modes=<LxH,…> (écrans des cartes graphiques).
+   Options particulières : contenu=<chemin> (liste .m3u, CD, titre WHDLoad…), modes=<LxH,…> (écrans des cartes graphiques), cadrage=1 (sans les bords vides).
    Le moteur s'arrête de lui-même si l'appli disparaît. */
 #include <compression.h>
 #include <errno.h>
@@ -27,7 +27,9 @@ static struct retro_disk_control_ext_callback disques;
 static retro_keyboard_event_t clavier;
 static uint8_t touches[PARTAGE_TOUCHES];
 static int32_t dx, dy;
-static bool rapide;
+static bool rapide, cadrage;
+static bool carte;        /* carte graphique : le cœur ne sait pas reprendre son affichage, donc aucun état ; et son image n'est jamais recadrée */
+static float aspect_brut = 4.f / 3.f;     /* proportions de l'image entière, bords compris */
 
 static void journal(enum retro_log_level n, const char *f, ...) {
     if (n < (bavard ? RETRO_LOG_INFO : RETRO_LOG_ERROR)) return;
@@ -37,8 +39,7 @@ static uint64_t ns(void) { return clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }
 
 static void cadence(const struct retro_system_av_info *av) {
     atomic_store(&P->frequence_mhz, (uint32_t)(av->timing.fps * 1000 + .5));
-    float r = av->geometry.aspect_ratio;
-    atomic_store(&P->aspect_millieme, (uint32_t)((r > 0 ? r : 4.f / 3.f) * 1000 + .5));
+    float r = av->geometry.aspect_ratio; aspect_brut = r > 0 ? r : 4.f / 3.f;
 }
 static bool environnement(unsigned c, void *d) {
     switch (c) {
@@ -53,7 +54,7 @@ static bool environnement(unsigned c, void *d) {
     case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: cadence(d); return true;
     case RETRO_ENVIRONMENT_SET_GEOMETRY: {
         float r = ((struct retro_game_geometry *)d)->aspect_ratio;
-        if (r > 0) atomic_store(&P->aspect_millieme, (uint32_t)(r * 1000 + .5));
+        if (r > 0) aspect_brut = r;
         return true; }
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS: return true;
     case RETRO_ENVIRONMENT_GET_VARIABLE_UPDATE: *(bool *)d = false; return true;
@@ -64,11 +65,38 @@ static bool environnement(unsigned c, void *d) {
     default: return false;
     }
 }
+/* ---- Cadrage : retire les bords vides sans jamais couper l'image. Le cadre s'agrandit dès qu'un dessin en sort ;
+   il ne rétrécit qu'une fois, après 15 s sans rien dehors. Le recadrage du cœur, lui, suivait chaque scène d'une démo. ---- */
+enum { GAUCHE = 72, DROITE = 716, HAUT = 32, BASSE = 1, HAUTE = 2, PLEINE = 3 };
+static int cadre_h, cadre_l, vu_h, vu_l, suite, calme; static bool retreci;
+static void cadre_neuf(void) { cadre_h = BASSE; cadre_l = 0; suite = calme = vu_h = vu_l = 0; retreci = false; }
+static bool occupe(const uint8_t *d, size_t pas, unsigned x0, unsigned x1, unsigned y0, unsigned y1) {
+    unsigned n = 0, t = 0;
+    for (unsigned y = y0; y < y1; y += 2) { const uint32_t *q = (const uint32_t *)(d + y * pas); uint32_t bord = q[3] & 0xffffff; for (unsigned x = x0; x < x1; x += 3) { t++; n += (q[x] & 0xffffff) != bord; } }
+    return n * 100 > t;
+}
+static void cadrer(const uint8_t *d, unsigned l, unsigned h, size_t pas, unsigned *x, unsigned *y, unsigned *cl, unsigned *ch) {
+    *x = *y = 0; *cl = l; *ch = h;
+    if (!cadrage || carte || l < 740 || l > 768 || h < 470 || h > 590) return;
+    unsigned haut = h > 540 ? HAUT : 44, b1 = haut + 404, b2 = h > 540 ? haut + 516 : b1;
+    int vl = occupe(d, pas, 6, GAUCHE, 4, h - 4) || occupe(d, pas, DROITE, l - 4, 4, h - 4);
+    int vh = occupe(d, pas, GAUCHE, DROITE, 4, haut) || (b2 + 6 < h && occupe(d, pas, GAUCHE, DROITE, b2, h - 4)) ? PLEINE : b2 > b1 && occupe(d, pas, GAUCHE, DROITE, b1, b2) ? HAUTE : BASSE;
+    if (vl > cadre_l || vh > cadre_h) { if (++suite >= 3) { if (vl > cadre_l) cadre_l = vl; if (vh > cadre_h) cadre_h = vh; suite = 0; } } else suite = 0;
+    if (vl > vu_l) vu_l = vl; if (vh > vu_h) vu_h = vh;
+    if ((vl < cadre_l || vh < cadre_h) && vl == vu_l && vh == vu_h && !(vl == cadre_l && vh == cadre_h)) calme++; else if (vl == cadre_l && vh == cadre_h) calme = vu_l = vu_h = 0;
+    if (calme > 750 && !retreci && occupe(d, pas, GAUCHE, DROITE, haut, b1)) { cadre_l = vu_l; cadre_h = vu_h; retreci = true; calme = 0; }
+    if (!cadre_l) { *x = GAUCHE; *cl = DROITE - GAUCHE; }
+    if (cadre_h != PLEINE) { *y = haut; *ch = (cadre_h == BASSE ? b1 : b2) - haut; }
+}
 static void video(const void *donnees, unsigned l, unsigned h, size_t pas) {
     atomic_fetch_add(&P->images_total, 1);
     if (!donnees || !l || !h) return;
     if (l > PARTAGE_LARGEUR_MAX) l = PARTAGE_LARGEUR_MAX;
     if (h > PARTAGE_HAUTEUR_MAX) h = PARTAGE_HAUTEUR_MAX;
+    unsigned cx, cy, cl, ch; cadrer(donnees, l, h, pas, &cx, &cy, &cl, &ch);
+    float aspect = aspect_brut * (float)cl / (float)l * (float)h / (float)ch;
+    donnees = (const char *)donnees + cy * pas + cx * 4; l = cl; h = ch;
+    atomic_store(&P->aspect_millieme, (uint32_t)(aspect * 1000 + .5f));
     uint32_t n = atomic_load_explicit(&P->image_prete, memory_order_relaxed) + 1, i = n % PARTAGE_IMAGES;
     for (unsigned y = 0; y < h; y++) memcpy(P->image[i] + (size_t)y * l, (const char *)donnees + y * pas, (size_t)l * 4);
     atomic_store(&P->largeur[i], l); atomic_store(&P->hauteur[i], h);
@@ -118,7 +146,6 @@ static int16_t entree(unsigned port, unsigned app, unsigned index, unsigned id) 
 typedef struct { char marque[8]; uint64_t taille, compresse; } Entete;
 bool volumes_montes(void);
 static bool volumes_prets;                       /* remis à faux à chaque redémarrage */
-static bool carte;        /* carte graphique : le cœur ne sait pas reprendre son affichage, donc aucun état */
 static bool etat_possible(void) { return !carte && (volumes_prets || (volumes_prets = volumes_montes())); }
 static bool ecrire_etat(const char *chemin) {
     if (!etat_possible()) return false;
@@ -222,7 +249,7 @@ static void ordres(void) {
             disques.set_eject_state(true); ok = disques.set_image_index((unsigned)v); disques.set_eject_state(false);
             if (ok) atomic_store(&P->disque, (uint32_t)v);
         } break;
-    case ORDRE_REDEMARRER: volumes_prets = false; retro_reset(); ok = true; break;
+    case ORDRE_REDEMARRER: volumes_prets = false; cadre_neuf(); retro_reset(); ok = true; break;
     }
     atomic_store(&P->ordre_ok, ok); atomic_store_explicit(&P->ordre_fait, n, memory_order_release);
 }
@@ -243,11 +270,12 @@ int main(int c, char **v) {
         char *e = strchr(v[i], '='); if (!e) continue; *e = 0;
         if (!strcmp(v[i], "contenu")) contenu = e + 1;
         else if (!strcmp(v[i], "modes")) modes = e + 1;
+        else if (!strcmp(v[i], "cadrage")) cadrage = e[1] == '1';
         else if (nb_options < 64) { options[nb_options].cle = v[i]; options[nb_options++].valeur = e + 1; }
     }
     if (i < c) i++;
     for (int k = i; k < c; k++) carte |= strstr(v[k], "gfxcard_size=") != NULL;
-    signal(SIGPIPE, SIG_IGN);
+    cadre_neuf(); signal(SIGPIPE, SIG_IGN);
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
     amiberry_libretro_set_extra_args(c - i, (const char *const *)v + i);
     retro_set_environment(environnement); retro_set_video_refresh(video); retro_set_audio_sample(son_un); retro_set_audio_sample_batch(son_lot);

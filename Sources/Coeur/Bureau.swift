@@ -19,6 +19,8 @@ public extension Preparation {
         if m.bureau == "scalos", !fm.fileExists(atPath: paquetScalos.appendingPathComponent("Scalos").path) { l.append(.scalos) }
         return l
     }
+    /// Un Workbench 3.x d'origine a besoin de Picasso96 pour ses couleurs.
+    func workbenchManque(_ t: Titre?, _ m: Machine) -> Bool { Self.workbenchColore(t, m) && !FileManager.default.fileExists(atPath: pilotes.appendingPathComponent("API/picture.datatype").path) }
     func installer(_ c: Complement, _ archive: URL) throws {
         if c == .tables { return try installerTables(archive) }
         if c == .whdload { return try installerWHDLoad(archive) }
@@ -30,6 +32,10 @@ public extension Preparation {
         let a = t.appendingPathComponent("paquet.lha"); try fm.copyItem(at: archive, to: a)
         let x = t.appendingPathComponent("x", isDirectory: true); try Archives.extraire(a, vers: x)
         let s = x.appendingPathComponent(sous); guard fm.fileExists(atPath: s.appendingPathComponent(temoin).path) else { throw ErreurAmiga(faute) }
+        if c == .pilotes {      // la bibliothèque et le moniteur servent aux Workbench d'origine
+            let api = s.appendingPathComponent("API", isDirectory: true), p = x.appendingPathComponent("Picasso96Install"); try fm.createDirectory(at: api, withIntermediateDirectories: true)
+            for f in ["Libs/Picasso96API.library", "Devs/Monitors/Picasso96", "Devs/Monitors/Picasso96.info", "Classes/DataTypes/picture.datatype"] { try fm.copyItem(at: p.appendingPathComponent(f), to: api.appendingPathComponent((f as NSString).lastPathComponent)) }
+        }
         if fm.fileExists(atPath: cible.path) { try fm.removeItem(at: cible) }
         try fm.createDirectory(at: dossiers.moteur, withIntermediateDirectories: true); try fm.moveItem(at: s, to: cible)
     }

@@ -2,7 +2,7 @@
    Usage : piloter <moteur> <systeme> <sauvegardes> <préfixe images> "<scénario>" [arguments du moteur…]
    Scénario, séparé par des espaces : a<ms> attendre, i image, k<code> touche, K/L<code> touche enfoncée/relâchée, R redémarrer, b<n> bouton souris, B<n> bouton tenu, m<dx>,<dy>, j<bits> manette 1 port,
    s<chemin> sauver, c<chemin> charger, r<s> rembobiner, d<n> disque, v<n> vitesse, p pause/reprise,
-   T<n> délai entre un mouvement de souris après un repos et l'image qui le montre, S<ms> trous d'affichage pendant un mouvement continu, H<ms> même mesure avec élans, arrêts et clics */
+   T<n> délai entre un mouvement de souris après un repos et l'image qui le montre, S<ms> trous d'affichage pendant un mouvement continu, H<ms> même mesure avec élans, arrêts et clics, G<ms> changements de cadre et rythme des images */
 #include <fcntl.h>
 #include <spawn.h>
 #include <stdio.h>
@@ -36,6 +36,13 @@ static void balayer(int ms) {
     while (now() - t0 < ms * 1000000ull) { if (now() - m >= 8000000) { m += 8000000; int s = (pas++ / 60) % 2 ? -1 : 1; partage_souris(P, 4 * s, 2 * s); } if (nouvelle()) { uint64_t x = now(); if (k < ms) d[k++] = (x - t) / 1e6; if (x - t > 120000000ull) printf("  gel de %.0f ms a %.1f s\n", (x - t) / 1e6, (t - t0) / 1e9); t = x; } usleep(500); son(); }
     bilan("mouvement continu", d, k); free(d);
 }
+/* Changements de cadre et rythme réel des images pendant une démo ou un jeu. */
+static void cadres(int ms) {
+    uint64_t t0 = now(), t = t0; uint32_t vu = atomic_load(&P->image_prete), l = 0, h = 0; int chg = 0, k = 0; double *d = calloc(ms, sizeof *d);
+    while (now() - t0 < ms * 1000000ull) { uint32_t i = atomic_load(&P->image_prete); if (i != vu) { uint64_t x = now(); if (k < ms) d[k++] = (x - t) / 1e6; t = x; vu = i;
+        uint32_t a = partage_largeur(P, i), b = partage_hauteur(P, i); if (l && (a != l || b != h)) { chg++; printf("  cadre %ux%u -> %ux%u a %.1f s\n", l, h, a, b, (x - t0) / 1e9); } l = a; h = b; } usleep(500); son(); }
+    bilan("images", d, k); printf("changements de cadre : %d\n", chg); free(d);
+}
 /* Main humaine : élans courts et rapides, arrêts, clics de temps en temps. Chaque élan revient d'où il part. */
 static void main_humaine(int ms) {
     double *d = calloc(ms, sizeof *d), *g = calloc(ms, sizeof *g); int k = 0, j = 0; uint64_t t0 = now(); srand(11);
@@ -66,6 +73,7 @@ int main(int c, char **v) {
         case 'B': atomic_store(&P->souris_boutons, x); break;
         case 'm': partage_souris(P, x, y); break;
         case 'H': main_humaine(x); break;
+        case 'G': cadres(x); break;
         case 'T': repos(x); break;
         case 'S': balayer(x); break;
         case 'j': partage_manette(P, 1, x); break;

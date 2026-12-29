@@ -112,7 +112,11 @@ final class CoeurTests: XCTestCase {
         let c = try Analyseur(racine: racine, dossiers: d, roms: []).analyser(); XCTAssertEqual(c.relus, 0); XCTAssertEqual(c.deplaces.count, 3)
         XCTAssertEqual(b.deplacer(c.deplaces).count, 2); b.recevoir(c.titres); let l = b.titres
         XCTAssertEqual(l.count, 3); XCTAssertTrue(l.allSatisfy { $0.favori && $0.config?.machine == "a600" && $0.config?.disques == $0.disques }); XCTAssertEqual(l.filter { $0.id.hasPrefix("JEUX/") }.count, 2)
-        XCTAssertTrue(l.flatMap(\.disques).allSatisfy { fm.fileExists(atPath: racine.appendingPathComponent(Chemin.fichier($0)).path) })
+        // Un disque modifié puis déplacé : relu, mais toujours suivi.
+        let v = racine.appendingPathComponent("GAMES/reste.adf"), w = racine.appendingPathComponent("JEUX/reste.adf"); try fm.moveItem(at: v, to: w); try fm.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 500)], ofItemAtPath: w.path)
+        let e = try Analyseur(racine: racine, dossiers: d, roms: []).analyser(); XCTAssertEqual(e.deplaces, ["GAMES/reste.adf": "JEUX/reste.adf"]); XCTAssertEqual(e.relus, 1); XCTAssertEqual(b.deplacer(e.deplaces).count, 1); b.recevoir(e.titres)
+        XCTAssertTrue(b.titres.allSatisfy(\.favori))
+        XCTAssertTrue(b.titres.flatMap(\.disques).allSatisfy { fm.fileExists(atPath: racine.appendingPathComponent(Chemin.fichier($0)).path) })
     }
     /// Lire beaucoup d'archives ne doit laisser aucun fichier ouvert.
     func testDescripteurs() throws {

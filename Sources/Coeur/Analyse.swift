@@ -154,6 +154,12 @@ public final class Analyseur: @unchecked Sendable {
         // Deux fichiers neufs ne peuvent pas venir du même ancien : ce serait une copie.
         var fois: [String: Int] = [:]; for o in suivis.values { fois[o, default: 0] += 1 }; suivis = suivis.filter { fois[$0.value] == 1 }
         for (n, o) in suivis { b.deplaces[Chemin.coder(o)] = Chemin.coder(n) }
+        // Un disque dur Amiga change de date en servant : à nom et taille uniques, ses réglages le suivent, mais il est relu.
+        func proche(_ rel: String, _ n: Int64) -> String { "\((rel as NSString).lastPathComponent)|\(n)" }
+        let pris = Set(suivis.values); var restes: [String: [String]] = [:], nouveaux: [String: [String]] = [:]
+        for (rel, v) in ancien where !ici.contains(rel) && !pris.contains(rel) { restes[proche(rel, v.octets), default: []].append(rel) }
+        if !restes.isEmpty { for (rel, _, n, _) in fichiers where ancien[rel] == nil && suivis[rel] == nil { nouveaux[proche(rel, n), default: []].append(rel) } }
+        for (k, l) in nouveaux where l.count == 1 { if let o = restes[k], o.count == 1 { b.deplaces[Chemin.coder(o[0])] = Chemin.coder(l[0]) } }
         let trajets = suivis
         DispatchQueue.concurrentPerform(iterations: min(4, max(1, total))) { fil in
             var i = fil

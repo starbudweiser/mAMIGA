@@ -38,6 +38,11 @@ final class LectureTests: XCTestCase {
         // Deux jeux sans rapport dans une archive, ou des fichiers libres, restent séparés.
         XCTAssertEqual(titres(["J/x.zip!colditz aga fixed.adf", "J/x.zip!colditz.adf"]).count, 2); XCTAssertEqual(titres(["J/Turrican1.adf", "J/Turrican2.adf"]).count, 2)
     }
+    /// Étiquettes de disquettes : un seul titre, la disquette de démarrage devant, et les numéros que le jeu demande.
+    func testEtiquettes() {
+        let l = (1...3).map { t("J/Ciel (1994)(Virgin)(Disk 0\($0) of 4)(\($0 - 1)).adf", UInt32($0)) } + [t("J/Ciel (1994)(Virgin)(Disk 04 of 4)(Boot).adf", 4)], r = Analyseur.grouper(l, dates: [:])
+        XCTAssertEqual(r.count, 1); XCTAssertEqual(r[0].nom, "Ciel"); XCTAssertEqual(r[0].id, "J/Ciel (1994)(Virgin)(Disk 01 of 4)(0).adf"); XCTAssertEqual(Preparation.numeros(r[0]), [4, 0, 1, 2]); XCTAssertTrue(r[0].disques[0].contains("Boot"))
+    }
     func testRemedes() {
         var x = Titre(id: "J.adf", nom: "J", genre: .jeu, nature: .disquette, disques: ["J.adf"], octets: 1); let c = ConfigAuto.Candidat(machine: "a500", kickstart: "aros", programme: nil)
         XCTAssertEqual(ConfigAuto.remede(.memoire, apres: c, x, roms: [])?.large, true); XCTAssertEqual(ConfigAuto.remede(.puces, apres: c, x, roms: [])?.machine, "a1200"); XCTAssertNil(ConfigAuto.remede(.kick13, apres: c, x, roms: []))

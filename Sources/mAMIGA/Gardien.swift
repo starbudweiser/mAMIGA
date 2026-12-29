@@ -30,7 +30,7 @@ import Partage
     private func traiter(_ m: Message) {
         guard p.session != nil, let t = p.titre else { return }
         if volumes == nil { volumes = p.appli.preparation.volumes(t) }
-        if let n = Configurateur.numero(m, volumes ?? []) {
+        if let n = Configurateur.numero(m, volumes ?? [], Preparation.numeros(t)) {
             if n >= 1, n <= p.nbDisques { if n - 1 != p.disque { p.changerDisque(n - 1); lu = nil } } else if p.nbDisques > 0 { une("garde.manque", n) }
             return
         }

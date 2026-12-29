@@ -52,7 +52,7 @@ public struct Preparation: Sendable {
     /// Disquettes copiées une fois : les scores s'écrivent dans la copie.
     func disquettes(_ t: Titre) throws -> [URL] {
         let liste = t.config?.disques ?? t.disques
-        let d = atelier(t).appendingPathComponent(t.config?.disques == nil ? "disquettes" : "disquettes-" + Self.cle(liste.joined(separator: "|")).prefix(12), isDirectory: true); try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let d = atelier(t).appendingPathComponent(t.config?.disques == nil && liste.first == t.id ? "disquettes" : "disquettes-" + Self.cle(liste.joined(separator: "|")).prefix(12), isDirectory: true); try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return try liste.enumerated().map { i, c in
             let u = d.appendingPathComponent(String(format: "disque-%02d.", i + 1) + Self.extension_(c))
             if !FileManager.default.fileExists(atPath: u.path) { try sortir(c, vers: u) }
@@ -63,8 +63,23 @@ public struct Preparation: Sendable {
     /// Noms de volume des disquettes, tels que l'Amiga les réclame.
     /// Le premier disque du titre a-t-il quelque chose à ouvrir depuis un bureau ?
     public func ouvrable(_ t: Titre) -> Bool {
+        if t.nature == .disqueDur || t.nature.archive, let d = try? contenu(t), let e = FileManager.default.enumerator(atPath: d.path) {
+            for case let c as String in e where c.lowercased().hasSuffix(".info") && c.split(separator: "/").count <= 2 && !["disk.info", "trashcan.info"].contains(c.lowercased()) { return true }
+            return false
+        }
         guard t.nature == .disquette, let u = (try? disquettes(t))?.first, let v = VolumeAmiga(u) else { return false }
         return v.entrees().contains { e in let n = e.chemin.lowercased(); return !e.dossier && !n.contains("/") && n.hasSuffix(".info") && !["disk.info", "trashcan.info"].contains(n) }
+    }
+    /// Numéros sous lesquels le jeu réclame ses disquettes, dans l'ordre où elles sont rangées.
+    public static func numeros(_ t: Titre) -> [Int] { (t.config?.disques ?? t.disques).map(Reconnaissance.demande) }
+    /// Rang de la première disquette que l'Amiga sait démarrer ; nil si aucune.
+    public func amorce(_ t: Titre) -> Int? {
+        ((try? disquettes(t)) ?? []).firstIndex { u in
+            guard let h = try? FileHandle(forReadingFrom: u), let d = try? h.read(upToCount: 1024), d.count == 1024, d.prefix(3) == Data("DOS".utf8) else { return false }
+            var s: UInt64 = 0; let b = [UInt8](d)
+            for i in stride(from: 0, to: 1024, by: 4) { s += UInt64(b[i]) << 24 | UInt64(b[i + 1]) << 16 | UInt64(b[i + 2]) << 8 | UInt64(b[i + 3]); if s > 0xffff_ffff { s = s & 0xffff_ffff + 1 } }
+            return s == 0xffff_ffff
+        }
     }
     public func volumes(_ t: Titre) -> [String] { t.nature == .disquette ? ((try? disquettes(t)) ?? []).map { VolumeAmiga($0)?.nom ?? "" } : [] }
 
@@ -95,6 +110,11 @@ public struct Preparation: Sendable {
         }
         return r.sorted { $0.note != $1.note ? $0.note > $1.note : $0.chemin < $1.chemin }
     }
+    /// Image de disque dur sans script de démarrage : le jeu y est installé, mais rien ne le lance.
+    public func sansDemarrage(_ t: Titre) -> Bool {
+        guard t.nature == .disqueDur, !Self.disqueSysteme(t), t.octets < 200 << 20, let d = try? contenu(t) else { return false }
+        return !["S/Startup-Sequence", "s/startup-sequence"].contains { FileManager.default.fileExists(atPath: d.appendingPathComponent($0).path) }
+    }
     public func contenu(_ t: Titre) throws -> URL {
         let fm = FileManager.default, d = atelier(t).appendingPathComponent("contenu", isDirectory: true)
         if fm.fileExists(atPath: d.path) { return d }
@@ -105,7 +125,7 @@ public struct Preparation: Sendable {
         if t.nature == .programme {
             try fm.createDirectory(at: x, withIntermediateDirectories: true)
             try fm.moveItem(at: f, to: x.appendingPathComponent((Chemin.membre(t.id) as NSString).lastPathComponent.nomSur))
-        } else { try Archives.extraire(f, vers: x) }
+        } else if t.nature == .disqueDur { guard let v = VolumeAmiga(f) else { throw ErreurAmiga("err.programme", t.nom) }; try v.sortir(vers: x) } else { try Archives.extraire(f, vers: x) }
         try fm.createDirectory(at: atelier(t), withIntermediateDirectories: true)
         try fm.moveItem(at: x, to: d)            // d'un seul coup : jamais de contenu à moitié extrait
         return d
@@ -253,6 +273,14 @@ public struct Preparation: Sendable {
     public struct Reglages: Sendable { public var stereo = 7, filtre = "emulated", lecteur = false, recadrage = true
         public init(stereo: Int = 7, filtre: String = "emulated", lecteur: Bool = false, recadrage: Bool = true) { self.stereo = stereo; self.filtre = filtre; self.lecteur = lecteur; self.recadrage = recadrage } }
 
+    /// Bureau d'appui : un Workbench du dossier, sinon celui d'AROS. Sa priorité dépasse celle du lecteur : il démarre d'abord, puis montre le disque.
+    private func bureauPour(_ t: Titre, _ m: inout Machine, aros: Bool) throws -> [String] {
+        m.exacte = false; m.cpu = 68040; m.memoire = max(32, m.memoire); var pose: URL?
+        if aros { let x = try systemeAros(bureau: true); try preparerBureau(x, m); pose = x }
+        else { for w in bureaux where Self.workbenchColore(w, m) { if let x = try poserWorkbench(w, m) { pose = x; break } } }
+        guard let sys = pose else { throw ErreurAmiga("err.programme", t.nom) }
+        return Self.s("filesystem2=rw,DH0:Workbench:" + (try simple(sys)) + ",10")
+    }
     public func plan(_ t: Titre?, machine m: Machine, roms l: [RomTrouvee], reglages r: Reglages = Reglages()) throws -> Plan {
         if m.ppc { return try planPPC(t, m) }
         let kick = Self.kickstart(m, l, pour: t), (dossierRom, fichierRom) = try roms(kick, etendue: Self.etendue(m, l)), aros = kick == nil
@@ -267,25 +295,21 @@ public struct Preparation: Sendable {
         case .disquette:
             let d = try disquettes(t!), liste = atelier(t!).appendingPathComponent("disquettes.m3u")
             try d.map(\.path).joined(separator: "\n").write(to: liste, atomically: true, encoding: .utf8); o.append("contenu=" + liste.path)
-            if m.appui == true {
-                bureau = true; m.exacte = false; m.cpu = 68040; m.memoire = max(32, m.memoire)
-                var pose: URL?
-                if aros { let x = try systemeAros(bureau: true); try preparerBureau(x, m); pose = x }
-                else { for w in bureaux where Self.workbenchColore(w, m) { if let x = try poserWorkbench(w, m) { pose = x; break } } }
-                guard let sys = pose else { throw ErreurAmiga("err.programme", t!.nom) }
-                // Priorité au-dessus du lecteur : le bureau démarre d'abord, puis montre le disque.
-                a += Self.s("filesystem2=rw,DH0:Workbench:" + (try simple(sys)) + ",10"); programme = true
-            }
+            if m.appui == true { a += try bureauPour(t!, &m, aros: aros); bureau = true; programme = true }
         case .cd: o.append("contenu=" + (try simple(try disqueCD(t!))))
-        case .disqueDur:
+        case .disqueDur where m.appui != true && (t!.programme ?? t!.config?.programme) == nil:
             var c = racine.appendingPathComponent(Chemin.fichier(t!.id))
             // Un essai en arrière-plan travaille sur une copie : il peut être coupé en pleine écriture.
             if essai, !t!.id.contains("!") { let k = atelier(t!).appendingPathComponent("essai.hdf"); try FileManager.default.createDirectory(at: atelier(t!), withIntermediateDirectories: true); if !FileManager.default.fileExists(atPath: k.path) { try FileManager.default.copyItem(at: c, to: k) }; c = k }
             if t!.id.contains("!") { c = atelier(t!).appendingPathComponent("disque." + Self.extension_(t!.id)); if !FileManager.default.fileExists(atPath: c.path) { try FileManager.default.createDirectory(at: atelier(t!), withIntermediateDirectories: true); try sortir(t!.id, vers: c) } }
             let h = try FileHandle(forReadingFrom: c), rdb = (0..<16).contains { i in (try? h.seek(toOffset: UInt64(i * 512))) != nil && ((try? h.read(upToCount: 4)) ?? nil) == Data("RDSK".utf8) }; try? h.close()
             a += Self.s("hardfile2=rw,DH0:" + (try simple(c)) + (rdb ? ",0,0,0,512,0" : ",32,1,2,512,0")); programme = true
-        case .zip, .lha, .sept, .rar, .programme, .gzip:
+        case .zip, .lha, .sept, .rar, .programme, .gzip, .disqueDur:
             let d = try contenu(t!)
+            if m.appui == true {
+                let nom = t!.nom.folding(options: .diacriticInsensitive, locale: nil).filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == " ") }.prefix(24)
+                a += try bureauPour(t!, &m, aros: aros) + Self.s("filesystem2=rw,DH1:\(nom.isEmpty ? "Titre" : String(nom)):" + (try simple(d)) + ",0"); bureau = true; programme = true; break
+            }
             if t!.support == "WHDLoad" {
                 guard !aros else { throw ErreurAmiga("err.whdload.rom") }
                 a += Self.s("filesystem2=rw,DH0:AMORCE:" + (try simple(try amorceWHDLoad(t!, d, l))) + ",5") + Self.s("filesystem2=rw,DH2:TITRE:" + (try simple(d)) + ",0"); programme = true; break

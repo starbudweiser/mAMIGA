@@ -472,7 +472,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         relance = {}
         let c = actuel(p, t); tentes[id, default: []].insert(c); let prep = preparation, r = roms, vus = tentes[id]!
         Task {
-            let programmes = await Task.detached { t.support != "WHDLoad" && (t.nature.archive || t.nature == .programme) ? ((try? Preparation.programmes(dans: prep.contenu(t), titre: t.nom)) ?? []).map(\.chemin) : [] }.value
+            let programmes = await Task.detached { if t.nature == .disqueDur { return prep.sansDemarrage(t) ? ((try? Preparation.programmes(dans: prep.contenu(t), titre: t.nom).map(\.chemin)) ?? []) : [] }; return t.support != "WHDLoad" && (t.nature.archive || t.nature == .programme) ? ((try? Preparation.programmes(dans: prep.contenu(t), titre: t.nom)) ?? []).map(\.chemin) : [] }.value
             var l = ConfigAuto.candidats(t, roms: r, programmes: programmes); if let x = m.flatMap({ ConfigAuto.remede($0, apres: c, t, roms: r) }) { l.insert(x, at: 0) }
             guard partie === p else { relance = nil; return }
             guard motif != "installer", vus.count < 7, let n = l.first(where: { x in !vus.contains(x) && !vus.contains { $0.machine == x.machine && $0.kickstart == x.kickstart && $0.large == x.large && $0.programme == x.programme && $0.disques == x.disques } }) else {

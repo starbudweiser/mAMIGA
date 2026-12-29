@@ -72,10 +72,24 @@ public enum Reconnaissance {
             if let c = t.range(of: "[0-9]{1,2}", options: .regularExpression) ?? t.range(of: "(?<![a-z])[a-h](?![a-z])", options: .regularExpression) {
                 let v = String(t[c]); numero = Int(v) ?? Int(v.unicodeScalars.first!.value) - 96
             }
-            var titre = base; titre.removeSubrange(r)
+            var titre = base, zone = r
+            // « (Disk 8 of 8)(Boot) » : l'étiquette de la disquette ne fait pas partie du titre.
+            if t.contains(" of "), let e = base.range(of: #"^\s*\([^)]*\)"#, options: .regularExpression, range: r.upperBound..<base.endIndex) { zone = r.lowerBound..<e.upperBound }
+            titre.removeSubrange(zone)
             return rendre(titre, true)
         }
         return rendre(base, false)
+    }
+    /// Étiquette d'une disquette d'un lot : « (Disk 8 of 8)(Boot) » → « boot ».
+    public static func etiquette(_ nom: String) -> String {
+        guard let r = nom.range(of: #"(?i)\(dis[kc] \d+ of \d+\)\s*\([^)]*\)"#, options: .regularExpression), let p = nom[r].range(of: "(", options: .backwards) else { return "" }
+        return nom[r][p.upperBound...].dropLast().trimmingCharacters(in: .whitespaces).lowercased()
+    }
+    /// Numéro sous lequel le jeu réclame cette disquette : celui de l'étiquette s'il y en a un, sinon son rang.
+    public static func demande(_ chemin: String) -> Int {
+        let nom = (Chemin.membre(chemin) as NSString).lastPathComponent, e = etiquette(nom)
+        if let n = Int(e) ?? e.range(of: #"^(?:game |data )?dis[kc] (\d+)$"#, options: .regularExpression).flatMap({ Int(e[$0].filter(\.isNumber)) }) { return n }
+        return disque(nom).numero
     }
     /// Retire étiquettes entre parenthèses et soulignés.
     public static func propre(_ s: String) -> String {
@@ -317,7 +331,10 @@ public final class Analyseur: @unchecked Sendable {
             // Une disquette absente d'une copie est prise dans la meilleure des autres.
             var jeux: [[Trouvaille]] = []
             for c in tri { let j = (1...max(1, total)).compactMap { n in g[c]![n] ?? tri.lazy.compactMap { g[$0]![n] }.first }; if !jeux.contains(j) { jeux.append(j) } }
-            let j = jeux[0], p = j[0], externe = Chemin.fichier(p.chemin), fichier = (Chemin.membre(p.chemin) as NSString).lastPathComponent
+            let premier = jeux[0][0]
+            // La disquette de démarrage passe devant, quel que soit son numéro.
+            jeux = jeux.map { j in guard j.count > 1, let i = j.firstIndex(where: { Reconnaissance.etiquette((Chemin.membre($0.chemin) as NSString).lastPathComponent).range(of: #"\bboot|^start"#, options: .regularExpression) != nil }), i > 0 else { return j }; return [j[i]] + j[..<i] + j[(i + 1)...] }
+            let j = jeux[0], p = premier, externe = Chemin.fichier(p.chemin), fichier = (Chemin.membre(p.chemin) as NSString).lastPathComponent
             let generique = suites[p.chemin] != nil || fichier.hasPrefix("disque.") || fichier.count < 5 || p.nature == .cd && p.chemin.contains("!")
             let nomFichier = generique ? (externe as NSString).lastPathComponent : fichier
             var nom = p.nature == .disquette ? Reconnaissance.disque(nomFichier).titre : Reconnaissance.propre((nomFichier as NSString).deletingPathExtension)

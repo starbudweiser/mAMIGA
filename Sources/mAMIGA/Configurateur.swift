@@ -107,17 +107,17 @@ import Partage
         if prep.whdloadManque(t) || prep.tablesManquent(t), !cherche { cherche = true; defer { cherche = false }; if prep.whdloadManque(t) { try? await a.chercher(.whdload) }; if prep.tablesManquent(t) { try? await a.chercher(.tables) } }
         while cherche { try? await Task.sleep(for: .milliseconds(200)) }
         let programmes: [String]
-        do { programmes = try await Task.detached(priority: .utility) { t.support != "WHDLoad" && (t.nature.archive || t.nature == .programme) ? Preparation.programmes(dans: try prep.contenu(t), titre: t.nom).map(\.chemin) : [] }.value }
+        do { programmes = try await Task.detached(priority: .utility) { if t.nature == .disqueDur { return prep.sansDemarrage(t) ? Preparation.programmes(dans: try prep.contenu(t), titre: t.nom).map(\.chemin) : [] }; return t.support != "WHDLoad" && (t.nature.archive || t.nature == .programme) ? Preparation.programmes(dans: try prep.contenu(t), titre: t.nom).map(\.chemin) : [] }.value }
         catch { if Task.isCancelled || !present(a, racine, t) { return }; return noter(a, t, Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "illisible", signature: s)) }
         defer { try? prep.oublier(t); try? FileManager.default.removeItem(at: prep.parties(t.id)) }
         if t.support != "WHDLoad", (t.nature.archive || t.nature == .programme) && programmes.isEmpty && t.programme == nil { return noter(a, t, Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "programme", signature: s)) }
         var meilleur: Config?
-        var file = ConfigAuto.candidats(t, roms: roms, programmes: programmes), faits = 0, menus = 0, vus = Set<ConfigAuto.Candidat>()
+        var file = ConfigAuto.candidats(t, roms: roms, programmes: programmes), faits = 0, menus = 0, permute = false, vus = Set<ConfigAuto.Candidat>()
         var appuye = false
         while faits < 8 {
             if file.isEmpty {
                 // Rien ne démarre seul : le disque est présenté à un Workbench du dossier, ou au bureau AROS sans Kickstart d'origine.
-                guard !appuye, t.nature == .disquette, !ConfigAuto.accessoire(t), let x = meilleur, x.etat == .echec, ["disque", "invite"].contains(x.motif), a.partie == nil || !suspendu else { break }
+                guard !appuye, t.nature == .disquette || t.nature.archive || t.nature == .disqueDur && prep.sansDemarrage(t), t.support != "WHDLoad", !ConfigAuto.accessoire(t), let x = meilleur, x.etat == .echec, ["disque", "invite"].contains(x.motif) || t.nature == .disqueDur, a.partie == nil || !suspendu else { break }
                 appuye = true; if ProcessInfo.processInfo.environment["MAMIGA_ESSAI"] != nil { print("appui", t.nom, prep.bureaux.map(\.nom), prep.ouvrable(t)) }
                 guard await Task.detached(priority: .utility, operation: { prep.ouvrable(t) }).value else { break }
                 if let w = prep.bureaux.first, prep.workbenchManque(w, a.machine("a1200")), !cherche { cherche = true; try? await a.chercher(.pilotes); _ = a.dossiers.pourEssais(); cherche = false }
@@ -136,6 +136,11 @@ import Partage
             // Un jeu qui réclame un code de son manuel marche ; une autre copie en est peut-être dispensée.
             if v.motif == "protection", file.contains(where: { $0.disques != nil }) { file.removeAll { $0.disques == nil }; if meilleur?.etat != .verifie { meilleur = k }; continue }
             if let x = j.message, v.etat == .echec, let r = ConfigAuto.remede(x, apres: c, t, roms: roms) { file.insert(r, at: 0) }
+            // Aucune machine ne démarre sur la première disquette : une autre du même jeu est peut-être faite pour ça.
+            if v.motif == "disque", !permute, c.disques == nil, t.disques.count > 1 {
+                permute = true
+                if let i = await Task.detached(priority: .utility, operation: { prep.amorce(t) }).value, i > 0 { var n = c; n.disques = [t.disques[i]] + t.disques[..<i] + t.disques[(i + 1)...]; file.insert(n, at: 0) }
+            }
             if v.motif == "installer" { meilleur = k; break }
             // Le même menu immobile sur deux consoles : il attend un choix, inutile de chercher plus loin.
             if t.nature == .cd, v.motif == "fixe" { menus += 1; if menus == 2 { break } }
@@ -191,7 +196,7 @@ import Partage
             if let m = j.message, m != .protection, let x = e.regard(), !x.vide, let y = lu, x.ecart(y) > 0.3 { j.message = nil }
             if let x = e.regard(), x.vide ? e.trace() : j.figes >= 1 && lu.map({ $0.ecart(x) > 0.004 }) ?? true, let i = e.image() {
                 lu = x; let quoi = await Lecteur.message(i)
-                if let k = quoi.flatMap({ Self.numero($0, volumes) }) {
+                if let k = quoi.flatMap({ Self.numero($0, volumes, Preparation.numeros(t)) }) {
                     if k >= 1, k <= Int(partage_nb_disques(e.partage)), k - 1 != disque, await e.ordre(4, k - 1) { disque = k - 1; j.demandes += 1; try? await Task.sleep(for: .milliseconds(60)); partage_manette(e.partage, 1, 1); partage_poser_souris_boutons(e.partage, 1); appuis = 1; lu = nil }
                 } else if let quoi, !ConfigAuto.satisfait(quoi, m) {
                     if j.message != quoi { j.message = quoi; depuis = n }
@@ -224,9 +229,9 @@ import Partage
     }
 
     /// Numéro de la disquette demandée, par son rang ou par son nom.
-    nonisolated static func numero(_ m: Message, _ volumes: [String]) -> Int? {
+    nonisolated static func numero(_ m: Message, _ volumes: [String], _ rangs: [Int] = []) -> Int? {
         switch m {
-        case .disque(let k): return k
+        case .disque(let k): return rangs.firstIndex(of: k).map { $0 + 1 } ?? k
         case .volume(let v):
             func net(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
             let x = net(v); return volumes.firstIndex { net($0) == x }.map { $0 + 1 } ?? (volumes.count > 1 ? (x.last?.wholeNumberValue).flatMap { (1...volumes.count).contains($0) ? $0 : nil } : nil)

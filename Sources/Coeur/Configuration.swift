@@ -80,6 +80,8 @@ public enum ConfigAuto {
             ajouter(conseil == "a1200x" ? "a1200" : "a1200x", "aros", p1)
             if let p2 { ajouter(conseil, "aros", p2) }
         } else if t.nature == .cd { ajouter(conseil, rom(conseil)); ajouter("cd32", rom("cd32")); ajouter("cd32x", rom("cd32x")); ajouter("a1200", rom("a1200"))
+        } else if t.nature == .disqueDur, !programmes.isEmpty {
+            for p in programmes.prefix(3) { ajouter("a1200", rom("a1200"), p) }; ajouter("a1200x", rom("a1200x"), programmes[0])
         } else if t.nature == .disqueDur { if conseil == "a1200x" { ajouter(conseil, rom(conseil)) }; ajouter("a1200", rom("a1200")); ajouter("a4000", rom("a4000")); ajouter("a1200x", rom("a1200x")); ajouter("a1200", "aros")
         } else {
             ajouter(conseil, rom(conseil)); for m in ["a500", "a1200", "a600"] where rom(m) != "aros" { ajouter(m, rom(m)) }; ajouter(conseil, "aros")

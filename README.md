@@ -18,7 +18,9 @@ mAMIGA runs Amiga software on a Mac and finds it for you. One app holds the emul
 
 - Catalogue : recherche dans environ 144 000 fiches, collections, pack de départ gratuit, navigateur intégré qui range ce qu'il télécharge.
 - Bibliothèque : un seul dossier, choisi dans les réglages. mAMIGA y reconnaît disquettes, disques durs, CD, ROM, modules et images, même dans des archives ZIP, LHA, 7z, RAR ou GZ imbriquées.
-- Configuration automatique : mAMIGA démarre chaque nouveau titre en arrière-plan, garde la machine et le Kickstart qui marchent, puis affiche un rapport.
+- Configuration automatique : mAMIGA démarre chaque titre en arrière-plan, lit l'écran, corrige le réglage si besoin et garde celui qui marche. Un rapport résume le résultat.
+- Réparation en cours de partie : la disquette réclamée est changée toute seule, et un titre qui plante au démarrage est relancé avec un autre réglage.
+- Premier lancement guidé : tu choisis ton dossier, mAMIGA l'analyse et te propose des titres qui démarrent.
 - Noms de fichiers convertis en titres lisibles, avec éditeur, année et type. Trois affichages, cinq tris et un filtre par type.
 - Astuces : codes, conseils et solutions pour 1 288 jeux, en anglais et en français, avec recherche et panneau d'aide pendant la partie.
 - Machine PowerPC (Sam460) : AROS PowerPC, téléchargé au premier démarrage. Elle est prévue aussi pour AmigaOS 4.1, édition Sam460, pas encore essayée.

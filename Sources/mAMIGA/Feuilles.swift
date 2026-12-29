@@ -89,9 +89,9 @@ struct RapportVue: View {
         let r = a.config.rapport ?? Rapport()
         VStack(spacing: 0) {
             Titres(t: L("rapport"), d: L(r.interrompu ? "rapport.interrompu" : "rapport.resume", r.fichiers.formatted()))
-            HStack(spacing: 8) { chiffre(r.prets.count, "rap.prets", C.libreF, C.libreT); chiffre(r.incertains.count, "rap.incertains", C.pageF, C.pageT); chiffre(r.echecs.count, "rap.echecs", C.requisF, C.requisT); chiffre(r.roms, "rap.roms", C.surface, C.titre) }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 14)
+            HStack(spacing: 8) { chiffre(r.prets.count, "rap.prets", C.libreF, C.libreT); chiffre(r.incertains.count, "rap.incertains", C.pageF, C.pageT); chiffre(r.echecs.count { $0.motif != "donnees" }, "rap.echecs", C.requisF, C.requisT); chiffre(r.roms, "rap.roms", C.surface, C.titre) }.fixedSize(horizontal: false, vertical: true).padding(.vertical, 14)
             ScrollView { VStack(alignment: .leading, spacing: 0) {
-                bloc("rap.echecs", r.echecs, bouton: true); bloc("rap.incertains", r.incertains, bouton: true); bloc("rap.prets", r.prets); bloc("rap.machines", r.machines)
+                bloc("rap.echecs", r.echecs.filter { $0.motif != "donnees" }, bouton: true); bloc("rap.incertains", r.incertains, bouton: true); bloc("rap.prets", r.prets); bloc("rap.donnees", r.echecs.filter { $0.motif == "donnees" }); bloc("rap.machines", r.machines)
                 let n = notes(r); if !n.isEmpty { entete("rap.autres"); Groupe { ForEach(Array(n.enumerated()), id: \.offset) { i, x in Ligne(t: x.0, d: x.1, dernier: i == n.count - 1) { EmptyView() } } } }
             } }.frame(height: 340)
             HStack(spacing: 8) { if !r.echecs.isEmpty || !r.incertains.isEmpty { Button(L("rap.refaire")) { a.feuille = nil; a.config.refaire(a, a.titres.filter { $0.config.map { $0.etat != .verifie } ?? false }) }.buttonStyle(Bouton(fond: C.controleH)).disabled(a.config.actif || a.disqueAbsent) }; if r.prevus > 0 { Button(L("rap.tout")) { a.feuille = nil; a.config.toutVerifier(a) }.buttonStyle(Bouton(fond: C.controleH)).disabled(a.config.actif || a.disqueAbsent) }; Spacer(); Button(L("termine")) { a.feuille = nil }.buttonStyle(.principal).keyboardShortcut(.defaultAction) }.padding(.top, 16)

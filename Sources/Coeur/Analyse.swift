@@ -227,11 +227,33 @@ public final class Analyseur: @unchecked Sendable {
             switch e.first { case "b", "v": return n + 100; case "u": return n + 50; case "a": return n + 1; case "o": return n + 3; default: return n + 5 }
         }
     }
+    /// « ark1.adf » et « ark2.adf » dans la même archive : un seul jeu, même si rien ne dit « disk ».
+    static func series(_ l: [Trouvaille]) -> [String: (cle: String, numero: Int)] {
+        // Le dernier numéro du nom, ou « 1 of 4 », « 1-4 ».
+        let motifs = [#"^(.*?)[\s_\-\.]*(\d{1,2}|[a-h])$"#, #"^(.*?)[\s_\-\.]*(\d{1,2})\s*(?:of|-)\s*\d{1,2}$"#].map { try! NSRegularExpression(pattern: $0, options: .caseInsensitive) }; var r: [String: (cle: String, numero: Int)] = [:]
+        for (archive, m) in Dictionary(grouping: l.filter { $0.nature == .disquette && $0.chemin.contains("!") }, by: { Chemin.fichier($0.chemin) }) where m.count > 1 { for motif in motifs {
+            var g: [String: [(String, String)]] = [:]
+            for t in m {
+                let f = (Chemin.membre(t.chemin) as NSString).lastPathComponent, n = (f as NSString).deletingPathExtension
+                guard r[t.chemin] == nil, DisqueSysteme(f) == nil, !Reconnaissance.disque(f).marque, let x = motif.firstMatch(in: n, range: NSRange(n.startIndex..., in: n)), let a = Range(x.range(at: 1), in: n), let b = Range(x.range(at: 2), in: n) else { continue }
+                g[n[a].lowercased(), default: []].append((t.chemin, n[b].lowercased()))
+            }
+            for (prefixe, v) in g where v.count > 1 {
+                var n = v.map { Int($0.1) ?? Int($0.1.unicodeScalars.first!.value) - 96 }
+                if let bas = n.min(), bas > 9, Set(n.map { $0 / 10 }).count == 1 { n = n.map { $0 % 10 } }        // « elvira21 », « elvira26 »
+                guard let bas = n.min(), bas <= 1, Set(n).count == n.count else { continue }
+                for (i, x) in v.enumerated() { r[x.0] = (archive + "|" + prefixe, n[i] + (bas == 0 ? 1 : 0)) }
+            }
+        } }
+        return r
+    }
     /// Réunit les disquettes d'un même titre, copie par copie, et écarte les doublons exacts.
     static func grouper(_ l: [Trouvaille], dates: [String: Double]) -> [Titre] {
-        var vus: [UInt64: String] = [:], groupes: [String: [String: [Int: Trouvaille]]] = [:], ordre: [String] = []
+        struct Place { var t: Trouvaille, k: String, copie: String, num: Int, plusieurs: Bool, empreinte: UInt64 }
+        var places: [Place] = [], groupes: [String: [String: [Int: Trouvaille]]] = [:], ordre: [String] = []
         // La feuille .cue représente son CD : le fichier de données ne fait pas un second titre.
         let lies = Dictionary(l.compactMap { t in t.donnees.map { ($0.lowercased(), t.chemin) } }, uniquingKeysWith: { a, _ in a }), parDonnees = Dictionary(l.filter { $0.nature == .cd }.map { ($0.chemin.lowercased(), $0) }, uniquingKeysWith: { a, _ in a })
+        let suites = series(l)
         for var t in l {
             if t.nature == .cd, lies[t.chemin.lowercased()] != nil { continue }
             if let d = t.donnees.flatMap({ parDonnees[$0.lowercased()] }) { t.octets += d.octets; t.crc = d.crc }
@@ -239,18 +261,28 @@ public final class Analyseur: @unchecked Sendable {
             var k = "x|" + t.chemin, copie = "", num = 1, plusieurs = false
             if t.nature == .disquette, let w = DisqueSysteme(nom) {
                 num = w.role; plusieurs = true; copie = nom.lowercased().components(separatedBy: "[").dropFirst().map { "[" + $0 }.joined() + (nom.lowercased().hasPrefix("amiga-os") ? "[x]" : ""); k = "s|" + w.nom
+            } else if let s = suites[t.chemin] {
+                num = s.numero; plusieurs = true; k = "a|" + s.cle
             } else if t.nature == .disquette {
                 let d = Reconnaissance.disque(nom); num = d.numero; plusieurs = d.marque
                 copie = d.copie; k = "d|" + (t.chemin.components(separatedBy: "!").first! as NSString).deletingLastPathComponent + "|" + d.cle
             } else if t.nature == .cd, (nom as NSString).pathExtension.lowercased() == "iso" || nom.lowercased().hasSuffix(".cue") {
                 k = "c|" + (t.chemin as NSString).deletingPathExtension
             }
-            // Un doublon exact disparaît, sauf une disquette d'un lot : deux copies d'un titre partagent souvent leur seconde disquette.
-            let empreinte = UInt64(t.crc) << 32 | UInt64(truncatingIfNeeded: t.octets & 0xffff_ffff)
-            if t.crc != 0 { if vus[empreinte] != nil, !(plusieurs && (groupes[k] != nil || k.hasPrefix("s|"))) { continue }; vus[empreinte] = k }
-            if groupes[k] == nil { ordre.append(k); groupes[k] = [:] }
-            while groupes[k]![copie]?[num] != nil { copie += "+" }
-            groupes[k]![copie, default: [:]][num] = t
+            places.append(Place(t: t, k: k, copie: copie, num: num, plusieurs: plusieurs, empreinte: t.crc == 0 ? 0 : UInt64(t.crc) << 32 | UInt64(truncatingIfNeeded: t.octets & 0xffff_ffff)))
+        }
+        // Un doublon exact disparaît, mais un jeu de disquettes reste entier : il ne part que si un autre jeu contient toutes les siennes.
+        var lots: [String: Set<UInt64>] = [:], rangs: [String: Int] = [:], connus: [UInt64: [String]] = [:], partis = Set<String>()
+        for (i, p) in places.enumerated() where p.plusieurs && !p.k.hasPrefix("s|") { lots[p.k, default: []].insert(p.empreinte); if rangs[p.k] == nil { rangs[p.k] = i } }
+        for (k, e) in lots.sorted(by: { $0.value.count != $1.value.count ? $0.value.count > $1.value.count : rangs[$0.key]! < rangs[$1.key]! }) {
+            if !e.contains(0), let x = e.first, connus[x, default: []].contains(where: { e.isSubset(of: lots[$0]!) }) { partis.insert(k) } else { for x in e where x != 0 { connus[x, default: []].append(k) } }
+        }
+        var vus = Set<UInt64>()
+        for var p in places {
+            if p.plusieurs { if partis.contains(p.k) { continue } } else if p.empreinte != 0, connus[p.empreinte] != nil || !vus.insert(p.empreinte).inserted { continue }
+            if groupes[p.k] == nil { ordre.append(p.k); groupes[p.k] = [:] }
+            while groupes[p.k]![p.copie]?[p.num] != nil { p.copie += "+" }
+            groupes[p.k]![p.copie, default: [:]][p.num] = p.t
         }
         return ordre.map { k in
             let g = groupes[k]!, total = g.values.flatMap(\.keys).max() ?? 1
@@ -259,7 +291,7 @@ public final class Analyseur: @unchecked Sendable {
             var jeux: [[Trouvaille]] = []
             for c in tri { let j = (1...max(1, total)).compactMap { n in g[c]![n] ?? tri.lazy.compactMap { g[$0]![n] }.first }; if !jeux.contains(j) { jeux.append(j) } }
             let j = jeux[0], p = j[0], externe = Chemin.fichier(p.chemin), fichier = (Chemin.membre(p.chemin) as NSString).lastPathComponent
-            let generique = fichier.hasPrefix("disque.") || fichier.count < 5 || p.nature == .cd && p.chemin.contains("!")
+            let generique = suites[p.chemin] != nil || fichier.hasPrefix("disque.") || fichier.count < 5 || p.nature == .cd && p.chemin.contains("!")
             let nomFichier = generique ? (externe as NSString).lastPathComponent : fichier
             var nom = p.nature == .disquette ? Reconnaissance.disque(nomFichier).titre : Reconnaissance.propre((nomFichier as NSString).deletingPathExtension)
             if p.nature == .musique, nomFichier.lowercased().hasPrefix("mod.") { nom = Reconnaissance.propre(String(nomFichier.dropFirst(4))) }

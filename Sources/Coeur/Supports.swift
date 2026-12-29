@@ -80,9 +80,10 @@ enum Pistes {
             guard let (nom, type) = ligne(x) else { continue }
             let racine = (nom as NSString).deletingPathExtension.lowercased()
             // La feuille cite souvent un .wav quand la piste est un .ogg.
-            let voulu: Set<String> = sons.contains(ext(nom)) ? sons : ["iso", "bin", "img"]
+            let audio = sons.contains(ext(nom)) || ["WAVE", "MP3"].contains(type.uppercased())
+            let voulu: Set<String> = audio ? sons : ["iso", "bin", "img"]
             guard let f = l.first(where: { $0 == nom }) ?? l.first(where: { $0.lowercased() == nom.lowercased() }) ?? l.first(where: { ($0 as NSString).deletingPathExtension.lowercased() == racine && voulu.contains(ext($0)) }) ?? voisin(nom, l.filter { voulu.contains(ext($0)) }) else {
-                if !sons.contains(ext(nom)) { throw ErreurAmiga("err.cd", nom) }
+                if !audio { throw ErreurAmiga("err.cd", nom) }
                 // Une piste audio manque : le jeu démarre quand même, sans elle ni les suivantes.
                 lignes = Array(lignes[..<i]); break
             }

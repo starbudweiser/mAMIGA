@@ -19,9 +19,9 @@ import Partage
     @ObservationIgnored private var fichiers = 0
     @ObservationIgnored private var charge = false
     var actif: Bool { tache != nil }
-    /// Titres essayés par analyse. Les autres sont réglés d'après leur nom et essayés plus tard ou à la demande.
-    static let lot = 120
-    static let enMemeTemps = min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 4))
+    /// Tout le dossier est essayé, en arrière-plan ; rien n'empêche de jouer entre-temps, avec le réglage déduit du nom.
+    static let lot = Int.max
+    static let enMemeTemps = Essai.fils ?? min(4, max(2, ProcessInfo.processInfo.activeProcessorCount / 4))
     @ObservationIgnored private var tous = false
 
     // MARK: Conduite
@@ -68,7 +68,7 @@ import Partage
                 // Les titres favoris ou déjà joués passent en premier.
                 if reste.count > max - faits.count { reste = Array((reste.filter { $0.favori || $0.lance != nil } + reste.filter { !$0.favori && $0.lance == nil }).prefix(Swift.max(0, max - faits.count))) }
                 etat = (faits.count - cours, faits.count + reste.count)
-                if cours < Self.enMemeTemps, !suspendu, !a.disqueAbsent, let t = reste.first {
+                if cours < Self.enMemeTemps, !suspendu, !a.disqueAbsent, !ProcessInfo.processInfo.isLowPowerModeEnabled, let t = Self.premier(reste, a.vitrine) {
                     faits.insert(t.id); noms.append(t.nom); cours += 1
                     let roms = a.roms; g.addTask { [weak self] in await self?.essayer(a, t, roms, s); return t.nom }
                     continue
@@ -84,6 +84,9 @@ import Partage
         return faits.count
     }
 
+    /// Ordre des essais : la vitrine de l'accueil, puis les favoris et les titres déjà joués, puis le reste.
+    private static func premier(_ l: [Titre], _ vitrine: [String]) -> Titre? { l.first { vitrine.contains($0.id) } ?? l.first { $0.favori || $0.lance != nil } ?? l.first }
+
     // MARK: Essai d'un titre
     @ObservationIgnored private var cherche = false
     private nonisolated static let verrou = NSLock()
@@ -93,6 +96,7 @@ import Partage
             var l = ids[...], r: [String] = []
             @MainActor func suivant() { guard let id = l.popFirst() else { return }; let roms = a.roms, s = ConfigAuto.signature(roms)
                 g.addTask { @MainActor in guard let t = a.titres.first(where: { $0.id == id }) else { return "absent \(id)" }; let d = Date(); a.biblio.noter(id) { $0.config = nil }; await self.essayer(a, t, roms, s); let c = a.biblio.titre(id)?.config
+                    if let u = Essai.releve { Essai.noter([Preparation.cle(id), c?.etat.rawValue ?? "rien", c?.motif ?? "", (c?.machine ?? "") + (c?.large == true ? "L" : ""), c?.kickstart ?? "", String(Int(Date().timeIntervalSince(d))), id].joined(separator: "\t"), u) }
                     return "\(t.nom) : \(c.map { $0.etat.rawValue + " " + $0.motif + " " + $0.machine } ?? "rien") \(Int(Date().timeIntervalSince(d))) s" } }
             for _ in 0..<Self.enMemeTemps { suivant() }
             while let x = await g.next() { r.append(x); suivant() }; return r
@@ -108,14 +112,28 @@ import Partage
         defer { try? prep.oublier(t); try? FileManager.default.removeItem(at: prep.parties(t.id)) }
         if t.support != "WHDLoad", (t.nature.archive || t.nature == .programme) && programmes.isEmpty && t.programme == nil { return noter(a, t, Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "programme", signature: s)) }
         var meilleur: Config?
-        for c in ConfigAuto.candidats(t, roms: roms, programmes: programmes) {
-            var m = a.machine(c.machine); m.kickstart = c.kickstart; var u = t; u.programme = c.programme; u.config = c.disques.map { Config(machine: c.machine, kickstart: c.kickstart, disques: $0, etat: .incertain, signature: s) }
+        var file = ConfigAuto.candidats(t, roms: roms, programmes: programmes), faits = 0, menus = 0, vus = Set<ConfigAuto.Candidat>()
+        while !file.isEmpty, faits < 7 {
+            let c = file.removeFirst(); guard vus.insert(c).inserted else { continue }; faits += 1
+            var m = a.machine(c.machine); m.kickstart = c.kickstart; m.large = c.large; var u = t; u.programme = c.programme; u.config = c.disques.map { Config(machine: c.machine, kickstart: c.kickstart, disques: $0, etat: .incertain, signature: s) }
             while suspendu, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(500)) }
             guard !Task.isCancelled, !a.disqueAbsent, a.reglages.dossier == racine else { return }
             guard let (j, vivant, image) = await essai(a, prep, d, u, m, roms, reg) else { if Task.isCancelled || suspendu { return }; continue }
-            let v = j.verdict(vivant: vivant, fixe: DisqueSysteme.version(t) != nil || Preparation.systemeInstalle(t)), k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: v.etat, motif: v.motif, signature: s)
+            let v = j.verdict(vivant: vivant, fixe: DisqueSysteme.version(t) != nil || Preparation.systemeInstalle(t), demo: t.genre == .demo), k = { var k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: v.etat, motif: v.motif, signature: s); k.large = c.large; return k }()
+            // Un jeu qui réclame un code de son manuel marche ; une autre copie en est peut-être dispensée.
+            if v.motif == "protection", file.contains(where: { $0.disques != nil }) { file.removeAll { $0.disques == nil }; if meilleur?.etat != .verifie { meilleur = k }; continue }
+            if let x = j.message, v.etat == .echec, let r = ConfigAuto.remede(x, apres: c, t, roms: roms) { file.insert(r, at: 0) }
+            if v.motif == "installer" { meilleur = k; break }
+            // Le même menu immobile sur deux consoles : il attend un choix, inutile de chercher plus loin.
+            if t.nature == .cd, v.motif == "fixe" { menus += 1; if menus == 2 { break } }
             if v.etat == .verifie { if let n = Identification.parProgramme(t, c.programme, bible: Bible.commune, catalogue: a.catalogue) { a.biblio.noter(t.id) { $0.nomTrouve = n; $0.nom = n } }; if let image, a.biblio.titre(t.id)?.lance == nil { a.images.poser(image, titre: t.id) }; return noter(a, t, k) }
             if meilleur == nil || (meilleur!.etat == .echec && v.etat == .incertain) { meilleur = k }
+        }
+        if var k = meilleur {
+            // Aucune machine ne fait mieux qu'un écran fixe mais dessiné : le titre attend une action, il a démarré.
+            if k.etat == .incertain, k.motif == "fixe" { k.etat = .verifie }
+            if k.etat != .verifie, ConfigAuto.accessoire(t) { k.etat = .echec; k.motif = "donnees" }
+            meilleur = k
         }
         // Aucun réglage n'a pu être préparé : fichier abîmé ou incomplet.
         if meilleur == nil, !Task.isCancelled, !suspendu, !a.disqueAbsent, present(a, racine, t) { meilleur = Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "illisible", signature: s) }
@@ -129,7 +147,7 @@ import Partage
     @ObservationIgnored private var repos: [String: Regard] = [:]
     private func auRepos(_ a: Appli, _ p: Preparation, _ d: Dossiers, _ m: Machine, _ roms: [RomTrouvee], _ r: Preparation.Reglages) async -> Regard? {
         let cle = m.modele + m.kickstart; if let x = repos[cle] { return x }
-        guard m.kickstart != "aros", let e = try? await Self.ouvrir(p, d, nil, m, roms, r) else { return nil }
+        guard let e = try? await Self.ouvrir(p, d, nil, m, roms, r) else { return nil }
         for _ in 0..<40 where partage_images_total(e.partage) < 500 && e.enMarche && !Task.isCancelled { try? await Task.sleep(for: .milliseconds(150)) }
         let x = e.regard(); await e.arreter(); if let x, !x.vide { repos[cle] = x }; return x
     }
@@ -144,18 +162,48 @@ import Partage
         guard let e = try? await Self.ouvrir(p, d, t, m, roms, r) else { return nil }
         // Durée comptée en temps Amiga (90 s) : le résultat ne dépend pas de la vitesse du Mac. 25 s réelles au plus.
         // Une console montre d'abord son logo animé, qui ne dit rien du disque.
-        let debut = Date(); var prochain: UInt32 = m.console ? 1_100 : 250, image: CGImage?, appuis = 0, richesse = 0
-        while e.enMarche, !Task.isCancelled, !suspendu, partage_images_total(e.partage) < 4_500, Date().timeIntervalSince(debut) < 25 {
+        let debut = Date(); var prochain: UInt32 = m.console ? 1_100 : 250, image: CGImage?, appuis = 0, richesse = 0, lu: Regard?, disque = 0, depuis: UInt32?; let volumes = p.volumes(t)
+        while e.enMarche, !Task.isCancelled, !suspendu, partage_images_total(e.partage) < 4_500, Date().timeIntervalSince(debut) < (partage_images_total(e.partage) < 2_500 ? 60 : 25) {
             try? await Task.sleep(for: .milliseconds(60)); let n = partage_images_total(e.partage); guard n >= prochain else { continue }; prochain = n + 150
             if !j.son, e.sonore() { j.son = true }; partage_poser_son_lu(e.partage, partage_son_ecrit(e.partage))        // personne n'écoute : l'anneau est vidé
             if let x = e.regard() { let b = j.bonnes; j.voir(x); if j.bonnes > b, let i = e.image() { let c = Session.richesse(i); if c > richesse { image = i; richesse = c } } }
-            if j.suffisant || j.perdu { break }
+            // Écran immobile : son texte dit souvent quoi faire, ou pourquoi ça ne marche pas.
+            if let m = j.message, let x = depuis, ![.protection, .repos, .bureau].contains(m), !m.motif.isEmpty, n >= x + 700 { break }
+            // Le bureau aperçu a laissé la place au jeu.
+            if let m = j.message, m != .protection, let x = e.regard(), !x.vide, let y = lu, x.ecart(y) > 0.3 { j.message = nil }
+            if let x = e.regard(), x.vide ? e.trace() : j.figes >= 1 && lu.map({ $0.ecart(x) > 0.004 }) ?? true, let i = e.image() {
+                lu = x; let quoi = await Lecteur.message(i)
+                if let k = quoi.flatMap({ Self.numero($0, volumes) }) {
+                    if k >= 1, k <= Int(partage_nb_disques(e.partage)), k - 1 != disque, await e.ordre(4, k - 1) { disque = k - 1; j.demandes += 1; try? await Task.sleep(for: .milliseconds(60)); partage_manette(e.partage, 1, 1); partage_poser_souris_boutons(e.partage, 1); appuis = 1; lu = nil }
+                } else if let quoi {
+                    if j.message != quoi { j.message = quoi; depuis = n }
+                    // « You need 3 Meg » n'est parfois qu'une note avant le chargement : seule une panne arrête l'essai aussitôt.
+                    if quoi == .panne { break }
+                } else { j.message = nil }
+            }
+            if j.perdu { break }
+            // Avant de conclure, un dernier regard au texte : une animation ne prouve rien si l'écran réclame une disquette.
+            if j.suffisant, n >= 2_250 { if let i = e.image(), let x = await Lecteur.message(i), x != .protection, !x.motif.isEmpty { j.message = x }; break }
+            // Fenêtre AmigaDOS immobile : beaucoup de disquettes attendent « Entrée » après une notice.
+            if j.figes >= 2, j.figes % 3 == 2, let x = e.regard(), x.invite { partage_touche(e.partage, 13, true); try? await Task.sleep(for: .milliseconds(50)); partage_touche(e.partage, 13, false) }
             // Écran-titre immobile : un appui sur « feu » et un clic, pour voir si le jeu réagit.
-            if j.immobile, appuis < 6 { appuis += 1; let port: UInt32 = 1; if appuis % 2 == 1 { partage_manette(e.partage, port, 1); partage_poser_souris_boutons(e.partage, 1) } else { partage_manette(e.partage, port, 0); partage_poser_souris_boutons(e.partage, 0) } }
+            if j.immobile || appuis % 2 == 1 || n > 900 && j.vues % 3 == 0, appuis < 24 { appuis += 1; let port: UInt32 = 1; if appuis % 2 == 1 { partage_manette(e.partage, port, 1); partage_poser_souris_boutons(e.partage, 1) } else { partage_manette(e.partage, port, 0); partage_poser_souris_boutons(e.partage, 0) } }
         }
-        if ProcessInfo.processInfo.environment["MAMIGA_ESSAI"] != nil { print("essai", t.nom, m.nom, m.kickstart, String(format: "%.1f s", Date().timeIntervalSince(debut)), partage_images_total(e.partage), "bonnes", j.bonnes, "bouge", j.bouge, "son", j.son, "invites", j.invites, "attentes", j.attentes, "erreurs", j.erreurs, "vues", j.vues); fflush(stdout) }
+        if ProcessInfo.processInfo.environment["MAMIGA_ESSAI"] != nil { print("essai", t.nom, m.nom, m.kickstart, String(format: "%.1f s", Date().timeIntervalSince(debut)), partage_images_total(e.partage), "bonnes", j.bonnes, "bouge", j.bouge, "son", j.son, "invites", j.invites, "attentes", j.attentes, "erreurs", j.erreurs, "vues", j.vues, "demandes", j.demandes, "message", j.message.map { "\($0)" } ?? "-"); fflush(stdout) }
+        if let d = Essai.planche, let i = e.image() { Images.ecrire(i, d.appendingPathComponent(Preparation.cle(t.id) + "-\(m.id)\(m.large == true ? "L" : "")-\(m.kickstart == "aros" ? "aros" : "rom").jpg"), type: "public.jpeg") }
         let vivant = e.enMarche, coupe = Task.isCancelled || suspendu; await e.arreter()
         return coupe ? nil : (j, vivant, image)
+    }
+
+    /// Numéro de la disquette demandée, par son rang ou par son nom.
+    nonisolated static func numero(_ m: Message, _ volumes: [String]) -> Int? {
+        switch m {
+        case .disque(let k): return k
+        case .volume(let v):
+            func net(_ s: String) -> String { s.lowercased().filter { $0.isLetter || $0.isNumber } }
+            let x = net(v); return volumes.firstIndex { net($0) == x }.map { $0 + 1 } ?? (volumes.count > 1 ? (x.last?.wholeNumberValue).flatMap { (1...volumes.count).contains($0) ? $0 : nil } : nil)
+        default: return nil
+        }
     }
 
     // MARK: Rapport
@@ -176,7 +224,7 @@ import Partage
     private func garder(_ a: Appli, _ r: Rapport) { rapport = r; if let d = try? JSONEncoder().encode(r) { try? d.write(to: a.dossiers.rapport, options: .atomic) } }
     /// Le rapport s'ouvre après une analyse demandée ou un lot de nouveaux titres ; sinon un bandeau le signale.
     private func presenter(_ a: Appli, nouveautes n: Int) {
-        let ouvrir = montrer || n >= 3; montrer = false
+        let ouvrir = (montrer || n >= 3) && !a.titres.isEmpty; montrer = false
         if ouvrir, a.partie == nil, a.web == nil, a.feuille == nil || a.feuille?.id == "r", !a.accueil { nouveau = false; a.feuille = .rapport } else if n > 0 || ouvrir { nouveau = true }
     }
 }

@@ -7,6 +7,12 @@ import SwiftUI
 /// Absent des éditions diffusées (le paquet doit finir par « .dev »).
 @MainActor enum Essai {
     private static var horloge: Timer?, lu = 0
+    // Stress test : nombre d'essais en parallèle, dossier des captures et relevé, un titre par ligne.
+    private nonisolated static func reglage(_ n: String) -> String? { Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true ? ProcessInfo.processInfo.environment[n] : nil }
+    nonisolated static var fils: Int? { reglage("MAMIGA_FILS").flatMap(Int.init) }
+    nonisolated static var planche: URL? { reglage("MAMIGA_PLANCHE").map { URL(fileURLWithPath: $0) } }
+    nonisolated static var releve: URL? { reglage("MAMIGA_RELEVE").map { URL(fileURLWithPath: $0) } }
+    static func noter(_ l: String, _ u: URL) { if !FileManager.default.fileExists(atPath: u.path) { FileManager.default.createFile(atPath: u.path, contents: nil) }; if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(Data((l + "\n").utf8)); try? h.close() } }
     static func demarrer() {
         guard Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true, let c = ProcessInfo.processInfo.environment["MAMIGA_ESSAI"] else { return }
         let entree = URL(fileURLWithPath: c), sortie = entree.appendingPathExtension("sortie"); FileManager.default.createFile(atPath: sortie.path, contents: nil); var occupe = false
@@ -24,7 +30,11 @@ import SwiftUI
         case "texte": a.texte = x; try? await Task.sleep(for: .milliseconds(200)); return "\(a.vue == .cata ? a.fiches.count : a.titresVisibles.count)"
         case "droit": a.droit = Droit(rawValue: x); return "ok"
         case "feuille": a.feuille = x == "ajouter" ? .ajouter : x == "machine" ? .machine(a.machines[1]) : x == "original" ? a.catalogue?.chercher(.init(droit: .original), nombre: 1).first.map { .original($0) } : x.isEmpty ? nil : .reglages(x); return "\(a.feuille != nil)"
-        case "accueil": a.accueil = true; return "ok"
+        case "accueil": a.reglages.accueilVu = x == "connu"; a.etape = .presentation; a.accueil = true; return "ok"
+        case "guider": a.guider(x.isEmpty ? nil : URL(fileURLWithPath: x), pack: y == "pack"); for _ in 0..<1200 where a.etape == .analyse || a.pack != nil { try? await Task.sleep(for: .milliseconds(100)) }; return "\(a.etape) \(a.titres.count) titres \(a.roms.count) roms vitrine=\(a.vitrine.count)"
+        case "propositions": let d = Date(); while a.propositions.count < (Int(x) ?? 3), Date().timeIntervalSince(d) < 90, a.config.actif || a.propositions.isEmpty { try? await Task.sleep(for: .milliseconds(200)) }; return "\(Int(Date().timeIntervalSince(d))) s : " + a.propositions.map { "\($0.nom)|\($0.config?.machine ?? "")" }.joined(separator: " ; ")
+        case "reparer": if let p = a.partie { a.reparer(p, "manuel", demande: true) }; return "ok"
+        case "gardien": let p = a.partie; return "machine=\(p?.machine.nom ?? "-") kick=\(p?.machine.kickstart ?? "-") disque=\(p?.disque ?? -1) avis=\(p?.avis ?? "") message=\(a.message ?? "")"
         case "catalogue": await a.actualiser(force: x == "force"); return a.sources.map { "\($0.nom)=\($0.nombre)\($0.etat)" }.joined(separator: " ")
         case "installer": guard let f = a.catalogue?.fiche(x) else { return "fiche absente" }; a.installer(f); while a.travaux[x] != nil { try? await Task.sleep(for: .milliseconds(50)) }; return a.echecs[x] ?? (a.presentes[x] ?? "rangé")
         case "annuler": guard let f = a.catalogue?.fiche(x) else { return "fiche absente" }; a.installer(f); try? await Task.sleep(for: .milliseconds(Int(y) ?? 50)); a.annuler(f); while a.travaux[x] != nil { try? await Task.sleep(for: .milliseconds(20)) }; return a.echecs[x] ?? "annulé"
@@ -35,6 +45,9 @@ import SwiftUI
         case "configurer": for _ in 0..<(Int(x) ?? 60) * 10 { if a.config.etat == nil && !a.config.actif && a.analyse == nil { break }; try? await Task.sleep(for: .milliseconds(100)) }; let r = a.config.rapport ?? Rapport(); return "actif=\(a.config.actif) roms=\(r.roms)/\(r.romsInconnues) prets=\(r.prets.map { $0.nom + "→" + $0.detail }) incertains=\(r.incertains.map { $0.nom + "→" + $0.motif }) echecs=\(r.echecs.map { $0.nom + "→" + $0.motif }) machines=\(r.machines.map(\.detail)) feuille=\(a.feuille?.id ?? "") bandeau=\(a.config.nouveau)"
         case "auto": a.reglages.autoConfig = x == "1"; return "ok"
         case "essayer": return await a.config.essayerSeuls(a, Array(o.dropFirst())).joined(separator: " ; ")
+        case "essayerListe": // « * » : tout le dossier, moins ce que le relevé contient déjà, pour reprendre un essai interrompu
+            let faits = Set(((try? String(contentsOf: releve ?? URL(fileURLWithPath: "/dev/null"), encoding: .utf8)) ?? "").split(separator: "\n").compactMap { $0.components(separatedBy: "\t").last })
+            let l = (x == "*" ? a.titres.filter { ConfigAuto.concerne($0) }.map(\.id) : ((try? String(contentsOfFile: x, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)).filter { !faits.contains($0) }; return "\(await a.config.essayerSeuls(a, l).count)"
         case "vignettes": var n = 0; for (i, id) in o.dropFirst(2).enumerated() { if let t = a.titres.first(where: { $0.id == id }), let m = await a.images.titre(t, racine: a.reglages.dossier), let c = m.cgImage(forProposedRect: nil, context: nil, hints: nil), Images.ecrire(c, URL(fileURLWithPath: x + "/v\(String(format: "%02d", i)).png")) { n += 1 } }; return "\(n)"
         case "rapport": a.feuille = .rapport; return "ok"
         case "fermer": a.feuille = nil; return "ok"

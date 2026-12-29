@@ -28,6 +28,10 @@ public enum Noms {
             s = s.replacingOccurrences(of: #"(?<=[a-z]{2})-(?=\d)"#, with: " ", options: .regularExpression)
             // « WrathoftheDemon » : les petits mots collés au précédent.
             for (a, b) in [("ofthe", "of the"), ("andthe", "and the"), ("forthe", "for the"), ("the", "the"), ("(?<!o)of", "of")] { s = s.replacingOccurrences(of: "(?<=[a-z]{3})" + a + "(?= [A-Z])", with: " " + b, options: .regularExpression) }
+            // « StateOfTheArt » : les petits mots en capitale au milieu d'un nom.
+            for _ in 0..<2 { s = s.replacingOccurrences(of: #"(?<=[a-z])(\s?)(Of|The|And|In|On|To|For)(?=\s?[A-Z])"#, with: " $2 ", options: .regularExpression) }
+            s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            for m in ["Of", "The", "And", "In", "On", "To", "For"] { s = s.replacingOccurrences(of: "(?<=[a-z] )\(m)(?= [A-Z]| the)", with: m.lowercased(), options: .regularExpression) }
             s = s.replacingOccurrences(of: #"(?i)\bcd 32\b"#, with: "CD32", options: .regularExpression)
             if s.contains("-"), s == s.lowercased() { s = s.replacingOccurrences(of: "-", with: " ") }
         }

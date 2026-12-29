@@ -2,11 +2,17 @@
 
 ## Premier lancement
 
-Choisis ton dossier Amiga, ou garde celui proposé (`Amiga` dans ton dossier personnel). Puis prends l'une des trois entrées :
+Une page présente mAMIGA, puis tout se passe en trois étapes :
 
-- Jouer tout de suite installe le pack de départ : six jeux et deux démos gratuits, essayés avec AROS.
-- Démarrer un Amiga ouvre un bureau AROS.
-- J'ai déjà des fichiers copie tes jeux, disques et ROM dans le dossier.
+1. Clique sur Choisir mon dossier et montre à mAMIGA celui où sont tes jeux, disques et ROM. Le désordre et les archives ne le gênent pas.
+2. mAMIGA l'analyse et range les titres dans la bibliothèque.
+3. Il essaie quelques titres et te propose les premiers qui démarrent. Clique sur l'un d'eux pour jouer.
+
+Le reste du dossier est essayé en arrière-plan. Tu peux jouer sans attendre : les essais s'arrêtent pendant tes parties.
+
+Tu n'as aucun fichier Amiga ? Je n'ai encore rien installe le pack de départ : des jeux et des démos gratuits, essayés avec AROS.
+
+Pour revoir cette page : menu Aide, Comment marche mAMIGA.
 
 ## Le dossier Amiga
 
@@ -23,13 +29,20 @@ Pour changer de dossier : Réglages › Dossier › Choisir.
 
 ## Configuration automatique
 
-Après chaque analyse, mAMIGA démarre les nouveaux titres un par un, sans son ni fenêtre. Il regarde l'écran, essaie plusieurs machines et plusieurs Kickstart, puis garde le premier réglage qui marche. Un rapport résume le résultat :
+Après chaque analyse, mAMIGA démarre les nouveaux titres sans son ni fenêtre. Il regarde l'écran et lit ce qui s'y affiche. Si le programme réclame une autre disquette, plus de mémoire, un Amiga AGA ou un autre Kickstart, il corrige le réglage et recommence, puis garde le premier qui marche. Un rapport résume le résultat :
 
 - Prêts à jouer : le titre a démarré.
-- À vérifier : le programme tourne, mais l'écran reste vide ou immobile.
+- À vérifier : le programme tourne, mais l'écran reste vide.
 - Ne démarrent pas : le rapport donne la raison et le dernier réglage essayé.
+- Disques à utiliser avec un autre titre : données, niveaux ou scénarios qui ne démarrent pas seuls.
 
-Chaque analyse essaie 120 titres au plus. Les autres reçoivent une machine d'après leur nom ; Tout essayer les passe tous en revue. La configuration s'arrête pendant tes parties. Si tu choisis toi-même une machine, mAMIGA n'y touche plus.
+Tout le dossier est essayé, plusieurs titres à la fois. Un gros dossier demande quelques heures ; en attendant, chaque titre reçoit une machine d'après son nom. Les essais s'arrêtent pendant tes parties et en mode économie d'énergie. Si tu choisis toi-même une machine, mAMIGA n'y touche plus.
+
+### Pendant la partie
+
+- Quand un jeu réclame une autre disquette, mAMIGA la change.
+- Si le titre plante ou reste noir au démarrage, il est relancé avec un autre réglage. Celui qui marche est retenu.
+- Rien de tout cela ne suffit ? Ouvre Réglages dans la barre de la partie, puis Essayer un autre réglage.
 
 ## Noms, types et affichages
 

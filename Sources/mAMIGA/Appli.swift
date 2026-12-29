@@ -60,7 +60,12 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     var packNom = ""
     var majEnCours = false
     var feuille: Feuille?
-    var accueil = false
+    /// Page d'accueil : présentation, puis analyse du dossier, puis premiers titres prêts.
+    enum Etape { case presentation, analyse, pret }
+    var etape = Etape.presentation
+    var accueil = false { didSet { if oldValue, !accueil { reglages.accueilVu = true; reglages.guideVu = true; etape = .presentation; vitrine = []; proposees = [] } } }
+    /// Titres connus essayés avant les autres, pour proposer tout de suite de quoi jouer.
+    var vitrine: [String] = []
     var message: String?
     var partie: Partie?
     var web: Navigateur?
@@ -85,7 +90,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         Bible.commune = Bible(ressources.appendingPathComponent("bible.json.gz")); astuces = Astuces(ressources.appendingPathComponent("astuces.json.gz"))
         catalogue = try? Catalogue(dossiers.catalogue)
         if let d = try? Data(contentsOf: dossiers.machines), let m = try? JSONDecoder().decode([Machine].self, from: d), !m.isEmpty { machines = Machine.completer(m) }
-        rafraichir(); accueil = !reglages.accueilVu; selectionInitiale()
+        rafraichir(); accueil = !reglages.guideVu; selectionInitiale()
     }
     func demarrer() {
         entrees.port2 = reglages.port2; entrees.rafale = reglages.rafale
@@ -105,6 +110,35 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     func choisirDossier() {
         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.directoryURL = reglages.dossier; p.prompt = L("choisir"); p.message = L("dossier.message")
         p.begin { [weak self] r in guard r == .OK, let u = p.url else { return }; MainActor.assumeIsolated { self?.poserDossier(u) } }
+    }
+    /// Premier parcours : le dossier choisi est analysé, puis quelques titres connus sont essayés avant les autres.
+    func guider(_ u: URL?, pack avecPack: Bool = false) {
+        feuille = nil; etape = .analyse
+        if let u, u != reglages.dossier { poserDossier(u) } else if !avecPack { analyser() }
+        Task {
+            if avecPack { installerPack(); while pack != nil { try? await Task.sleep(for: .milliseconds(200)) }; analyser() }
+            await attendreAnalyse(); config.montrer = false; guard accueil, etape == .analyse else { return }
+            if disqueAbsent { etape = .presentation; dire(L("err.dossier.absent")); return }
+            vitrine = choisirVitrine(); proposees = []; proposer(); etape = .pret
+        }
+    }
+    func choisirDossierGuide() {
+        let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true; p.directoryURL = reglages.dossier; p.prompt = L("choisir"); p.message = L("dossier.message")
+        p.begin { [weak self] r in guard r == .OK, let u = p.url else { return }; MainActor.assumeIsolated { self?.guider(u) } }
+    }
+    /// Jeux et démos décrits dans le catalogue, avec une année : les plus sûrs d'abord, un par initiale pour varier.
+    private func choisirVitrine() -> [String] {
+        let l = titres.filter { ($0.genre == .jeu || $0.genre == .demo) && $0.config?.etat != .echec && $0.annee != nil && !$0.resume.isEmpty }.sorted { ($0.config?.etat == .verifie ? 0 : 1, $0.support == "WHDLoad" ? 0 : 1, $0.nom) < ($1.config?.etat == .verifie ? 0 : 1, $1.support == "WHDLoad" ? 0 : 1, $1.nom) }
+        var vus = Set<Character>(), r: [String] = []; for t in l { if let c = t.nom.uppercased().first, vus.insert(c).inserted { r.append(t.id) }; if r.count == 12 { break } }
+        return r.count < 3 ? r + titres.filter { ($0.genre == .jeu || $0.genre == .demo) && !r.contains($0.id) }.prefix(12 - r.count).map(\.id) : r
+    }
+    /// Titres proposés sur la page d'accueil : seulement des démarrages vérifiés. Une carte affichée ne bouge plus.
+    var proposees: [String] = []
+    var propositions: [Titre] { proposees.compactMap { id in titres.first { $0.id == id } } }
+    private func proposer() {
+        func tete(_ t: Titre) -> String { t.nom.lowercased().split(separator: " ").prefix(2).joined(separator: " ") }
+        let v = Set(vitrine), l = titres.filter { ($0.genre == .jeu || $0.genre == .demo) && ($0.config?.etat == .verifie || !reglages.autoConfig && v.contains($0.id)) }
+        for t in l.filter({ v.contains($0.id) }) + l.filter({ !v.contains($0.id) }) where proposees.count < 3 && !proposees.contains(t.id) && !propositions.contains(where: { tete($0) == tete(t) }) { proposees.append(t.id) }
     }
     func poserDossier(_ u: URL) { config.arreter(); reglages.choisir(u); titres = []; surveiller(); analyser(demande: true) }
     private func surveiller() {
@@ -142,7 +176,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     }
 
     /// Met à jour un seul titre, sans retrier toute la bibliothèque.
-    func remplacer(_ id: String) { guard let t = biblio.titre(id) else { return }; if let i = titres.firstIndex(where: { $0.id == id }) { titres[i] = t }; if titre?.id == id { titre = t } }
+    func remplacer(_ id: String) { guard let t = biblio.titre(id) else { return }; if let i = titres.firstIndex(where: { $0.id == id }) { titres[i] = t }; if titre?.id == id { titre = t }; if accueil, etape == .pret, proposees.count < 3 { proposer() } }
 
     // MARK: Listes
     /// Liste filtrée et triée, gardée tant que rien ne change : la vue la demande plusieurs fois par rendu.
@@ -349,7 +383,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     func machine(pour t: Titre) -> Machine {
         if let m = t.machine { return machine(m) }
         guard let c = t.config, !ConfigAuto.perime(t) else { return machine(Preparation.machine(t)) }
-        var m = machine(c.machine); if m.kickstart.isEmpty { m.kickstart = c.kickstart }; return m
+        var m = machine(c.machine); if m.kickstart.isEmpty { m.kickstart = c.kickstart }; m.large = c.large; return m
     }
     /// « Amiga 1200 · Kickstart 3.1 » : réglage en clair d'un titre.
     func reglage(_ t: Titre) -> String {
@@ -413,8 +447,46 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         }
         throw faute
     }
+    // MARK: Réparation
+    /// Réglages déjà tentés pour chaque titre depuis l'ouverture de l'appli.
+    @ObservationIgnored private var tentes: [String: Set<ConfigAuto.Candidat>] = [:]
+    @ObservationIgnored private var relance: (() -> Void)?
+    private func actuel(_ p: Partie, _ t: Titre) -> ConfigAuto.Candidat {
+        let k = Preparation.kickstart(p.machine, roms, pour: t).map { String($0.crc, radix: 16) } ?? "aros"
+        return .init(machine: p.machine.id, kickstart: k, programme: t.programme ?? t.config?.programme, disques: t.config?.disques, large: p.machine.large)
+    }
+    /// Ferme la partie et la relance avec le réglage suivant. Un choix fait à la main n'est changé que si l'utilisateur le demande.
+    func reparer(_ p: Partie, _ motif: String, _ m: Message? = nil, demande: Bool = false) {
+        guard partie === p, relance == nil, let id = p.titre?.id, let t = biblio.titre(id), t.machine == nil || demande else { return p.dire(L("cfg." + motif)) }
+        relance = {}
+        let c = actuel(p, t); tentes[id, default: []].insert(c); let prep = preparation, r = roms, vus = tentes[id]!
+        Task {
+            let programmes = await Task.detached { t.support != "WHDLoad" && (t.nature.archive || t.nature == .programme) ? ((try? Preparation.programmes(dans: prep.contenu(t), titre: t.nom)) ?? []).map(\.chemin) : [] }.value
+            var l = ConfigAuto.candidats(t, roms: r, programmes: programmes); if let x = m.flatMap({ ConfigAuto.remede($0, apres: c, t, roms: r) }) { l.insert(x, at: 0) }
+            guard partie === p else { relance = nil; return }
+            guard motif != "installer", vus.count < 7, let n = l.first(where: { x in !vus.contains(x) && !vus.contains { $0.machine == x.machine && $0.kickstart == x.kickstart && $0.large == x.large && $0.programme == x.programme && $0.disques == x.disques } }) else {
+                relance = nil; if !demande { retenir(t, c, .echec, motif) }
+                return p.dire(L("garde.epuise", L("cfg." + motif)))
+            }
+            retenir(t, n, .incertain, "")
+            relance = { let a = Fenetre.appli!; guard let t = a.biblio.titre(id) else { return }; a.lancer(t); a.partie?.dire(L("garde.autre", a.reglage(t))) }
+            p.quitter()
+        }
+    }
+    private func retenir(_ t: Titre, _ c: ConfigAuto.Candidat, _ e: Config.Etat, _ motif: String) {
+        var k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: e, motif: motif, signature: ConfigAuto.signature(roms)); k.large = c.large
+        biblio.noter(t.id) { $0.config = k; $0.machine = nil }; remplacer(t.id); let b = biblio; Task.detached(priority: .utility) { b.enregistrer() }
+    }
     func finPartie(_ p: Partie, normale: Bool) {
-        guard partie === p else { return }; partie = nil; config.reprendre()
+        guard partie === p else { return }
+        // Le moteur s'est arrêté pendant le démarrage : c'est aussi un réglage qui ne convient pas.
+        if !normale, relance == nil, p.secondes < 90, let t = p.titre.flatMap({ biblio.titre($0.id) }), t.machine == nil {
+            let c = actuel(p, t); tentes[t.id, default: []].insert(c); let vus = tentes[t.id]!
+            if vus.count < 7, let n = ConfigAuto.candidats(t, roms: roms, programmes: [c.programme].compactMap { $0 }).first(where: { !vus.contains($0) }) { retenir(t, n, .incertain, ""); relance = { [weak self] in guard let self, let u = biblio.titre(t.id) else { return }; lancer(u); partie?.dire(L("garde.autre", reglage(u))) } }
+        }
+        if normale, relance == nil, p.gardien.reussi, let t = p.titre.flatMap({ biblio.titre($0.id) }), t.machine == nil, t.config?.etat != .verifie || ConfigAuto.perime(t) { retenir(t, actuel(p, t), .verifie, "") }
+        partie = nil; config.reprendre()
+        if let r = relance { relance = nil; return r() }
         if let t = p.titre { biblio.modifier(t.id) { $0.lance = Date(); $0.secondes += p.secondes }; rafraichir(); titre = titres.first { $0.id == t.id }; chargerParties() }
         else { chargerPartiesMachine() }
         if !normale { dire(L("err.moteur.arrete")) }

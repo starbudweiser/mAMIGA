@@ -212,13 +212,7 @@ ranger.d|Un sous-dossier par genre pour les téléchargements|One subfolder per 
 source.n|%1 fiches, mises à jour : %2|%1 entries, updated: %2|%1 fichas, actualizadas: %2|%1 schede, aggiornate: %2
 source.aide|Réglages › Catalogue|Settings › Catalogue|Ajustes › Catálogo|Impostazioni › Catalogo
 bienvenue|Bienvenue dans mAMIGA|Welcome to mAMIGA|Te damos la bienvenida a mAMIGA|Ti diamo il benvenuto in mAMIGA
-bienvenue.d|Choisis où ranger tes fichiers, puis par quoi commencer.|Choose where to keep your files, then where to start.|Elige dónde guardar tus archivos y por dónde empezar.|Scegli dove tenere i tuoi file e da dove cominciare.
-acc.jeu|Jouer tout de suite|Play right away|Jugar ya|Gioca subito
-acc.jeu.d|Installe le pack de départ gratuit|Installs the free starter pack|Instala el pack inicial gratuito|Installa il pacchetto iniziale gratuito
-acc.aros|Démarrer un Amiga|Start an Amiga|Arrancar un Amiga|Avvia un Amiga
-acc.aros.d|Ouvre un bureau avec AROS, déjà fourni|Opens a desktop with AROS, already included|Abre un escritorio con AROS, ya incluido|Apre una scrivania con AROS, già incluso
-acc.fichiers|J'ai déjà des fichiers|I already have files|Ya tengo archivos|Ho già dei file
-acc.fichiers.d|Ajoute tes jeux, disques et ROM|Add your games, disks and ROMs|Añade tus juegos, discos y ROM|Aggiungi giochi, dischi e ROM
+bienvenue.d|mAMIGA rassemble tes jeux, démos et programmes Amiga, et règle la machine à ta place.|mAMIGA gathers your Amiga games, demos and programs and sets up the machine.|mAMIGA reúne tus juegos, demos y programas de Amiga, y ajusta la máquina por ti.|mAMIGA riunisce giochi, demo e programmi Amiga e configura la macchina al posto tuo.
 kick.d|La ROM de démarrage de l'Amiga|The Amiga's boot ROM|La ROM de arranque del Amiga|La ROM di avvio dell'Amiga
 kick.ajouter|Ajouter une ROM…|Add a ROM…|Añadir una ROM…|Aggiungi una ROM…
 kick.aros|Le remplaçant libre, fourni avec l'appli|The free replacement, included with the app|El sustituto libre, incluido en la app|Il sostituto libero, incluso nell'app
@@ -392,7 +386,7 @@ dossier.perdu|Le dossier « %1 » est introuvable|The folder “%1” cannot be 
 dossier.perdu.d|Il a peut-être été déplacé. Choisis-le de nouveau dans les réglages.|It may have been moved. Choose it again in Settings.|Puede que se haya movido. Vuelve a elegirla en los ajustes.|Forse è stata spostata. Sceglila di nuovo nelle impostazioni.
 config|Configuration|Setup|Configuración|Configurazione
 config.cours|Configuration automatique|Automatic setup|Configuración automática|Configurazione automatica
-config.cours.d|Titre %1 sur %2 : %3|Title %1 of %2: %3|Título %1 de %2: %3|Titolo %1 di %2: %3
+config.cours.d|Titre %1 sur %2 : %3. Tu peux déjà jouer.|Title %1 of %2: %3. You can already play.|Título %1 de %2: %3. Ya puedes jugar.|Titolo %1 di %2: %3. Puoi già giocare.
 config.pause|En pause pendant ta partie|Paused while you play|En pausa mientras juegas|In pausa mentre giochi
 config.finie|Configuration terminée|Setup complete|Configuración terminada|Configurazione completata
 config.finie.d|%1 titres prêts, %2 à vérifier|%1 titles ready, %2 to check|%1 títulos listos, %2 por comprobar|%1 titoli pronti, %2 da controllare
@@ -434,7 +428,7 @@ cfg.programme|Aucun programme Amiga trouvé dans cette archive.|No Amiga program
 en.pause|En pause|Paused|En pausa|In pausa
 arreter|Arrêter|Stop|Detener|Interrompi
 rap.prevus|Pas encore essayés : %1|Not tried yet: %1|Aún sin probar: %1|Non ancora provati: %1
-rap.prevus.d|mAMIGA a choisi leur machine d'après leur nom. Chaque analyse en essaie 120 de plus|mAMIGA picked their machine from their name. Each scan tries 120 more|mAMIGA eligió su máquina según el nombre. Cada análisis prueba 120 más|mAMIGA ha scelto la macchina in base al nome. Ogni analisi ne prova altri 120
+rap.prevus.d|mAMIGA a choisi leur machine d'après leur nom, et les essaie en arrière-plan|mAMIGA picked their machine from their name and tries them in the background|mAMIGA eligió su máquina según el nombre y los prueba en segundo plano|mAMIGA ha scelto la macchina dal nome e li prova in background
 rap.copies|Copies regroupées : %1|Copies grouped: %1|Copias agrupadas: %1|Copie raggruppate: %1
 rap.copies.d|Chaque titre n'apparaît qu'une fois ; une autre copie sert si la première ne démarre pas|Each title appears once; another copy is used if the first won't start|Cada título aparece una vez; se usa otra copia si la primera no arranca|Ogni titolo appare una volta; se la prima copia non si avvia, ne viene usata un'altra
 rap.tout|Tout essayer|Try Everything|Probar todo|Prova tutto
@@ -512,3 +506,64 @@ desc.jeu.annee|%1 sorti en %3.|%1 released in %3.|%1 publicado en %3.|%1 uscito 
 desc.demo.complet|%1 par %2, %3.|%1 by %2, %3.|%1 por %2, %3.|%1 di %2, %3.
 desc.demo.auteur|%1 par %2.|%1 by %2.|%1 por %2.|%1 di %2.
 desc.demo.annee|%1, %3.|%1, %3.|%1, %3.|%1, %3.
+etape.1|Choisis ton dossier|Choose your folder|Elige tu carpeta|Scegli la cartella
+etape.1.d|Celui où sont tes jeux, disques et ROM, même en ZIP ou en vrac.|The one with your games, disks and ROMs, even zipped or unsorted.|La de tus juegos, discos y ROM, aunque estén en ZIP o sin ordenar.|Quella con giochi, dischi e ROM, anche in ZIP o in disordine.
+etape.2|mAMIGA l'analyse|mAMIGA scans it|mAMIGA la analiza|mAMIGA la analizza
+etape.2.d|Chaque titre reçoit un nom clair, une fiche et la bonne machine.|Each title gets a clear name, an info page and the right machine.|Cada título recibe un nombre claro, una ficha y la máquina adecuada.|Ogni titolo riceve un nome chiaro, una scheda e la macchina giusta.
+etape.3|Joue|Play|Juega|Gioca
+etape.3.d|Clique sur un titre : la machine, le disque et la manette sont déjà réglés.|Click a title: the machine, disk and controller are already set.|Haz clic en un título: máquina, disco y mando ya están ajustados.|Fai clic su un titolo: macchina, disco e controller sono già impostati.
+atout.regle|Rien à configurer|Nothing to set up|Nada que configurar|Niente da configurare
+atout.regle.d|Processeur, mémoire, Kickstart et écran sont choisis titre par titre.|Processor, memory, Kickstart and display are chosen for each title.|Procesador, memoria, Kickstart y pantalla se eligen para cada título.|Processore, memoria, Kickstart e schermo sono scelti per ogni titolo.
+atout.essai|Essayé avant toi|Tried before you play|Probado antes que tú|Provato prima di te
+atout.essai.d|mAMIGA démarre tes titres en arrière-plan et change de réglage si l'un d'eux échoue.|mAMIGA starts your titles in the background and changes the setup if one fails.|mAMIGA arranca tus títulos en segundo plano y cambia el ajuste si alguno falla.|mAMIGA avvia i titoli in background e cambia impostazioni se uno non parte.
+atout.rom|Avec ou sans Kickstart|With or without Kickstart|Con o sin Kickstart|Con o senza Kickstart
+atout.rom.d|Tes ROM sont reconnues toutes seules. Sans elles, AROS, libre et fourni, prend le relais.|Your ROMs are recognised automatically. Without them, the free AROS system takes over.|Tus ROM se reconocen solas. Sin ellas, AROS, libre e incluido, toma el relevo.|Le tue ROM sono riconosciute da sole. Senza, subentra AROS, libero e incluso.
+atout.cata|Un catalogue intégré|A built-in catalogue|Un catálogo integrado|Un catalogo integrato
+atout.cata.d|Démos, jeux libres et programmes se téléchargent sans quitter l'appli.|Download demos, free games and programs without leaving the app.|Descarga demos, juegos libres y programas sin salir de la app.|Scarica demo, giochi liberi e programmi senza uscire dall'app.
+atout.astuces|Astuces et codes|Tips and cheats|Trucos y códigos|Trucchi e codici
+atout.astuces.d|L'aide du jeu en cours s'ouvre pendant la partie.|Help for the current game opens while you play.|La ayuda del juego en curso se abre durante la partida.|L'aiuto del gioco in corso si apre durante la partita.
+atout.machines|De l'Amiga 500 au PowerPC|From Amiga 500 to PowerPC|Del Amiga 500 al PowerPC|Dall'Amiga 500 al PowerPC
+atout.machines.d|Toutes les machines sont prêtes, avec un bureau en couleurs.|Every machine is ready, with a desktop in colour.|Todas las máquinas están listas, con un escritorio en color.|Tutte le macchine sono pronte, con una scrivania a colori.
+guide.choisir|Choisir mon dossier…|Choose My Folder…|Elegir mi carpeta…|Scegli la mia cartella…
+guide.sans|Je n'ai encore rien|I Have Nothing Yet|Aún no tengo nada|Non ho ancora nulla
+guide.autre|Autre dossier…|Another Folder…|Otra carpeta…|Altra cartella…
+guide.lancer|Analyser mon dossier|Scan My Folder|Analizar mi carpeta|Analizza la mia cartella
+guide.dossier|Dossier actuel : %1|Current folder: %1|Carpeta actual: %1|Cartella attuale: %1
+guide.sansrisque|mAMIGA ne modifie pas tes fichiers.|mAMIGA does not change your files.|mAMIGA no modifica tus archivos.|mAMIGA non modifica i tuoi file.
+guide.analyse|mAMIGA découvre ton dossier|mAMIGA is exploring your folder|mAMIGA explora tu carpeta|mAMIGA esplora la tua cartella
+guide.analyse.d|Les archives sont ouvertes, les titres identifiés et les ROM reconnues.|It opens archives, identifies titles and recognises ROMs.|Abre los archivos comprimidos e identifica títulos y ROM.|Apre gli archivi e identifica titoli e ROM.
+guide.pret|C'est prêt|You're all set|Todo listo|Tutto pronto
+guide.pret.d|%1 titres rangés dans ta bibliothèque.|%1 titles added to your library.|%1 títulos en tu biblioteca.|%1 titoli nella tua libreria.
+guide.essaie|Pour commencer|Start with these|Para empezar|Per cominciare
+guide.cherche|Essai de tes premiers titres|Trying your first titles|Probando tus primeros títulos|Prova dei primi titoli
+guide.cherche.d|Ils apparaissent ici dès qu'ils ont démarré.|They appear here once they have started.|Aparecen aquí cuando han arrancado.|Appaiono qui appena si sono avviati.
+guide.rien|Tes titres t'attendent dans la bibliothèque.|Your titles are waiting in the library.|Tus títulos te esperan en la biblioteca.|I tuoi titoli ti aspettano nella libreria.
+guide.fond|Les autres titres sont essayés en arrière-plan|The other titles are tried in the background|Los demás títulos se prueban en segundo plano|Gli altri titoli sono provati in background
+guide.fond.d|Tu peux jouer dès maintenant : les essais s'arrêtent pendant tes parties.|You can play right away: the trials pause during your games.|Puedes jugar ya: las pruebas se detienen durante tus partidas.|Puoi giocare subito: le prove si fermano durante le partite.
+guide.aros|Aucun Kickstart d'origine dans ce dossier|No original Kickstart in this folder|No hay Kickstart original en esta carpeta|Nessun Kickstart originale in questa cartella
+guide.aros.d|AROS le remplace. Beaucoup de jeux commerciaux demandent pourtant l'original.|AROS replaces it, but many commercial games need the original.|AROS lo sustituye, pero muchos juegos comerciales necesitan el original.|AROS lo sostituisce, ma molti giochi commerciali richiedono l'originale.
+guide.kickstart|Où le trouver|Where to Get It|Dónde conseguirlo|Dove trovarlo
+guide.vide|Ce dossier ne contient aucun titre Amiga|This folder has no Amiga titles|Esta carpeta no tiene títulos de Amiga|Questa cartella non contiene titoli Amiga
+guide.vide.d|Choisis un autre dossier ou installe le pack de départ : un système libre, des jeux et des démos.|Choose another folder or install the starter pack: a free system, games and demos.|Elige otra carpeta o instala el pack inicial: un sistema libre, juegos y demos.|Scegli un'altra cartella o installa il pacchetto iniziale: un sistema libero, giochi e demo.
+guide.pack|Installer le pack|Install the Pack|Instalar el pack|Installa il pacchetto
+guide.biblio|Voir ma bibliothèque|Open My Library|Ver mi biblioteca|Apri la mia libreria
+menu.assistance|Aide|Help|Ayuda|Aiuto
+menu.guide|Comment marche mAMIGA|How mAMIGA Works|Cómo funciona mAMIGA|Come funziona mAMIGA
+garde.manque|Ce titre ne démarre pas : %1|This title won't start: %1|Este título no arranca: %1|Questo titolo non si avvia: %1
+garde.protection|Ce jeu demande un code de son manuel. Regarde dans les astuces (⌘J).|This game asks for a code from its manual. Check the tips (⌘J).|Este juego pide un código de su manual. Mira los trucos (⌘J).|Questo gioco chiede un codice del manuale. Guarda i trucchi (⌘J).
+garde.icone|Le disque est ouvert : double-clique sur l'icône du jeu pour le lancer.|The disk is open: double-click the game's icon to start it.|El disco está abierto: haz doble clic en el icono del juego.|Il disco è aperto: fai doppio clic sull'icona del gioco.
+garde.epuise|Aucun autre réglage à essayer pour ce titre. %1|No other setup left to try for this title. %1|No quedan ajustes por probar para este título. %1|Nessun'altra impostazione da provare per questo titolo. %1
+garde.autre|Autre réglage à l'essai : %1|Trying another setup: %1|Probando otro ajuste: %1|Prova di un'altra impostazione: %1
+garde.bouton|Essayer un autre réglage|Try Another Setup|Probar otro ajuste|Prova altre impostazioni
+garde.bouton.d|Relance le titre avec une autre machine ou un autre Kickstart, puis retient ce qui marche.|Restarts the title with another machine or Kickstart, then keeps what works.|Reinicia el título con otra máquina u otro Kickstart y conserva lo que funciona.|Riavvia il titolo con un'altra macchina o un altro Kickstart e conserva ciò che funziona.
+cfg.memoire|Le programme réclame plus de mémoire.|The program asks for more memory.|El programa pide más memoria.|Il programma chiede più memoria.
+cfg.puces|Le programme demande un Amiga AGA, comme le 1200.|The program needs an AGA Amiga, such as the 1200.|El programa necesita un Amiga AGA, como el 1200.|Il programma richiede un Amiga AGA, come il 1200.
+cfg.kickstart|Le programme demande un autre Kickstart que ceux de ton dossier.|The program needs a Kickstart that is not in your folder.|El programa necesita un Kickstart que no está en tu carpeta.|Il programma richiede un Kickstart che non è nella tua cartella.
+cfg.installer|Le programme doit d'abord être installé sur un disque dur Amiga.|The program must first be installed on an Amiga hard disk.|El programa debe instalarse antes en un disco duro de Amiga.|Il programma va prima installato su un disco rigido Amiga.
+cfg.lecture|Le disque contient des erreurs de lecture. Une autre copie marchera peut-être.|The disk has read errors. Another copy may work.|El disco tiene errores de lectura. Quizá funcione otra copia.|Il disco ha errori di lettura. Un'altra copia potrebbe funzionare.
+cfg.protection|Le jeu démarre, puis demande un code de son manuel.|The game starts, then asks for a code from its manual.|El juego arranca y luego pide un código de su manual.|Il gioco si avvia, poi chiede un codice del manuale.
+cfg.icone|Le disque s'ouvre sur le bureau. Double-clique sur l'icône du programme.|The disk opens on the desktop. Double-click the program's icon.|El disco se abre en el escritorio. Haz doble clic en el icono del programa.|Il disco si apre sulla scrivania. Fai doppio clic sull'icona del programma.
+cfg.donnees|Disque de données : il s'utilise avec un autre titre.|Data disk: it is used with another title.|Disco de datos: se usa con otro título.|Disco dati: si usa con un altro titolo.
+cfg.manuel|Tu as demandé un autre réglage.|You asked for another setup.|Has pedido otro ajuste.|Hai chiesto un'altra impostazione.
+cfg.fige|Le programme se fige au démarrage.|The program freezes at start-up.|El programa se bloquea al arrancar.|Il programma si blocca all'avvio.
+rap.donnees|Disques à utiliser avec un autre titre|Disks used with another title|Discos para usar con otro título|Dischi da usare con un altro titolo

@@ -5,6 +5,13 @@ d = Doc("guide", ("Guide d'utilisation", "User Guide"), "cover-guide.jpg")
 d.cover(("Installer, jouer, sauvegarder et régler tes machines Amiga.", "Install, play, save and set up your Amiga machines."))
 d.toc()
 
+d.add(title(("Premier lancement", "First launch"), ("Trois étapes pour jouer", "Three steps to play")) +
+      shot("accueil", ("Après l'analyse, mAMIGA propose des titres qui viennent de démarrer.", "After the scan, mAMIGA offers titles that have just started.")) +
+      steps([("<b>Choisis ton dossier.</b> Celui de tes jeux, disques et ROM, même en ZIP.", "<b>Choose your folder.</b> The one with your games, disks and ROMs, even zipped."),
+             ("<b>mAMIGA l'analyse.</b> Les titres sont nommés, classés et réglés.", "<b>mAMIGA scans it.</b> Titles are named, sorted and set up."),
+             ("<b>Joue.</b> Le reste du dossier est essayé en arrière-plan.", "<b>Play.</b> The rest of the folder is tried in the background.")]),
+      ("Premier lancement", "First launch"))
+
 d.opener("1", ("La bibliothèque", "The library"),
          ("Tout ce que contient ton dossier Amiga, prêt à lancer.", "Everything in your Amiga folder, ready to run."),
          "library.jpg", ("Bibliothèque", "Library"))
@@ -23,9 +30,8 @@ d.add(title(("Kickstart", "Kickstart"), ("Trois façons d'avancer", "Three ways 
 d.add(title(("Configuration", "Setup"), ("mAMIGA règle tes titres", "mAMIGA sets up your titles")) +
       shot("rapport", ("Le rapport s'ouvre après une analyse. Il dit ce qui est prêt et ce qui ne démarre pas.",
                        "The report opens after a scan. It says what is ready and what won't start.")) +
-      bullets([("Chaque nouveau titre est démarré sans son ni fenêtre, sur plusieurs machines si besoin.", "Each new title is started with no sound or window, on several machines if needed."),
-               ("Une analyse essaie 120 titres au plus. Tout essayer les passe tous en revue.", "A scan tries up to 120 titles. Try Everything goes through all of them."),
-               ("Si tu choisis une machine, mAMIGA garde ton choix.", "If you choose a machine, mAMIGA keeps your choice.")]),
+      bullets([("Tout le dossier est essayé en arrière-plan, sans son ni fenêtre. Les essais s'arrêtent pendant tes parties.", "The whole folder is tried in the background, with no sound or window. Trials pause while you play."),
+               ("En partie, mAMIGA change la disquette réclamée et relance autrement un titre qui plante.", "While you play, mAMIGA swaps disks and restarts a crashed title with another setup.")]),
       ("Configuration", "Setup"))
 d.add(title(("Astuces", "Tips"), ("Codes, conseils et solutions", "Cheats, hints and walkthroughs")) +
       shot("astuces", ("1 288 jeux, en anglais et en français. La recherche porte aussi sur les textes.",
@@ -51,10 +57,9 @@ d.add(title(("Machines", "Machines"), ("Choisir et régler", "Choose and adjust"
                         "Five original models, a fast Amiga 1200 and a PowerPC machine. You can create your own.")) +
       bullets([("Démarrer sur : le bureau AROS d'office, ton Kickstart d'origine ou un Workbench de ton dossier.", "Start with: the AROS desktop by default, your original Kickstart or a Workbench from your folder."),
                ("Un Workbench 3.0 ou 3.1 s'ouvre en 256 couleurs, dans une copie : tes disques ne changent pas.", "A Workbench 3.0 or 3.1 opens in 256 colours, in a copy, so your disks do not change."),
-               ("Bureau AROS avec Magellan, Magellan style BeOS ou Scalos. La définition se choisit à droite, jusqu'à 2560 × 1440 ou à la taille de ton écran.", "AROS desktop with Magellan, Magellan with a BeOS look, or Scalos. Choose the resolution on the right, up to 2560 × 1440 or the size of your screen."),
-               ("Cartes graphiques Picasso II et CyberVision 64 : leur pilote est téléchargé la première fois.", "Picasso II and CyberVision 64 graphics cards: their driver is downloaded the first time."),
-               ("Cartes accélératrices, jusqu'au 68060.", "Accelerator cards, up to the 68060."),
-               ("Une machine PowerPC, avec AROS téléchargé au premier démarrage.", "A PowerPC machine, with AROS downloaded the first time you start it.")]),
+               ("Bureau AROS avec Magellan, Magellan style BeOS ou Scalos. Définition au choix, jusqu'à 2560 × 1440.", "AROS desktop with Magellan, Magellan with a BeOS look, or Scalos. Any resolution up to 2560 × 1440."),
+               ("Cartes graphiques Picasso II et CyberVision 64, cartes accélératrices jusqu'au 68060.", "Picasso II and CyberVision 64 graphics cards, accelerator cards up to the 68060."),
+               ("Machine PowerPC : AROS se télécharge au premier démarrage.", "PowerPC machine: AROS downloads on first start.")]),
       ("Machines", "Machines"))
 d.add(title(("Dépannage", "Troubleshooting"), ("Si un titre ne démarre pas", "If a title does not start")) +
       bullets([("Choisis un autre programme : une archive en contient souvent plusieurs.", "Pick another program: an archive often contains several."),

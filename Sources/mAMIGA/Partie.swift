@@ -28,6 +28,9 @@ import SwiftUI
     @ObservationIgnored private var dernier: UInt32 = 0
     @ObservationIgnored private var vignette: CGImage?
     @ObservationIgnored private var fin = false
+    @ObservationIgnored private(set) lazy var gardien = Gardien(self)
+    /// Vrai si la partie reprend une sauvegarde : son réglage a déjà fait ses preuves.
+    @ObservationIgnored private(set) var reprise = false
     @ObservationIgnored private var effacer: Task<Void, Never>?
     /// Le bureau avec carte graphique écrit sur son disque : ni sauvegarde d'état, ni rembobinage.
     var etats: Bool { plan?.ppc != true && !(plan?.arguments.contains { $0.contains("gfxcard_size=") } ?? false) }
@@ -37,7 +40,7 @@ import SwiftUI
     init(_ a: Appli, titre: Titre?, machine: Machine) { appli = a; self.titre = titre; self.machine = machine }
 
     func demarrer(_ p: Plan, etat: Sauvegarde?) throws {
-        plan = p
+        plan = p; reprise = etat != nil
         let m = Bundle.main.bundleURL.appendingPathComponent(p.ppc ? "Contents/Helpers/mamiga-ppc" : "Contents/Helpers/mamiga-moteur")
         let s = try Session(plan: p, moteur: m, dossiers: appli.dossiers)
         s.surFin = { [weak self] ok in Task { @MainActor in self?.terminer(ok) } }
@@ -53,8 +56,11 @@ import SwiftUI
     private func seconde() {
         guard let s = session else { return }; let n = partage_images_total(s.partage); images = Int(n &- dernier); dernier = n
         nbDisques = Int(partage_nb_disques(s.partage)); disque = Int(partage_disque(s.partage))
+        gardien.tour()
         if n > 400, n / 50 % 10 == 0, let i = s.image(), Session.parlante(i) { vignette = i }        // la dernière image parlante servira de vignette
     }
+    /// Le titre n'a pas démarré avec ce réglage : mAMIGA en essaie un autre.
+    func echouer(_ motif: String, _ m: Message? = nil) { appli.reparer(self, motif, m) }
     func dire(_ t: String) { avis = t; effacer?.cancel(); effacer = Task { try? await Task.sleep(for: .seconds(max(4, t.count / 13))); if !Task.isCancelled { avis = "" } } }
     var trous: Int { son.trous }
     func crete() -> Int { guard let p = session?.partage, let s = partage_son(p) else { return 0 }; var m = 0; for i in 0..<65_536 { m = max(m, abs(Int(s[i]))) }; return m }

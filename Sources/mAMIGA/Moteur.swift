@@ -85,6 +85,15 @@ final class Session: @unchecked Sendable {
         guard n > 0, l > 0, h > 0, let p = partage_image(partage, n) else { return nil }
         let q = UnsafeRawPointer(p); return Regard(largeur: l, hauteur: h) { x, y in q.loadUnaligned(fromByteOffset: (y * l + x) * 4, as: UInt32.self) }
     }
+    /// Écran presque uni, mais où quelque chose est écrit : quelques mots sur fond noir échappent au relevé grossier.
+    func trace() -> Bool {
+        let n = partage_image_prete(partage), l = Int(partage_largeur(partage, n)), h = Int(partage_hauteur(partage, n))
+        guard n > 0, l > 0, h > 0, let p = partage_image(partage, n) else { return false }
+        let q = UnsafeRawPointer(p); func c(_ k: Int) -> UInt32 { q.loadUnaligned(fromByteOffset: k * 4, as: UInt32.self) & 0xf0f0f0 }
+        let fond = c(l * (h / 2) + 2); var autres = 0
+        for k in stride(from: 0, to: l * h, by: 3) where c(k) != fond { autres += 1; if autres > 120 { return true } }
+        return false
+    }
     func sonore() -> Bool { guard let q = partage_son(partage) else { return false }; for k in stride(from: 0, to: 65_536, by: 7) where abs(Int(q[k])) > 300 { return true }; return false }
     /// Vrai quand l'image est assez variée pour servir de vignette.
     static func parlante(_ i: CGImage) -> Bool { couleurs(i) > 6 }

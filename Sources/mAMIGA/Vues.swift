@@ -311,17 +311,6 @@ struct DetailFiche: View {
 struct Choix<T: Hashable>: View { let actif: T, valeurs: [(T, String)]; var largeur: CGFloat = 210, fond = C.controle; let poser: (T) -> Void
     var body: some View { Menu { ForEach(Array(valeurs.enumerated()), id: \.offset) { _, v in Button { poser(v.0) } label: { if v.0 == actif { Label(v.1, systemImage: "checkmark") } else { Text(v.1) } } } } label: { HStack(spacing: 6) { Text(valeurs.first { $0.0 == actif }?.1 ?? "").lineLimit(1).truncationMode(.tail).police().foregroundStyle(C.texte); Spacer(minLength: 0); Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(C.second) }.padding(.horizontal, 10).frame(width: largeur).frame(minHeight: 28).background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(fond)).contentShape(Rectangle()) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize() } }
 
-struct Accueil: View {
-    @Environment(Appli.self) private var a
-    var body: some View {
-        VStack(spacing: 10) {
-            Text(Socle.branded(L("bienvenue"))).police(24, .bold).foregroundStyle(C.titre); Text(L("bienvenue.d")).secondaire(13).multilineTextAlignment(.center).frame(maxWidth: 460).padding(.bottom, 14)
-            HStack(alignment: .top, spacing: 12) { carte(.jeu, "acc.jeu") { a.vue = .cata; a.section = .decouvrir; a.installerPack() }; carte(.systeme, "acc.aros") { a.lancerBureau() }; carte(.programme, "acc.fichiers") { a.feuille = .ajouter } }.fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 12) { VStack(alignment: .leading, spacing: 1) { Text(L("dossier")).police(); Text(a.reglages.dossier.path == Reglages.propose.path ? L("dossier.propose") : a.reglages.dossier.path).secondaire().lineLimit(2) }; Spacer(); Button(L("choisir")) { a.choisirDossier() }.buttonStyle(.simple) }.padding(.horizontal, 14).padding(.vertical, 10).frame(width: 714).panneau().padding(.top, 6)
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).background(C.fond)
-    }
-    private func carte(_ g: Genre, _ c: String, _ f: @escaping () -> Void) -> some View { Button { a.accueil = false; a.reglages.accueilVu = true; f() } label: { VStack(alignment: .leading, spacing: 2) { RoundedRectangle(cornerRadius: M.vignette).fill(C.nuit).aspectRatio(4 / 3, contentMode: .fit).overlay(Tuile(symbole: g.symbole, couleurs: C.pastel(g), taille: 64)).padding(.bottom, 8); Text(L(c)).police(13, .semibold).foregroundStyle(C.titre); Text(L(c + ".d")).secondaire().fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading) }.padding(14).frame(width: 230).frame(maxHeight: .infinity, alignment: .top) }.buttonStyle(Rangee(choisi: false, rayon: M.panneau)).panneau() }
-}
 struct VuePartie: View {
     static let largeurAide: CGFloat = 380
     @Bindable var p: Partie; @Environment(Appli.self) private var a; @State private var visible = true; @State private var cache: Task<Void, Never>?
@@ -349,6 +338,7 @@ struct OptionsPartie: View {
             l("port2") { Choix(actif: a.reglages.port2, valeurs: Commande.allCases.map { ($0, L("port." + $0.rawValue)) }, largeur: 150, fond: C.controleH) { a.reglages.port2 = $0; a.entrees.port2 = $0 } }
             if p.nbDisques > 1 { l("disquette") { Choix(actif: p.disque, valeurs: (0..<p.nbDisques).map { ($0, L("disque.n", $0 + 1)) }, largeur: 150, fond: C.controleH) { p.changerDisque($0) } } }
             if p.plan?.ppc != true { l("vitesse") { Choix(actif: p.vitesse, valeurs: [(1, L("vit.1")), (2, L("vit.2")), (4, L("vit.4")), (0, L("vit.0"))], largeur: 150, fond: C.controleH) { p.poserVitesse($0) } } }
+            if p.titre != nil, p.plan?.ppc != true { Button(L("garde.bouton")) { p.options = false; a.reparer(p, "manuel", demande: true) }.buttonStyle(Bouton(largeur: 272, fond: C.controleH)).padding(.top, 10).help(L("garde.bouton.d")) }
             HStack(spacing: 8) { Button(L("capturer")) { p.capturer() }.buttonStyle(Bouton(largeur: 132, fond: C.controleH)); Button(L("redemarrer")) { p.redemarrer() }.buttonStyle(Bouton(largeur: 132, fond: C.controleH)) }.padding(.top, 10)
         }.padding(.horizontal, 14).padding(.top, 6).padding(.bottom, 14).frame(width: 300).background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(C.flottant).shadow(color: .black.opacity(0.35), radius: 16, y: 8)).overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(C.filet))
     }

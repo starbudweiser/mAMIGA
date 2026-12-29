@@ -2,11 +2,17 @@
 
 ## First launch
 
-Choose your Amiga folder, or keep the suggested one (`Amiga` in your home folder). Then pick one of three ways in:
+A page introduces mAMIGA, then there are three steps:
 
-- Play right away installs the starter pack: six games and two demos, all free and tried with AROS.
-- Start an Amiga opens an AROS desktop.
-- I already have files copies your games, disks and ROMs into the folder.
+1. Click Choose My Folder and show mAMIGA where your games, disks and ROMs are. It copes with archives and unsorted files.
+2. mAMIGA scans the folder and adds the titles to the library.
+3. It tries a few titles and offers the first ones that start. Click one to play.
+
+The rest of the folder is tried in the background. You do not have to wait: the trials pause while you play.
+
+No Amiga files? I Have Nothing Yet installs the starter pack: free games and demos, tried with AROS.
+
+To see this page again, open the Help menu and choose How mAMIGA Works.
 
 ## The Amiga folder
 
@@ -23,13 +29,20 @@ To change it, open Settings › Folder › Choose.
 
 ## Automatic setup
 
-After each scan, mAMIGA starts the new titles one by one, with no sound or window. It watches the screen, tries several machines and Kickstarts, and keeps the first setup that works. A report sums up the result:
+After each scan, mAMIGA starts the new titles with no sound or window. It watches the screen and reads the text on it. If the program asks for another disk, more memory, an AGA Amiga or another Kickstart, it corrects the setup and starts again, then keeps the first one that works. A report sums up the result:
 
 - Ready to play: the title started.
-- To check: the program runs, but the screen stays empty or still.
+- To check: the program runs, but the screen stays empty.
 - Won't start: the report gives the reason and the last setup tried.
+- Disks used with another title: data, levels or scenarios that do not start on their own.
 
-Each scan tries up to 120 titles. The others get a machine based on their name; Try Everything goes through all of them. Setup pauses while you play. If you choose a machine yourself, mAMIGA leaves it alone.
+The whole folder is tried, several titles at a time. A large folder takes a few hours; until then, each title gets a machine based on its name. Trials pause while you play and in Low Power Mode. If you choose a machine yourself, mAMIGA leaves it alone.
+
+### While you play
+
+- When a game asks for another disk, mAMIGA swaps it.
+- If a title crashes or stays black at start-up, it is started again with another setup. The one that works is kept.
+- Still stuck? Open Settings in the game bar, then Try Another Setup.
 
 ## Names, types and views
 

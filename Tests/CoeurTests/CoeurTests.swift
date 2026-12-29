@@ -276,8 +276,9 @@ final class CoeurTests: XCTestCase {
         var w = n; w[i].memoire = 8; XCTAssertEqual(Machine.completer(w), w, "un choix fait ensuite est respecté")
     }
     func testNomsColles() {
-        XCTAssertEqual(Noms.propre("WrathoftheDemon"), "Wrath of the Demon"); XCTAssertEqual(Noms.propre("QuikTheThunderRabbitCD32"), "Quik The Thunder Rabbit"); XCTAssertEqual(Noms.propre("LittleDivil-Gremlin-cd32-1994"), "Little Divil")
+        XCTAssertEqual(Noms.propre("WrathoftheDemon"), "Wrath of the Demon"); XCTAssertEqual(Noms.propre("QuikTheThunderRabbitCD32"), "Quik the Thunder Rabbit"); XCTAssertEqual(Noms.propre("LittleDivil-Gremlin-cd32-1994"), "Little Divil")
         XCTAssertEqual(Noms.propre("TieBreak_CDTV"), "Tie Break")
+        XCTAssertEqual(Noms.propre("StateOfTheArt"), "State of the Art"); XCTAssertEqual(Noms.propre("Spaceballs-StateOfTheArt"), "Spaceballs-State of the Art")
     }
     /// Une feuille .cue qui cite des .wav alors que l'archive contient des .ogg : tout est extrait, converti et corrigé.
     func testCDEnArchive() throws {

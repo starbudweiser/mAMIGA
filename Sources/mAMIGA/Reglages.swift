@@ -33,6 +33,8 @@ import SwiftUI
     var parType: Bool { didSet { garder("parType", parType) } }
     var masquees: [String] { didSet { garder("masquees", masquees) } }
     var accueilVu: Bool { didSet { garder("accueilVu", accueilVu) } }
+    /// Page « comment marche mAMIGA » de la 1.8 : montrée une fois, même à qui utilisait déjà l'appli.
+    var guideVu: Bool { didSet { garder("guideVu", guideVu) } }
     private(set) var dossier: URL
 
     init() {
@@ -42,7 +44,7 @@ import SwiftUI
         rendu = Rendu(rawValue: d.string(forKey: "rendu")!) ?? .tube; carres = d.bool(forKey: "carres"); recadrage = d.bool(forKey: "recadrage"); fluide = d.bool(forKey: "fluide"); pleinEcran = d.bool(forKey: "pleinEcran")
         stereo = d.integer(forKey: "stereo"); filtre = d.string(forKey: "filtre")!; lecteur = d.bool(forKey: "lecteur"); volume = d.double(forKey: "volume")
         port2 = Commande(rawValue: d.string(forKey: "port2")!) ?? .auto; rafale = d.bool(forKey: "rafale"); surveiller = d.bool(forKey: "surveiller"); autoConfig = d.bool(forKey: "autoConfig"); affichage = Affichage(rawValue: d.string(forKey: "affichage") ?? "") ?? .grandes; tri = Tri(rawValue: d.string(forKey: "tri") ?? "") ?? .recents; archives = d.bool(forKey: "archives"); parType = d.bool(forKey: "parType")
-        masquees = d.stringArray(forKey: "masquees") ?? []; accueilVu = d.bool(forKey: "accueilVu")
+        masquees = d.stringArray(forKey: "masquees") ?? []; accueilVu = d.bool(forKey: "accueilVu"); guideVu = d.bool(forKey: "guideVu")
         // Le signet suit le dossier s'il est renommé ou déplacé ; le chemin sert quand le disque est débranché.
         var u = d.string(forKey: "dossier").map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Reglages.propose
         if let b = d.data(forKey: "dossierSignet") { var vieux = false; if let r = try? URL(resolvingBookmarkData: b, options: [.withoutUI, .withoutMounting], bookmarkDataIsStale: &vieux), !r.path.contains("/.Trash/") { u = r } }

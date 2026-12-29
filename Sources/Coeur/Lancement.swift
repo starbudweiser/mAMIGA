@@ -56,6 +56,9 @@ public struct Preparation: Sendable {
         }
     }
 
+    /// Noms de volume des disquettes, tels que l'Amiga les réclame.
+    public func volumes(_ t: Titre) -> [String] { t.nature == .disquette ? ((try? disquettes(t)) ?? []).map { VolumeAmiga($0)?.nom ?? "" } : [] }
+
     // MARK: Programmes
 
     public struct Programme: Sendable, Equatable, Identifiable { public var id: String { chemin }; public let chemin: String, octets: Int64, note: Int }
@@ -234,6 +237,7 @@ public struct Preparation: Sendable {
         else if zorro2 { a += s("fastmem_size=\([4, 2, 1, 0].first { $0 <= rapide } ?? 0)") }
         else if rapide > 8 && cpu >= 68030 { a += s("mbresmem_size=\(min(128, rapide))") + s("fastmem_size=8") } else { a += s("fastmem_size=\([8, 4, 2, 1, 0].first { $0 <= rapide } ?? 0)") }
         if m.modele == "A500" { a += s("bogomem_size=2") }
+        if m.large == true, m.cpu < 68020, !m.console { a += s("chipset=ecs_agnus") + s("chipmem_size=4") + s("bogomem_size=0") + s("fastmem_size=8") }
         return (m.modele, a)
     }
 

@@ -82,6 +82,7 @@
  "cata.charge": "Chargement du catalogue",
  "cata.charge.d": "Quelques secondes la première fois",
  "cata.d": "Aminet, WHDLoad, Demozoo et itch.io",
+ "cfg.appui": "Ce disque s’ouvre depuis le Workbench : double-clique sur son icône, puis sur celle du programme.",
  "cfg.disque": "La machine ne démarre pas sur ce disque. Il s’utilise peut-être avec un autre.",
  "cfg.donnees": "Disque de données : il s’utilise avec un autre titre.",
  "cfg.echec": "Ne démarre pas",

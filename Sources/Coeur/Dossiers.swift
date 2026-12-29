@@ -27,6 +27,8 @@ public struct Dossiers: Sendable {
     public func pourEssais() -> Dossiers {
         let d = Dossiers(donnees: essais)
         if !FileManager.default.fileExists(atPath: d.aros.path) { try? FileManager.default.createDirectory(at: aros, withIntermediateDirectories: true); try? FileManager.default.createSymbolicLink(at: d.aros, withDestinationURL: aros) }
+        let p = moteur.appendingPathComponent("Picasso96"), q = d.moteur.appendingPathComponent("Picasso96")
+        if FileManager.default.fileExists(atPath: p.path), !FileManager.default.fileExists(atPath: q.path) { try? FileManager.default.createDirectory(at: d.moteur, withIntermediateDirectories: true); try? FileManager.default.createSymbolicLink(at: q, withDestinationURL: p) }
         return d
     }
     public var aros: URL { donnees.appendingPathComponent("AROS", isDirectory: true) }

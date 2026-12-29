@@ -82,6 +82,7 @@
  "cata.charge": "Loading the catalogue",
  "cata.charge.d": "A few seconds the first time",
  "cata.d": "Aminet, WHDLoad, Demozoo and itch.io",
+ "cfg.appui": "This disk opens from Workbench: double-click its icon, then the program’s icon.",
  "cfg.disque": "The machine does not boot from this disk. It may need another one.",
  "cfg.donnees": "Data disk: it is used with another title.",
  "cfg.echec": "Won’t start",

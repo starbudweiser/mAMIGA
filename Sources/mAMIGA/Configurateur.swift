@@ -103,7 +103,7 @@ import Partage
         }
     }
     private func essayer(_ a: Appli, _ t: Titre, _ roms: [RomTrouvee], _ s: String) async {
-        let racine = a.reglages.dossier, d = a.dossiers.pourEssais(), prep = Preparation(dossiers: d, racine: racine, ressources: a.ressources), reg = a.reglages.coeur
+        let racine = a.reglages.dossier, d = a.dossiers.pourEssais(), prep = { var p = Preparation(dossiers: d, racine: racine, ressources: a.ressources); p.bureaux = a.bureaux; p.essai = true; return p }(), reg = a.reglages.coeur
         if prep.whdloadManque(t) || prep.tablesManquent(t), !cherche { cherche = true; defer { cherche = false }; if prep.whdloadManque(t) { try? await a.chercher(.whdload) }; if prep.tablesManquent(t) { try? await a.chercher(.tables) } }
         while cherche { try? await Task.sleep(for: .milliseconds(200)) }
         let programmes: [String]
@@ -113,20 +113,33 @@ import Partage
         if t.support != "WHDLoad", (t.nature.archive || t.nature == .programme) && programmes.isEmpty && t.programme == nil { return noter(a, t, Config(machine: Preparation.machine(t), kickstart: "", etat: .echec, motif: "programme", signature: s)) }
         var meilleur: Config?
         var file = ConfigAuto.candidats(t, roms: roms, programmes: programmes), faits = 0, menus = 0, vus = Set<ConfigAuto.Candidat>()
-        while !file.isEmpty, faits < 7 {
+        var appuye = false
+        while faits < 8 {
+            if file.isEmpty {
+                // Rien ne démarre seul : le disque est présenté à un Workbench du dossier, ou au bureau AROS sans Kickstart d'origine.
+                guard !appuye, t.nature == .disquette, !ConfigAuto.accessoire(t), let x = meilleur, x.etat == .echec, ["disque", "invite"].contains(x.motif), a.partie == nil || !suspendu else { break }
+                appuye = true; if ProcessInfo.processInfo.environment["MAMIGA_ESSAI"] != nil { print("appui", t.nom, prep.bureaux.map(\.nom), prep.ouvrable(t)) }
+                guard await Task.detached(priority: .utility, operation: { prep.ouvrable(t) }).value else { break }
+                if let w = prep.bureaux.first, prep.workbenchManque(w, a.machine("a1200")), !cherche { cherche = true; try? await a.chercher(.pilotes); _ = a.dossiers.pourEssais(); cherche = false }
+                var c = ConfigAuto.Candidat(machine: "a1200", kickstart: "aros", programme: nil)
+                if let w = prep.bureaux.first, let k = DisqueSysteme.version(w).flatMap({ Preparation.generation(a.machine("a1200"), roms, $0) }) { c.kickstart = String(k.crc, radix: 16) }
+                c.appui = true; file.append(c)
+            }
             let c = file.removeFirst(); guard vus.insert(c).inserted else { continue }; faits += 1
-            var m = a.machine(c.machine); m.kickstart = c.kickstart; m.large = c.large; var u = t; u.programme = c.programme; u.config = c.disques.map { Config(machine: c.machine, kickstart: c.kickstart, disques: $0, etat: .incertain, signature: s) }
+            var m = a.machine(c.machine); m.kickstart = c.kickstart; m.large = c.large; m.appui = c.appui; var u = t; u.programme = c.programme; u.config = c.disques.map { Config(machine: c.machine, kickstart: c.kickstart, disques: $0, etat: .incertain, signature: s) }
             while suspendu, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(500)) }
             guard !Task.isCancelled, !a.disqueAbsent, a.reglages.dossier == racine else { return }
             guard let (j, vivant, image) = await essai(a, prep, d, u, m, roms, reg) else { if Task.isCancelled || suspendu { return }; continue }
-            let v = j.verdict(vivant: vivant, fixe: DisqueSysteme.version(t) != nil || Preparation.systemeInstalle(t), demo: t.genre == .demo), k = { var k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: v.etat, motif: v.motif, signature: s); k.large = c.large; return k }()
+            var v = j.verdict(vivant: vivant, fixe: DisqueSysteme.version(t) != nil || Preparation.systemeInstalle(t), demo: t.genre == .demo)
+            var k = { var k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: v.etat, motif: v.motif, signature: s); k.large = c.large; k.appui = c.appui; return k }()
+            if c.appui == true { if v.etat == .verifie || v.motif == "invite" || v.motif == "fixe" { v = (.verifie, "appui"); k.etat = v.etat; k.motif = v.motif } else { continue } }
             // Un jeu qui réclame un code de son manuel marche ; une autre copie en est peut-être dispensée.
             if v.motif == "protection", file.contains(where: { $0.disques != nil }) { file.removeAll { $0.disques == nil }; if meilleur?.etat != .verifie { meilleur = k }; continue }
             if let x = j.message, v.etat == .echec, let r = ConfigAuto.remede(x, apres: c, t, roms: roms) { file.insert(r, at: 0) }
             if v.motif == "installer" { meilleur = k; break }
             // Le même menu immobile sur deux consoles : il attend un choix, inutile de chercher plus loin.
             if t.nature == .cd, v.motif == "fixe" { menus += 1; if menus == 2 { break } }
-            if v.etat == .verifie { if let n = Identification.parProgramme(t, c.programme, bible: Bible.commune, catalogue: a.catalogue) { a.biblio.noter(t.id) { $0.nomTrouve = n; $0.nom = n } }; if let image, a.biblio.titre(t.id)?.lance == nil { a.images.poser(image, titre: t.id) }; return noter(a, t, k) }
+            if v.etat == .verifie { if let n = Identification.parProgramme(t, c.programme, bible: Bible.commune, catalogue: a.catalogue) { a.biblio.noter(t.id) { $0.nomTrouve = n; $0.nom = n } }; if let image, c.appui != true, a.biblio.titre(t.id)?.lance == nil { a.images.poser(image, titre: t.id) }; return noter(a, t, k) }
             if meilleur == nil || (meilleur!.etat == .echec && v.etat == .incertain) { meilleur = k }
         }
         if var k = meilleur {
@@ -163,7 +176,8 @@ import Partage
     }
     private func essai(_ a: Appli, _ p: Preparation, _ d: Dossiers, _ t: Titre, _ m: Machine, _ roms: [RomTrouvee], _ r: Preparation.Reglages) async -> (Jugement, Bool, CGImage?)? {
         var j = Jugement(repos: t.nature == .disquette || t.nature == .cd || t.nature == .disqueDur ? await auRepos(a, p, d, m, roms, r) : [])
-        guard let e = try? await Self.ouvrir(p, d, t, m, roms, r) else { return nil }
+        let e: Session
+        do { e = try await Self.ouvrir(p, d, t, m, roms, r) } catch { if ProcessInfo.processInfo.environment["MAMIGA_ESSAI"] != nil { print("essai impossible", t.nom, m.nom, m.appui == true, error.localizedDescription) }; return nil }
         // Durée comptée en temps Amiga (90 s) : le résultat ne dépend pas de la vitesse du Mac. 25 s réelles au plus.
         // Une console montre d'abord son logo animé, qui ne dit rien du disque.
         let debut = Date(); var prochain: UInt32 = m.console ? 1_100 : 250, image: CGImage?, appuis = 0, richesse = 0, lu: Regard?, disque = 0, depuis: UInt32?, lectures = 0; let volumes = p.volumes(t)
@@ -179,7 +193,7 @@ import Partage
                 lu = x; let quoi = await Lecteur.message(i)
                 if let k = quoi.flatMap({ Self.numero($0, volumes) }) {
                     if k >= 1, k <= Int(partage_nb_disques(e.partage)), k - 1 != disque, await e.ordre(4, k - 1) { disque = k - 1; j.demandes += 1; try? await Task.sleep(for: .milliseconds(60)); partage_manette(e.partage, 1, 1); partage_poser_souris_boutons(e.partage, 1); appuis = 1; lu = nil }
-                } else if let quoi {
+                } else if let quoi, !ConfigAuto.satisfait(quoi, m) {
                     if j.message != quoi { j.message = quoi; depuis = n }
                     // « You need 3 Meg » n'est parfois qu'une note avant le chargement : seule une panne arrête l'essai aussitôt.
                     if quoi == .panne { break }
@@ -198,11 +212,13 @@ import Partage
             if j.immobile || appuis % 2 == 1 || n > 900 && j.vues % 3 == 0, appuis < 24 { appuis += 1; let port: UInt32 = 1; if appuis % 2 == 1 { partage_manette(e.partage, port, 1); partage_poser_souris_boutons(e.partage, 1) } else { partage_manette(e.partage, port, 0); partage_poser_souris_boutons(e.partage, 0) } }
         }
         if ProcessInfo.processInfo.environment["MAMIGA_ESSAI"] != nil { print("essai", t.nom, m.nom, m.kickstart, String(format: "%.1f s", Date().timeIntervalSince(debut)), partage_images_total(e.partage), "bonnes", j.bonnes, "bouge", j.bouge, "son", j.son, "invites", j.invites, "attentes", j.attentes, "erreurs", j.erreurs, "vues", j.vues, "demandes", j.demandes, "message", j.message.map { "\($0)" } ?? "-"); fflush(stdout) }
-        if let d = Essai.planche, let i = e.image() { Images.ecrire(i, d.appendingPathComponent(Preparation.cle(t.id) + "-\(m.id)\(m.large == true ? "L" : "")-\(m.kickstart == "aros" ? "aros" : "rom").jpg"), type: "public.jpeg") }
+        if let d = Essai.planche, let i = e.image() { Images.ecrire(i, d.appendingPathComponent(Preparation.cle(t.id) + "-\(m.id)\(m.large == true ? "L" : "")\(m.appui == true ? "W" : "")-\(m.kickstart == "aros" ? "aros" : "rom").jpg"), type: "public.jpeg") }
         // Sous AROS, une disquette qui finit sur un écran nu n'a rien lancé.
         if m.kickstart == "aros", t.nature == .disquette, j.message == nil, let x = e.regard(), x.vide || x.couleurs <= 2 || x.garni < 0.05 { j.message = .repos }
         // Une question dans une fenêtre AmigaDOS : le programme attend l'utilisateur, il a démarré.
-        if j.message == nil, let x = e.regard(), x.invite, let i = e.image(), Lecture.demande(await Lecteur.lire(i)) { j.message = .saisie }
+        if j.message == nil, let x = e.regard(), x.invite, let i = e.image(), case let l = await Lecteur.lire(i) {
+            if Lecture.demande(l) { j.message = .saisie } else if Lecture.barre(l), x.icones { j.message = .bureau }
+        }
         let vivant = e.enMarche, coupe = Task.isCancelled || suspendu; await e.arreter()
         return coupe ? nil : (j, vivant, image)
     }

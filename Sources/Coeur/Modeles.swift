@@ -7,15 +7,15 @@ public enum Genre: String, Codable, CaseIterable, Sendable {
     /// Sous-dossier du dossier Amiga où se rangent les téléchargements.
     public var dossier: String {
         switch self {
-        case .systeme: return "Systèmes"
-        case .disque: return "Disques durs"
-        case .jeu: return "Jeux"
-        case .programme: return "Programmes"
-        case .demo: return "Démos"
-        case .musique: return "Musique"
-        case .image: return "Images"
-        case .video: return "Vidéos"
-        case .document: return "Documents"
+        case .systeme: return "SYSTÈMES"
+        case .disque: return "DISQUES DURS"
+        case .jeu: return "JEUX"
+        case .programme: return "PROGRAMMES"
+        case .demo: return "DÉMOS"
+        case .musique: return "MUSIQUE"
+        case .image: return "IMAGES"
+        case .video: return "VIDÉOS"
+        case .document: return "DOCUMENTS"
         case .rom: return "ROM"
         }
     }
@@ -111,6 +111,7 @@ public struct Machine: Identifiable, Codable, Hashable, Sendable {
     public var ecran: String?          // définition du bureau, « 1920x1080 » ou "ecran" ; nil = celle de la carte
     public var bureau: String?         // nil = Magellan, "beos" = Magellan façon BeOS, "scalos", "wanderer" = bureau d'origine d'AROS
     public var depart: String?         // ce qu'ouvre « Démarrer » : nil = automatique, "bureau", "kickstart", sinon l'identifiant d'un disque système
+    public var appui: Bool?            // le disque du titre s'ouvre depuis un Workbench du dossier, ou depuis le bureau AROS
     public var large: Bool?            // Amiga 500 porté à 2 Mo de mémoire graphique et 8 Mo rapides, pour les titres qui en demandent
     public init(id: String, nom: String, modele: String, cpu: Int, memoire: Int, puces: String, kickstart: String = "", exacte: Bool) {
         self.id = id; self.nom = nom; self.modele = modele; self.cpu = cpu; self.memoire = memoire; self.puces = puces; self.kickstart = kickstart; self.exacte = exacte

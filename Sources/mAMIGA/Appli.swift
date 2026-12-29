@@ -103,7 +103,9 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     func dire(_ e: Error) { if !(e is CancellationError) { dire(e.localizedDescription) } }
 
     // MARK: Dossier
-    var preparation: Preparation { Preparation(dossiers: dossiers, racine: reglages.dossier, ressources: ressources) }
+    var preparation: Preparation { var p = Preparation(dossiers: dossiers, racine: reglages.dossier, ressources: ressources); p.bureaux = bureaux; return p }
+    /// Workbench 3.x du dossier, pour les disques qui s'ouvrent depuis un bureau.
+    var bureaux: [Titre] { disquesSysteme(machine("a1200")).filter { DisqueSysteme.version($0)?.hasPrefix("3") == true } }
     func creerDossier() throws { if !FileManager.default.fileExists(atPath: reglages.dossier.path) {
         guard !reglages.dossier.path.hasPrefix("/Volumes/") || FileManager.default.fileExists(atPath: reglages.dossier.deletingLastPathComponent().path) else { throw ErreurAmiga("err.dossier.absent") }
         try FileManager.default.createDirectory(at: reglages.dossier, withIntermediateDirectories: true) } }
@@ -158,15 +160,24 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         guard (try? reglages.dossier.checkResourceIsReachable()) == true else { disqueAbsent = reglages.accueilVu || !titres.isEmpty; return }
         disqueAbsent = false
         let a = Analyseur(racine: reglages.dossier, dossiers: dossiers, roms: romsConnues, archives: reglages.archives); analyseur = a
-        tacheAnalyse = Task { [biblio, cat = catalogue, weak self] in
+        tacheAnalyse = Task { [biblio, biblioDossiers = dossiers, cat = catalogue, weak self] in
             guard let self else { return }
             let r = await Task.detached(priority: .utility) { [weak self] () -> Result<Analyseur.Bilan, Error> in
-                Result { let b = try a.analyser { [weak self] f, t in Task { @MainActor [weak self] in if self?.tacheAnalyse != nil, t > 40 { self?.analyse = (f, t) } } }; biblio.recevoir(Identification.enrichir(b.titres, bible: Bible.commune, catalogue: cat)); return b }
+                Result { let b = try a.analyser { [weak self] f, t in Task { @MainActor [weak self] in if self?.tacheAnalyse != nil, t > 40 { self?.analyse = (f, t) } } }; let partis = biblio.deplacer(b.deplaces); if !partis.isEmpty { Self.suivre(partis, biblioDossiers) }; biblio.recevoir(Identification.enrichir(b.titres, bible: Bible.commune, catalogue: cat)); return b }
             }.value
             tacheAnalyse = nil; analyse = nil; analyseur = nil
-            switch r { case .success(let b): roms = b.roms; ecartes = b.ecartes; rafraichir(); config.lancer(self, fichiers: b.lus)
+            switch r { case .success(let b): for i in machines.indices { if let d = machines[i].depart { let n = Deplacement.suivre(d, b.deplaces); if n != d { machines[i].depart = n; ecrireMachines() } } }; roms = b.roms; ecartes = b.ecartes; rafraichir(); config.lancer(self, fichiers: b.lus)
             case .failure(let e): if (e as? ErreurAmiga)?.cle == "err.dossier.absent" { verifierDisque() } else { dire(e) } }
             if encore { encore = false; analyser() }
+        }
+    }
+    /// Parties sauvegardées, copies de travail et vignettes portent le nom du titre : elles le suivent.
+    nonisolated static func suivre(_ l: [(String, String)], _ d: Dossiers) {
+        let fm = FileManager.default
+        for (a, b) in l {
+            let x = Preparation.cle(a), y = Preparation.cle(b)
+            for r in [d.parties, d.titres] { try? fm.moveItem(at: r.appendingPathComponent(x), to: r.appendingPathComponent(y)) }
+            try? fm.moveItem(at: d.vignettes.appendingPathComponent(Preparation.cle("titre:" + a) + ".jpg"), to: d.vignettes.appendingPathComponent(Preparation.cle("titre:" + b) + ".jpg"))
         }
     }
     func attendreAnalyse() async { while let t = tacheAnalyse { await t.value } }
@@ -383,11 +394,11 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     func machine(pour t: Titre) -> Machine {
         if let m = t.machine { return machine(m) }
         guard let c = t.config, !ConfigAuto.perime(t) else { return machine(Preparation.machine(t)) }
-        var m = machine(c.machine); if m.kickstart.isEmpty { m.kickstart = c.kickstart }; m.large = c.large; return m
+        var m = machine(c.machine); if m.kickstart.isEmpty { m.kickstart = c.kickstart }; m.large = c.large; m.appui = c.appui; return m
     }
     /// « Amiga 1200 · Kickstart 3.1 » : réglage en clair d'un titre.
     func reglage(_ t: Titre) -> String {
-        let m = machine(pour: t); return m.nom + " · " + (Preparation.kickstart(m, roms, pour: t).map { "Kickstart " + $0.version } ?? "AROS")
+        let m = machine(pour: t); return m.nom + (m.appui == true ? " · Workbench" : "") + " · " + (Preparation.kickstart(m, roms, pour: t).map { "Kickstart " + $0.version } ?? "AROS")
     }
     func enregistrer(_ m: Machine) { if let i = machines.firstIndex(where: { $0.id == m.id }) { machines[i] = m } else { machines.append(m) }; machine = m; ecrireMachines() }
     func supprimer(_ m: Machine) { machines.removeAll { $0.id == m.id }; machine = machines.first; ecrireMachines() }
@@ -453,7 +464,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
     @ObservationIgnored private var relance: (() -> Void)?
     private func actuel(_ p: Partie, _ t: Titre) -> ConfigAuto.Candidat {
         let k = Preparation.kickstart(p.machine, roms, pour: t).map { String($0.crc, radix: 16) } ?? "aros"
-        return .init(machine: p.machine.id, kickstart: k, programme: t.programme ?? t.config?.programme, disques: t.config?.disques, large: p.machine.large)
+        var c = ConfigAuto.Candidat(machine: p.machine.id, kickstart: k, programme: t.programme ?? t.config?.programme, disques: t.config?.disques, large: p.machine.large); c.appui = p.machine.appui; return c
     }
     /// Ferme la partie et la relance avec le réglage suivant. Un choix fait à la main n'est changé que si l'utilisateur le demande.
     func reparer(_ p: Partie, _ motif: String, _ m: Message? = nil, demande: Bool = false) {
@@ -474,7 +485,7 @@ struct Telechargement: Equatable { var nom: String, etape: String, part: Double,
         }
     }
     private func retenir(_ t: Titre, _ c: ConfigAuto.Candidat, _ e: Config.Etat, _ motif: String) {
-        var k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: e, motif: motif, signature: ConfigAuto.signature(roms)); k.large = c.large
+        var k = Config(machine: c.machine, kickstart: c.kickstart, programme: c.programme, disques: c.disques, etat: e, motif: motif, signature: ConfigAuto.signature(roms)); k.large = c.large; k.appui = c.appui
         biblio.noter(t.id) { $0.config = k; $0.machine = nil }; remplacer(t.id); let b = biblio; Task.detached(priority: .utility) { b.enregistrer() }
     }
     func finPartie(_ p: Partie, normale: Bool) {

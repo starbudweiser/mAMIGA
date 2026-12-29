@@ -101,6 +101,19 @@ final class CoeurTests: XCTestCase {
             let r = Reconnaissance.disque(n); XCTAssertEqual(r.titre, t, n); XCTAssertEqual(r.numero, k, n)
         }
     }
+    /// Un dossier réorganisé : rien n'est relu, et favoris, temps de jeu et réglages suivent les fichiers.
+    func testDeplacement() throws {
+        try ecrire("GAMES/Lot (1990)(Disk 1 of 2).adf", adf(1)); try ecrire("GAMES/Lot (1990)(Disk 2 of 2).adf", adf(2)); try ecrire("GAMES/Zip!.zip", zip([("Seul.adf", adf(3))])); try ecrire("GAMES/reste.adf", adf(4))
+        let a = try Analyseur(racine: racine, dossiers: d, roms: []).analyser(), b = Bibliotheque(d); b.recevoir(a.titres); XCTAssertEqual(a.titres.count, 3)
+        for t in a.titres { b.modifier(t.id) { $0.favori = true; $0.config = Config(machine: "a600", kickstart: "x", disques: $0.disques, etat: .verifie, signature: "s") } }
+        let fm = FileManager.default; try fm.createDirectory(at: racine.appendingPathComponent("JEUX/L"), withIntermediateDirectories: true); try fm.createDirectory(at: racine.appendingPathComponent("JEUX/Z"), withIntermediateDirectories: true)
+        for n in ["Lot (1990)(Disk 1 of 2).adf", "Lot (1990)(Disk 2 of 2).adf"] { try fm.moveItem(at: racine.appendingPathComponent("GAMES/" + n), to: racine.appendingPathComponent("JEUX/L/" + n)) }
+        try fm.moveItem(at: racine.appendingPathComponent("GAMES/Zip!.zip"), to: racine.appendingPathComponent("JEUX/Z/Zip!.zip"))
+        let c = try Analyseur(racine: racine, dossiers: d, roms: []).analyser(); XCTAssertEqual(c.relus, 0); XCTAssertEqual(c.deplaces.count, 3)
+        XCTAssertEqual(b.deplacer(c.deplaces).count, 2); b.recevoir(c.titres); let l = b.titres
+        XCTAssertEqual(l.count, 3); XCTAssertTrue(l.allSatisfy { $0.favori && $0.config?.machine == "a600" && $0.config?.disques == $0.disques }); XCTAssertEqual(l.filter { $0.id.hasPrefix("JEUX/") }.count, 2)
+        XCTAssertTrue(l.flatMap(\.disques).allSatisfy { fm.fileExists(atPath: racine.appendingPathComponent(Chemin.fichier($0)).path) })
+    }
     /// Lire beaucoup d'archives ne doit laisser aucun fichier ouvert.
     func testDescripteurs() throws {
         try ecrire("Jeux/a.zip", zip([("a.adf", adf(1))])); let u = racine.appendingPathComponent("Jeux/a.zip")
@@ -141,7 +154,7 @@ final class CoeurTests: XCTestCase {
     func testRangement() throws {
         func f(_ s: String) throws -> URL { let u = base.appendingPathComponent(UUID().uuidString); try Data(s.utf8).write(to: u); return u }
         let a = try Rangement.ranger(f("1"), nom: "jeu.lha", genre: .jeu, racine: racine), b = try Rangement.ranger(f("1"), nom: "jeu.lha", genre: .jeu, racine: racine), c = try Rangement.ranger(f("2"), nom: "jeu.lha", genre: .jeu, racine: racine)
-        XCTAssertEqual(a.lastPathComponent, b.lastPathComponent); XCTAssertEqual(c.lastPathComponent, "jeu 2.lha"); XCTAssertEqual(a.deletingLastPathComponent().lastPathComponent, "Jeux")
+        XCTAssertEqual(a.lastPathComponent, b.lastPathComponent); XCTAssertEqual(c.lastPathComponent, "jeu 2.lha"); XCTAssertEqual(a.deletingLastPathComponent().lastPathComponent, "JEUX")
         XCTAssertTrue(try Rangement.ranger(f("3"), nom: "../../../evade", genre: .demo, racine: racine).path.hasPrefix(racine.path))
         XCTAssertThrowsError(try Rangement.ranger(f("4"), nom: "x", genre: .jeu, racine: base.appendingPathComponent("absent")))
     }

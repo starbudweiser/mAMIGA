@@ -35,11 +35,13 @@ public enum Lecture {
         (motif(#"\d\.\d ?rom\b.{0,60}commodore|bootable (?:media|disk)|waiting for boot|^\W*a[re]os\W*$"#), .repos),
         (motif(#"file is not executable|unknown command|object not found|file not found|returncode \d+|can.?t load"#), .commande)]
     private static let volume = motif(#"insert volume\W{0,3}(.{1,31}?)\W{0,3}(?:in any drive|in drive|retry|cancel|$)"#)
-    private static let titreBureau = motif(#"commodore.{0,3}amiga.{0,8}all.{0,2}rights|amiga workbench|workbench (?:release|screen)|free mem"#), invite = motif(#"\b[1-9][>.]\s?(?:$|sys|\S+:)|release \d\.\d|amiga ?rom|new cli|amigados"#)
+    private static let titreBureau = motif(#"commodore.{0,3}amiga.{0,8}all.{0,2}r|amiga workbench|kbench (?:release|screen)|free mem"#), invite = motif(#"\b[1-9][>.]\s?(?:$|sys|\S+:)|release \d\.\d|amiga ?rom|new cli|amigados"#)
     private static let nombres = ["a": 1, "b": 2, "c": 3, "d": 4, "e": 5, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "l": 1, "i": 1, "ii": 2, "iii": 3, "iv": 4, "first": 1, "second": 2, "third": 3, "fourth": 4, "1st": 1, "2nd": 2, "3rd": 3, "4th": 4,
                                   "erste": 1, "zweite": 2, "dritte": 3, "premiere": 1, "deuxieme": 2, "seconde": 2, "troisieme": 3, "secondo": 2, "terzo": 3]
 
     private static let question = motif(#"\by ?/ ?n\b|\bj ?/ ?n\b|(?:select|choose|which|press|type|enter|hit|pick|wahl|waehl|druck|taste|appuy|choisi|scegli|premi|nacisnij|wybierz)\w*.{0,60}(?:key|\b[1-9]\b|f[1-9]|mouse|keyboard|return|enter|option|name|language|taste|touche|tasto)|(?:your|dein|ihr|votre|tuo) name"#)
+    /// La barre de titre du bureau, même en partie cachée par le pointeur.
+    public static func barre(_ lignes: [String]) -> Bool { lignes.contains { l in let l = l.folding(options: [.diacriticInsensitive], locale: nil); return titreBureau.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)) != nil } }
     /// Une fenêtre AmigaDOS pose une question.
     public static func demande(_ lignes: [String]) -> Bool {
         let t = lignes.joined(separator: " ").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US")).lowercased(); return question.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
@@ -58,7 +60,6 @@ public enum Lecture {
         }
         if let m = regles.dropFirst().first(where: { trouve($0.0) })?.1 { return m }
         // La barre du bureau tient sur une seule ligne ; une fenêtre AmigaDOS, qui charge encore, coupe la même mention en deux.
-        let barre = lignes.contains { l in let l = l.folding(options: [.diacriticInsensitive], locale: nil); return titreBureau.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)) != nil }
-        return lignes.count >= 2 && !trouve(invite) && barre ? .bureau : nil
+        return lignes.count >= 2 && !trouve(invite) && barre(lignes) ? .bureau : nil
     }
 }

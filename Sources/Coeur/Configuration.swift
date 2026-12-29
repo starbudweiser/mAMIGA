@@ -6,6 +6,7 @@ public struct Config: Codable, Hashable, Sendable {
     public var machine: String, kickstart: String, programme: String?, disques: [String]?
     public var etat: Etat, motif: String, signature: String, date: Date
     public var large: Bool?            // Amiga 500 avec plus de mémoire
+    public var appui: Bool?            // disque qui ne démarre pas seul, ouvert depuis un bureau
     public init(machine: String, kickstart: String, programme: String? = nil, disques: [String]? = nil, etat: Etat, motif: String = "", signature: String, date: Date = Date()) {
         self.machine = machine; self.kickstart = kickstart; self.programme = programme; self.disques = disques; self.etat = etat; self.motif = motif; self.signature = signature; self.date = date
     }
@@ -13,7 +14,8 @@ public struct Config: Codable, Hashable, Sendable {
 
 public enum ConfigAuto {
     public struct Candidat: Hashable, Sendable { public var machine: String, kickstart: String, programme: String?, disques: [String]? = nil, large: Bool? = nil
-        public init(machine: String, kickstart: String, programme: String?, disques: [String]? = nil, large: Bool? = nil) { self.machine = machine; self.kickstart = kickstart; self.programme = programme; self.disques = disques; self.large = large } }
+        public init(machine: String, kickstart: String, programme: String?, disques: [String]? = nil, large: Bool? = nil) { self.machine = machine; self.kickstart = kickstart; self.programme = programme; self.disques = disques; self.large = large }
+        public var appui: Bool? = nil }
     /// À changer quand le choix des candidats ou la façon de juger change : les titres sont alors réessayés.
     static let regles = 4
 
@@ -48,6 +50,10 @@ public enum ConfigAuto {
         case .panne: return (t.nature.archive || t.nature == .programme) && c.machine == "a1200" ? Candidat(machine: "a1200x", kickstart: c.kickstart, programme: c.programme) : nil
         default: return nil
         }
+    }
+    /// La machine a déjà ce que le programme réclame : le message n'est qu'une notice.
+    public static func satisfait(_ x: Message, _ m: Machine) -> Bool {
+        switch x { case .memoire: return m.large == true || m.id == "a1200x"; case .puces, .kickstart: return m.modele == "A1200"; default: return false }
     }
     /// Disquette de données, de sauvegarde ou de documentation : elle se glisse dans un jeu, elle ne démarre pas.
     public static func accessoire(_ t: Titre) -> Bool {
@@ -103,6 +109,12 @@ public struct Regard: Sendable, Equatable {
     }
     /// Part de l'écran qui n'est pas du fond, de 0 à 1.
     public var garni: Double { 1 - Double(comptes.values.max() ?? 0) / Double(max(1, points.count)) }
+    /// Quelque chose est posé sur le bureau, sous la barre de titre.
+    public var icones: Bool {
+        let fond = points[Self.l * (Self.h / 2) + 1]; var n = 0
+        for y in 6..<(Self.h - 1) { for x in 1..<(Self.l - 1) where points[y * Self.l + x] != fond { n += 1 } }
+        return n >= 4 && n < points.count / 2
+    }
     /// Nombre de couleurs vraiment présentes.
     public var couleurs: Int { comptes.values.filter { $0 >= 3 }.count }
     /// Part des points qui diffèrent, de 0 à 1.

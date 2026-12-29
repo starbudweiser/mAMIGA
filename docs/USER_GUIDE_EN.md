@@ -25,6 +25,8 @@ mAMIGA recognises:
 - games installed with WHDLoad. The app downloads WHDLoad the first time; you need an original Kickstart 3.1;
 - music, pictures, videos (MP4, MOV) and PDF documents, which open in the app.
 
+You can reorganise this folder in Finder: favourites, saved games and setups follow the files you move, as long as you keep their names.
+
 To change it, open Settings › Folder › Choose.
 
 ## Automatic setup
@@ -34,6 +36,7 @@ After each scan, mAMIGA starts the new titles with no sound or window. It watche
 - Ready to play: the title started.
 - To check: the program runs, but the screen stays empty.
 - Won't start: the report gives the reason and the last setup tried.
+- Some disks do not start on their own: they open from Workbench. mAMIGA uses the one in your folder (3.0 or 3.1), or the AROS desktop if you have no Kickstart. Double-click the disk icon, then the program's icon.
 - Disks used with another title: data, levels or scenarios that do not start on their own.
 
 The whole folder is tried, several titles at a time. A large folder takes a few hours; until then, each title gets a machine based on its name. Trials pause while you play and in Low Power Mode. If you choose a machine yourself, mAMIGA leaves it alone.

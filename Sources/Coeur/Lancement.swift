@@ -14,6 +14,10 @@ public struct Plan: Sendable, Equatable {
 /// Les fichiers du dossier Amiga ne sont jamais modifiés, sauf un disque dur HDF, qui est fait pour ça.
 public struct Preparation: Sendable {
     public let dossiers: Dossiers, racine: URL, ressources: URL
+    /// Workbench du dossier, le plus récent d'abord : ils ouvrent les disques qui ne démarrent pas seuls.
+    public var bureaux: [Titre] = []
+    /// Essai automatique, sans utilisateur devant l'écran.
+    public var essai = false
     public init(dossiers: Dossiers, racine: URL, ressources: URL) { self.dossiers = dossiers; self.racine = racine; self.ressources = ressources }
 
     public static func cle(_ id: String) -> String {
@@ -57,6 +61,11 @@ public struct Preparation: Sendable {
     }
 
     /// Noms de volume des disquettes, tels que l'Amiga les réclame.
+    /// Le premier disque du titre a-t-il quelque chose à ouvrir depuis un bureau ?
+    public func ouvrable(_ t: Titre) -> Bool {
+        guard t.nature == .disquette, let u = (try? disquettes(t))?.first, let v = VolumeAmiga(u) else { return false }
+        return v.entrees().contains { e in let n = e.chemin.lowercased(); return !e.dossier && !n.contains("/") && n.hasSuffix(".info") && !["disk.info", "trashcan.info"].contains(n) }
+    }
     public func volumes(_ t: Titre) -> [String] { t.nature == .disquette ? ((try? disquettes(t)) ?? []).map { VolumeAmiga($0)?.nom ?? "" } : [] }
 
     // MARK: Programmes
@@ -170,7 +179,7 @@ public struct Preparation: Sendable {
         guard m.console else { return nil }; let k = l.filter { $0.type == "EXT" + m.modele }
         return m.modele == "CDTV" ? k.first { $0.version == "1.0" } ?? k.first { $0.modeles == ["CDTV"] } : k.first
     }
-    static func generation(_ m: Machine, _ l: [RomTrouvee], _ v: String) -> RomTrouvee? {
+    public static func generation(_ m: Machine, _ l: [RomTrouvee], _ v: String) -> RomTrouvee? {
         pourModele(m, l).filter { $0.version.prefix(1) == v.prefix(1) }.max { $0.version.localizedStandardCompare($1.version) == .orderedAscending }
     }
     /// Disques système que cette machine peut démarrer avec les ROM présentes, le plus récent d'abord.
@@ -258,9 +267,20 @@ public struct Preparation: Sendable {
         case .disquette:
             let d = try disquettes(t!), liste = atelier(t!).appendingPathComponent("disquettes.m3u")
             try d.map(\.path).joined(separator: "\n").write(to: liste, atomically: true, encoding: .utf8); o.append("contenu=" + liste.path)
+            if m.appui == true {
+                bureau = true; m.exacte = false; m.cpu = 68040; m.memoire = max(32, m.memoire)
+                var pose: URL?
+                if aros { let x = try systemeAros(bureau: true); try preparerBureau(x, m); pose = x }
+                else { for w in bureaux where Self.workbenchColore(w, m) { if let x = try poserWorkbench(w, m) { pose = x; break } } }
+                guard let sys = pose else { throw ErreurAmiga("err.programme", t!.nom) }
+                // Priorité au-dessus du lecteur : le bureau démarre d'abord, puis montre le disque.
+                a += Self.s("filesystem2=rw,DH0:Workbench:" + (try simple(sys)) + ",10"); programme = true
+            }
         case .cd: o.append("contenu=" + (try simple(try disqueCD(t!))))
         case .disqueDur:
             var c = racine.appendingPathComponent(Chemin.fichier(t!.id))
+            // Un essai en arrière-plan travaille sur une copie : il peut être coupé en pleine écriture.
+            if essai, !t!.id.contains("!") { let k = atelier(t!).appendingPathComponent("essai.hdf"); try FileManager.default.createDirectory(at: atelier(t!), withIntermediateDirectories: true); if !FileManager.default.fileExists(atPath: k.path) { try FileManager.default.copyItem(at: c, to: k) }; c = k }
             if t!.id.contains("!") { c = atelier(t!).appendingPathComponent("disque." + Self.extension_(t!.id)); if !FileManager.default.fileExists(atPath: c.path) { try FileManager.default.createDirectory(at: atelier(t!), withIntermediateDirectories: true); try sortir(t!.id, vers: c) } }
             let h = try FileHandle(forReadingFrom: c), rdb = (0..<16).contains { i in (try? h.seek(toOffset: UInt64(i * 512))) != nil && ((try? h.read(upToCount: 4)) ?? nil) == Data("RDSK".utf8) }; try? h.close()
             a += Self.s("hardfile2=rw,DH0:" + (try simple(c)) + (rdb ? ",0,0,0,512,0" : ",32,1,2,512,0")); programme = true

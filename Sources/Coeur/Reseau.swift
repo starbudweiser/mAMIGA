@@ -90,6 +90,6 @@ public enum Rangement {
     static func sousDossier(_ g: Genre, _ racine: URL) -> URL {
         let l = (try? FileManager.default.contentsOfDirectory(at: racine, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []
         let dossiers = l.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }.sorted { $0.path < $1.path }
-        return dossiers.first { $0.lastPathComponent.precomposedStringWithCanonicalMapping == g.dossier } ?? dossiers.first { Genre.depuis(dossier: $0.lastPathComponent) == g } ?? racine.appendingPathComponent(g.dossier, isDirectory: true)
+        return dossiers.first { $0.lastPathComponent.precomposedStringWithCanonicalMapping.uppercased() == g.dossier } ?? dossiers.first { Genre.depuis(dossier: $0.lastPathComponent) == g } ?? racine.appendingPathComponent(g.dossier, isDirectory: true)
     }
 }

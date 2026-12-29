@@ -25,6 +25,8 @@ mAMIGA reconnaît :
 - les jeux installés avec WHDLoad. L'appli télécharge WHDLoad la première fois ; il faut un Kickstart 3.1 d'origine ;
 - la musique, les images, les vidéos (MP4, MOV) et les documents PDF, qui s'ouvrent dans l'appli.
 
+Tu peux réorganiser ce dossier dans le Finder : favoris, parties sauvegardées et réglages suivent les fichiers déplacés, tant que tu gardes leur nom.
+
 Pour changer de dossier : Réglages › Dossier › Choisir.
 
 ## Configuration automatique
@@ -34,6 +36,7 @@ Après chaque analyse, mAMIGA démarre les nouveaux titres sans son ni fenêtre.
 - Prêts à jouer : le titre a démarré.
 - À vérifier : le programme tourne, mais l'écran reste vide.
 - Ne démarrent pas : le rapport donne la raison et le dernier réglage essayé.
+- Certains disques ne démarrent pas seuls : ils s'ouvrent depuis un Workbench. mAMIGA prend celui de ton dossier (3.0 ou 3.1), ou le bureau AROS si tu n'as aucun Kickstart. Double-clique sur l'icône du disque, puis sur celle du programme.
 - Disques à utiliser avec un autre titre : données, niveaux ou scénarios qui ne démarrent pas seuls.
 
 Tout le dossier est essayé, plusieurs titres à la fois. Un gros dossier demande quelques heures ; en attendant, chaque titre reçoit une machine d'après son nom. Les essais s'arrêtent pendant tes parties et en mode économie d'énergie. Si tu choisis toi-même une machine, mAMIGA n'y touche plus.

@@ -17,6 +17,20 @@ public final class Bibliotheque: @unchecked Sendable {
     public var titres: [Titre] { verrou.withLock { presents.compactMap { connus[$0] } }.sorted { ($0.lance ?? $0.ajoute) > ($1.lance ?? $1.ajoute) } }
     public func titre(_ id: String) -> Titre? { verrou.withLock { connus[id] } }
 
+    /// Fichiers rangés ailleurs : favoris, temps de jeu et réglages les suivent. Rend les titres qui ont changé d'identifiant.
+    public func deplacer(_ m: [String: String]) -> [(String, String)] {
+        guard !m.isEmpty else { return [] }
+        return verrou.withLock {
+            var r: [(String, String)] = [], c: [String: Titre] = [:]
+            for (id, var t) in connus {
+                let n = Deplacement.suivre(id, m); t.id = n; t.disques = t.disques.map { Deplacement.suivre($0, m) }; t.copies = t.copies?.map { $0.map { Deplacement.suivre($0, m) } }
+                let q = t.config?.disques?.map { Deplacement.suivre($0, m) }; t.config?.disques = q
+                if n != id { r.append((id, n)) }; if n != id || c[n] == nil { c[n] = t }
+            }
+            connus = c; presents = Set(presents.map { Deplacement.suivre($0, m) }); return r
+        }
+    }
+
     /// Remplace la liste par le résultat d'une analyse, sans perdre ce que l'utilisateur a réglé.
     public func recevoir(_ l: [Titre]) {
         verrou.withLock {

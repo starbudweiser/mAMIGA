@@ -10,6 +10,14 @@ public struct RomTrouvee: Codable, Sendable, Hashable, Identifiable {
 }
 public struct Ecarte: Codable, Sendable, Hashable { public let chemin: String, motif: String }
 
+/// Suit un fichier rangé ailleurs dans le dossier Amiga.
+public enum Deplacement {
+    /// Le même identifiant, au nouvel emplacement de son fichier ; inchangé si le fichier n'a pas bougé.
+    public static func suivre(_ id: String, _ m: [String: String]) -> String {
+        let f = String(id.prefix { $0 != "!" }); return m[f].map { $0 + id.dropFirst(f.count) } ?? id
+    }
+}
+
 /// Identifiant d'un fichier : son chemin relatif, puis « ! » et le chemin dans l'archive. Un vrai « ! » dans un nom est codé.
 public enum Chemin {
     static let code = "\u{F021}"
@@ -80,8 +88,17 @@ public enum Reconnaissance {
 /// Parcourt le dossier Amiga, sous-dossiers et archives comprises. Lecture seule : rien n'est déplacé, renommé ni supprimé.
 public final class Analyseur: @unchecked Sendable {
     public struct Trouvaille: Codable, Sendable, Hashable { var chemin: String, nature: Nature, octets: Int64, crc: UInt32, support: String? = nil, donnees: String? = nil }
-    struct Vu: Codable, Sendable { var octets: Int64, date: Double, trouvailles: [Trouvaille], roms: [RomTrouvee], ecartes: [Ecarte] }
-    public struct Bilan: Sendable { public var titres: [Titre] = [], roms: [RomTrouvee] = [], ecartes: [Ecarte] = [], lus = 0, relus = 0 }
+    struct Vu: Codable, Sendable { var octets: Int64, date: Double, trouvailles: [Trouvaille], roms: [RomTrouvee], ecartes: [Ecarte]
+        func deplace(_ a: String, _ b: String) -> Vu {
+            let m = [a: b]; var v = self
+            for i in v.trouvailles.indices { v.trouvailles[i].chemin = Deplacement.suivre(v.trouvailles[i].chemin, m); v.trouvailles[i].donnees = v.trouvailles[i].donnees.map { ($0 as NSString).lastPathComponent }.map { n in let d = (v.trouvailles[i].chemin as NSString).deletingLastPathComponent; return d.isEmpty || v.trouvailles[i].chemin.contains("!") ? v.trouvailles[i].donnees! : d + "/" + n } }
+            v.roms = v.roms.map { RomTrouvee(chemin: Deplacement.suivre($0.chemin, m), crc: $0.crc, nom: $0.nom, version: $0.version, modeles: $0.modeles, type: $0.type) }
+            v.ecartes = v.ecartes.map { Ecarte(chemin: Deplacement.suivre($0.chemin, m), motif: $0.motif) }; return v
+        }
+    }
+    public struct Bilan: Sendable { public var titres: [Titre] = [], roms: [RomTrouvee] = [], ecartes: [Ecarte] = [], lus = 0, relus = 0
+        /// Fichiers déplacés depuis la dernière analyse : ancien chemin, nouveau chemin.
+        public var deplaces: [String: String] = [:] }
     let racine: URL, dossiers: Dossiers, roms: [UInt32: RomConnue], archives: Bool
     private var cache: [String: Vu] = [:]
     private let verrou = NSLock()
@@ -115,6 +132,15 @@ public final class Analyseur: @unchecked Sendable {
         var b = Bilan(); b.lus = fichiers.count
         let ancien = cache; var neuf: [String: Vu] = [:]; var fait = 0
         let total = fichiers.count
+        // Un fichier rangé ailleurs garde son nom, sa taille et sa date : il est reconnu sans être relu, et ses réglages le suivent.
+        func signe(_ rel: String, _ v: Vu) -> String { "\((rel as NSString).lastPathComponent)|\(v.octets)|\(v.date)" }
+        let ici = Set(fichiers.map(\.0)); var partis: [String: [String]] = [:], suivis: [String: String] = [:]
+        for (rel, v) in ancien where !ici.contains(rel) { partis[signe(rel, v), default: []].append(rel) }
+        if !partis.isEmpty { for (rel, _, n, d) in fichiers where ancien[rel] == nil { if let l = partis[signe(rel, Vu(octets: n, date: d, trouvailles: [], roms: [], ecartes: []))], l.count == 1 { suivis[rel] = l[0] } } }
+        // Deux fichiers neufs ne peuvent pas venir du même ancien : ce serait une copie.
+        var fois: [String: Int] = [:]; for o in suivis.values { fois[o, default: 0] += 1 }; suivis = suivis.filter { fois[$0.value] == 1 }
+        for (n, o) in suivis { b.deplaces[Chemin.coder(o)] = Chemin.coder(n) }
+        let trajets = suivis
         DispatchQueue.concurrentPerform(iterations: min(4, max(1, total))) { fil in
             var i = fil
             while i < total {
@@ -122,6 +148,7 @@ public final class Analyseur: @unchecked Sendable {
                 let (rel, u, n, date) = fichiers[i]
                 var vu: Vu
                 if let a = ancien[rel], a.octets == n, a.date == date { vu = a }
+                else if let o = trajets[rel], let a = ancien[o] { vu = a.deplace(Chemin.coder(o), Chemin.coder(rel)) }
                 else {
                     vu = Vu(octets: n, date: date, trouvailles: [], roms: [], ecartes: [])
                     autoreleasepool { lire(u, Chemin.coder(rel), n, 0, &vu) }
@@ -134,7 +161,7 @@ public final class Analyseur: @unchecked Sendable {
         }
         if annule { throw CancellationError() }
         cache = neuf
-        if b.relus > 0 || neuf.count != ancien.count { ranger() }
+        if b.relus > 0 || !b.deplaces.isEmpty || neuf.count != ancien.count { ranger() }
         let ordre = neuf.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         for k in ordre { b.roms += neuf[k]!.roms; b.ecartes += neuf[k]!.ecartes }
         // La même ROM rangée en plusieurs exemplaires ne compte qu'une fois.

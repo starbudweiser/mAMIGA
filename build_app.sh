@@ -21,6 +21,9 @@ pose "$S/release/mAMIGA" "$C/MacOS/mAMIGA"; strip -x "$C/MacOS/mAMIGA" 2>/dev/nu
 for f in mamiga-moteur mamiga-ppc mamiga-qemu; do pose dev/work/build/$f "$C/Helpers/$f"; done; mkdir -p "$C/Resources/ppc"; cp -R dev/work/build/ppc/ "$C/Resources/ppc/"
 for f in roms.json bible.json.gz astuces.json.gz demozoo.json.gz aminet-index.gz essentiels.json aros-systeme.zip magellan.zip bureau.zip aros-rom.bin aros-ext.bin AtkinsonHyperlegibleNext.ttf OFL.txt; do cp "Resources/$f" "$C/Resources/"; done
 cp Resources/Langues/*.json "$C/Resources/Langues/"; cp assets/AppIcon.icns LICENSE THIRD_PARTY.md "$C/Resources/"
+# Le catalogue garde le fond coloré quand macOS affiche les icônes en sombre (l'icns seul passe au noir).
+[ -f assets/compile/Assets.car ] || ./assets/make_car.sh
+cp assets/compile/Assets.car "$C/Resources/"
 for l in fr en es it; do mkdir -p "$C/Resources/$l.lproj"; printf 'CFBundleName = "%s";\n' "$NOM" > "$C/Resources/$l.lproj/InfoPlist.strings"; done
 sed -e "s/@ID@/$ID/" -e "s/@NOM@/$NOM/" -e "s/@VERSION@/$VERSION/" -e "s/@NUMERO@/$NUMERO/" assets/Info.plist > "$C/Info.plist"; printf 'APPL????' > "$C/PkgInfo"; plutil -lint -s "$C/Info.plist"
 if [ -x "$T/sign_app.sh" ]; then
